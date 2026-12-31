@@ -55,16 +55,29 @@ function logs(k: Kit, x: number, z: number) {
       k.log('#ecc080', px, 0.11 + i * 0.16, z + 0.57, 0.15, 0.018, 0.15, 0, Math.PI / 2)
     }
 }
-export function model(k: Kit, b: Building, icon = false) {
+export function model(k: Kit, b: Building, icon = false, level = 1) {
   const { x, z, turn, kind } = b,
     { w, d } = size(b)
   const { hi, lo } = icon ? { hi: 0, lo: 0 } : bounds(b)
   const road = kind === 'road'
-  k.at(icon ? 0 : x + w / 2, icon ? 0 : hi + 0.02, icon ? 0 : z + d / 2, (turn * Math.PI) / 2)
+  k.at(
+    icon ? 0 : x + w / 2,
+    icon ? 0 : hi + 0.02,
+    icon ? 0 : z + d / 2,
+    kind === 'road' && turn % 2 ? (turn === 1 ? Math.PI / 4 : -Math.PI / 4) : (turn * Math.PI) / 2,
+  )
   const a = turn % 2 ? d : w,
     l = turn % 2 ? w : d
   const depth = hi - lo + 0.09
-  k.box(road ? '#d9b786' : '#b59a68', 0, -depth / 2, 0, a, depth, l)
+  k.box(
+    road ? '#d9b786' : '#b59a68',
+    0,
+    -depth / 2,
+    0,
+    road && turn % 2 ? 0.28 : a,
+    depth,
+    road && turn % 2 ? 1.38 : l,
+  )
   if (road) {
     for (let i = 0; i < 8; i++)
       k.rock(
@@ -93,7 +106,7 @@ export function model(k: Kit, b: Building, icon = false) {
         : kind === 'store'
           ? '#935331'
           : ['#ce5932', '#b44928', '#d96b3a'][Math.abs(x + z) % 3],
-      kind === 'store',
+      kind === 'store' || (kind === 'house' && level >= 3),
     )
     if (kind === 'farm') {
       for (let i = 0; i < 3; i++) {

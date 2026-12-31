@@ -28,6 +28,8 @@ try {
   await button('Strada').click()
   await page.mouse.click(780, 600)
   assert.equal(await button('Conferma').isDisabled(), true)
+  await button('Annulla').click()
+  await button('Strada').click()
   await page.mouse.click(550, 550)
   await picture('construction')
   assert.equal(await button('Conferma').isEnabled(), true)

@@ -1,4 +1,4 @@
-import { useEffect, useRef, type ReactNode } from 'react'
+import { useEffect, useRef, useState, type ReactNode } from 'react'
 import {
   Settings,
   Save,
@@ -17,15 +17,17 @@ import {
   Trash2,
   FolderOpen,
   MapPlus,
+  Map,
 } from 'lucide-react'
 import { mount } from '../rendering/scene'
 import { view } from '../input/camera'
 import { resources, specs, types, type Kind } from '../data/game'
-import { terrain } from '../world/terrain'
+import { terrain, base, bank, limit, clamp } from '../world/terrain'
 import { district } from '../simulation/population'
 import { economy } from '../simulation/economy'
 import { services } from '../simulation/services'
 import { validate } from '../simulation/construction'
+import { roadPlan, roadIssue } from '../simulation/roads'
 import {
   useGame,
   set,
@@ -56,7 +58,7 @@ function Button({
     </button>
   )
 }
-function Cost({ kind }: { kind: Kind }) {
+function Cost({ kind, count = 1 }: { kind: Kind; count?: number }) {
   const { cost } = specs[kind]
   return (
     <span className="cost">
@@ -65,15 +67,73 @@ function Cost({ kind }: { kind: Kind }) {
         .map((k) => (
           <span key={k}>
             <Icon id={k} />
-            {cost[k]}
+            {cost[k] * count}
           </span>
         ))}
     </span>
   )
 }
-function Controls() {
+function Minimap({ world }: { world: ReturnType<typeof useGame.getState>['world'] }) {
+  const canvas = useRef<HTMLCanvasElement>(null)
+  useEffect(() => {
+    const ctx = canvas.current?.getContext('2d')
+    if (!ctx) return
+    const image = ctx.createImageData(160, 160)
+    for (let y = 0; y < 160; y++)
+      for (let x = 0; x < 160; x++) {
+        const wx = ((x / 159) * 2 - 1) * limit,
+          wz = ((y / 159) * 2 - 1) * limit
+        const h = base(wx, wz),
+          river = bank(wx, wz) < 0.5
+        const i = (y * 160 + x) * 4
+        image.data[i] = river ? 39 : Math.min(190, 108 + Math.max(0, h - 4) * 5)
+        image.data[i + 1] = river ? 147 : Math.min(177, 130 + Math.max(0, h - 4) * 2)
+        image.data[i + 2] = river ? 175 : 82
+        image.data[i + 3] = 255
+      }
+    ctx.putImageData(image, 0, 0)
+    for (const b of world.buildings) {
+      ctx.fillStyle = b.kind === 'road' ? '#f0d7a4' : '#b24829'
+      ctx.fillRect(
+        (b.x / limit + 1) * 80,
+        (b.z / limit + 1) * 80,
+        b.kind === 'road' ? 1.5 : 3,
+        b.kind === 'road' ? 1.5 : 3,
+      )
+    }
+    ctx.strokeStyle = '#ffe2a5'
+    ctx.strokeRect(0.5, 0.5, 159, 159)
+  }, [world.buildings])
+  return (
+    <div className="minimap frame">
+      <div>
+        ASCVLVM{' '}
+        <button onClick={() => view.reset()} aria-label={it.reset}>
+          <Focus />
+        </button>
+      </div>
+      <canvas
+        ref={canvas}
+        width={160}
+        height={160}
+        aria-label="Minimappa"
+        onPointerDown={(e) => {
+          const r = e.currentTarget.getBoundingClientRect()
+          view.target.x = clamp((((e.clientX - r.left) / r.width) * 2 - 1) * limit, -limit, limit)
+          view.target.z = clamp((((e.clientY - r.top) / r.height) * 2 - 1) * limit, -limit, limit)
+          view.dirty = true
+        }}
+      />
+      <small>3 × 3 km · N ↑</small>
+    </div>
+  )
+}
+function Controls({ onMap }: { onMap: () => void }) {
   return (
     <aside>
+      <Button label="Mappa" click={onMap}>
+        <Map />
+      </Button>
       <button
         className="compass"
         aria-label={it.north}
@@ -145,7 +205,7 @@ function Panel() {
   const s = useGame(),
     { world: w, panel, selected: b } = s
   if (!panel && !b) return null
-  const { linked, active, free, served, beds } = district(w.buildings, w.people)
+  const { linked, active, free, served, beds } = district(w.buildings, w.people, w.stock.grain)
   const { cap, delta } = economy(active, w.people)
   const service = services(w.buildings, w.people, w.stock.grain)
   const happiness = service.total
@@ -308,6 +368,7 @@ export function App() {
   const s = useGame(),
     { world: w, tool, speed, point } = s
   const canvas = useRef<HTMLCanvasElement>(null)
+  const [mapOpen, setMapOpen] = useState(false)
   useEffect(() => {
     if (!canvas.current!.getContext('webgl2', { alpha: true, antialias: true })) {
       set({ message: it.noGL })
@@ -317,7 +378,10 @@ export function App() {
     clock()
   }, [])
   const b = draft(s)
-  const issue = b && validate(w.buildings, w.stock, b)
+  const route = tool === 'road' && point ? roadPlan(point, s.hover ?? point, s.turn) : null
+  const issue = route
+    ? roadIssue(w.buildings, w.stock, route)
+    : b && validate(w.buildings, w.stock, b)
   function toggle(panel: 'menu' | 'city') {
     cancel()
     set({ panel: s.panel === panel ? null : panel })
@@ -363,13 +427,17 @@ export function App() {
           </Button>
         </div>
       </header>
-      <Controls />
+      <Controls onMap={() => setMapOpen(!mapOpen)} />
+      {mapOpen && <Minimap world={w} />}
       <footer>
         {tool && (
           <div className="preview frame">
             <div>
-              <strong>{it[tool]}</strong>
-              <Cost kind={tool} />
+              <strong>
+                {it[tool]}
+                {route && route.length > 1 ? ` · ${route.length} celle` : null}
+              </strong>
+              <Cost kind={tool} count={route?.length ?? 1} />
               <small className={issue ? 'bad' : ''}>
                 {issue ? it[issue] : point ? it.details[tool] : it.select}
               </small>

@@ -6,6 +6,7 @@ import { type Point } from '../world/terrain'
 import { view } from '../input/camera'
 import { slot, compatible } from '../persistence/save'
 import { it } from './it'
+import { roadPlan, placeRoads } from '../simulation/roads'
 export type Quality = 'auto' | 'low' | 'medium' | 'high'
 type State = {
   world: World
@@ -52,8 +53,11 @@ export function pick(p: Point, tap: boolean) {
     return
   }
   if (s.tool) {
-    if (tap) set({ point: p })
-    else if (!s.point && (p.x !== s.hover?.x || p.z !== s.hover?.z)) set({ hover: p })
+    if (tap) {
+      if (s.tool === 'road' && s.point) set({ hover: p })
+      else set({ point: p, hover: p })
+    } else if ((!s.point || s.tool === 'road') && (p.x !== s.hover?.x || p.z !== s.hover?.z))
+      set({ hover: p })
   } else if (tap) set({ selected: s.world.buildings.find((b) => covers(b, p)) ?? null })
 }
 export function draft(s: State): Building | null {
@@ -65,7 +69,11 @@ export function confirmBuild() {
     b = draft(s)
   if (!b || !s.point) return
   const w = s.world
-  if (place(w.buildings, w.stock, b))
+  const placed =
+    s.tool === 'road'
+      ? placeRoads(w.buildings, w.stock, roadPlan(s.point, s.hover ?? s.point, s.turn))
+      : place(w.buildings, w.stock, b)
+  if (placed)
     set({
       ...clear,
       tool: s.tool === 'road' ? 'road' : null,

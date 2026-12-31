@@ -25,9 +25,9 @@ La versione 1 del salvataggio contiene terreno con id, versione e seed, giorno, 
 
 | Profilo | DPR massimo | Passo mesh in celle | Densità relativa | Ombre |
 |---|---:|---:|---:|---|
-| Basso | 0,8 | 0,5 | 35% | disattivate |
-| Medio | 1,15 | 0,25 | 76% | 1024, opzionali |
-| Alto | 1,75 | 0,25 | 100% | 2048, opzionali |
+| Basso | 0,8 | 2,34 | 35% | disattivate |
+| Medio | 1,15 | 1,17 | 76% | 1024, opzionali |
+| Alto | 1,75 | 1,17 | 100% | 2048, opzionali |
 
 Automatico sceglie Medio se il lato corto è inferiore a 700 pixel CSS, Alto altrimenti. Non è un benchmark del dispositivo. Oggetti ripetuti in InstancedMesh, vegetazione raggruppata in 25 settori per lo scarto fuori vista. Geometria dell'acqua ridotta alle zone prossime ai fiumi. Ombre ricalcolate dopo modifiche della scena, spostamento del centro o cambio della copertura. Il cambio di angolo da solo riutilizza la proiezione. La ricostruzione delle istanze dopo una posa è ancora globale.
 
@@ -40,3 +40,7 @@ Durante una rotazione con E per circa 1,8 s, ultima prova a 6,8 callback request
 ## Aggiornamento mobile
 
 I gesti a due dita ora applicano zoom, rotazione e traslazione del centro. Il profilo medio usa DPR massimo 1 e il basso 0,75. In automatico sugli schermi sotto 700 pixel CSS il DPR massimo è 0,8, le ombre sono disattivate e la densità della vegetazione è ridotta. La camera aggiorna la proiezione al ridimensionamento, mentre durante il movimento aggiorna solo posizione e orientamento. Il pannello città legge la copertura dei servizi con calcoli separati dalla scena 3D.
+
+## Estensione geografica
+
+La griglia logica copre 300 × 300 celle. Il rendering usa due livelli DEM, uno di 3 km e uno di 13 km, interpolati presso il margine. Sul profilo Alto la mesh più densa viene generata al primo utilizzo del profilo. La vegetazione è più concentrata intorno al villaggio, decresce nella fascia esterna e usa istanze raggruppate. La minimappa campiona la stessa quota e gli stessi fiumi, e consente di spostare la camera.

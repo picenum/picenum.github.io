@@ -1,13 +1,15 @@
 import * as T from 'three'
-import { landscape, vegetation } from './landscape'
+import { landscape, vegetation, distantWaterways } from './landscape'
 import { Kit, dispose } from './shapes'
 import { model } from './buildings'
 import { view } from '../input/camera'
 import { input } from '../input/events'
 import { draft, get, pick, set, shortcut, useGame } from '../ui/store'
 import { size, types } from '../data/game'
-import { cell, height, waterLevel } from '../world/terrain'
+import { cell, height, waterLevel, limit } from '../world/terrain'
 import { bounds, validate } from '../simulation/construction'
+import { district } from '../simulation/population'
+import { roadPlan, roadIssue } from '../simulation/roads'
 
 function lights(scene: T.Scene) {
   const sun = new T.DirectionalLight(0xffedcf, 2.55)
@@ -59,11 +61,10 @@ export function mount(canvas: HTMLCanvasElement) {
   sun.shadow.bias = -0.00022
   renderer.shadowMap.type = T.PCFShadowMap
   renderer.shadowMap.autoUpdate = false
-  const ground = landscape(false),
-    water = landscape(false, true),
-    low = landscape(true),
+  let ground: T.Mesh | undefined, water: T.Mesh | undefined
+  const low = landscape(true),
     lowWater = landscape(true, true)
-  scene.add(ground, water, low, lowWater)
+  scene.add(low, lowWater, distantWaterways())
   let town = new T.Group(),
     trees = new T.Group()
   function resize() {
@@ -88,8 +89,13 @@ export function mount(canvas: HTMLCanvasElement) {
     sun.shadow.mapSize.setScalar(level === 'high' ? 2048 : 1024)
     sun.shadow.map?.dispose()
     sun.shadow.map = null
-    ground.visible = water.visible = level !== 'low'
-    low.visible = lowWater.visible = !ground.visible
+    if (level === 'high' && !ground) {
+      ground = landscape(false)
+      water = landscape(false, true)
+      scene.add(ground, water)
+    }
+    if (ground && water) ground.visible = water.visible = level === 'high'
+    low.visible = lowWater.visible = level !== 'high'
     view.camera.aspect = innerWidth / innerHeight
     view.camera.updateProjectionMatrix()
     view.dirty = true
@@ -98,15 +104,19 @@ export function mount(canvas: HTMLCanvasElement) {
     dispose(trees)
     trees = vegetation(
       get().world.buildings,
-      !ground.visible ? 0.3 : sun.shadow.mapSize.x === 1024 ? 0.42 : 1,
+      !ground?.visible ? 0.3 : sun.shadow.mapSize.x === 1024 ? 0.42 : 1,
     )
     scene.add(trees)
     renderer.shadowMap.needsUpdate = true
   }
+  let levelSignature = ''
   function build() {
     dispose(town)
     const k = new Kit()
-    get().world.buildings.forEach((b) => model(k, b))
+    const world = get().world
+    const levels = district(world.buildings, world.people, world.stock.grain).levels
+    levelSignature = world.buildings.map((b) => levels.get(b) ?? 0).join(',')
+    world.buildings.forEach((b) => model(k, b, false, levels.get(b) ?? 1))
     town = k.build()
     scene.add(town)
     plant()
@@ -132,8 +142,8 @@ export function mount(canvas: HTMLCanvasElement) {
           [cx + j, cz + i, 0.5, 0],
         ]) {
           if (
-            Math.abs(x + dx) > 32 ||
-            Math.abs(z + dz) > 32 ||
+            Math.abs(x + dx) > limit ||
+            Math.abs(z + dz) > limit ||
             Math.min(height(x, z), height(x + dx, z + dz)) < 0.26
           )
             continue
@@ -163,16 +173,15 @@ export function mount(canvas: HTMLCanvasElement) {
     const { hi } = bounds(b)
     cells.position.set(b.x + w / 2, Math.max(hi + 0.066, 0.05), b.z + d / 2)
     cells.scale.set(w + 0.08, 0.06, d + 0.08)
-    cells.material.color.set(
-      s.selected
-        ? '#ffd442'
-        : validate(s.world.buildings, s.world.stock, b)
-          ? '#ff2920'
-          : '#45ff68',
-    )
+    const route =
+      s.tool === 'road' && s.point ? roadPlan(s.point, s.hover ?? s.point, s.turn) : null
+    const issue = route
+      ? roadIssue(s.world.buildings, s.world.stock, route)
+      : validate(s.world.buildings, s.world.stock, b)
+    cells.material.color.set(s.selected ? '#ffd442' : issue ? '#ff2920' : '#45ff68')
     if (!s.selected) {
       const k = new Kit()
-      model(k, b)
+      for (const path of route ?? [b]) model(k, path)
       ghost = k.build()
       ghost.position.y = Math.max(0.086, 0.08 - hi)
       ghost.children.forEach((m) => {
@@ -187,7 +196,8 @@ export function mount(canvas: HTMLCanvasElement) {
   function trace() {
     const p = new T.Vector3()
     let near = 0
-    for (let t = 0.2; t < view.camera.far; t += 0.2) {
+    const step = Math.max(0.2, view.radius / 100)
+    for (let t = step; t < view.camera.far; t += step) {
       ray.ray.at(t, p)
       if (p.y <= Math.max(waterLevel(p.x, p.z), height(p.x, p.z))) {
         let far = t
@@ -240,6 +250,10 @@ export function mount(canvas: HTMLCanvasElement) {
       plant()
     }
     if (s.world.buildings !== old.world.buildings) build()
+    else if (s.world !== old.world && s.world.stock.grain !== old.world.stock.grain) {
+      const levels = district(s.world.buildings, s.world.people, s.world.stock.grain).levels
+      if (s.world.buildings.map((b) => levels.get(b) ?? 0).join(',') !== levelSignature) build()
+    }
     if (
       s.tool !== old.tool ||
       s.hover !== old.hover ||

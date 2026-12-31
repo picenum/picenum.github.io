@@ -33,7 +33,7 @@ export function advance(world: World, ms: number) {
   world.elapsed += ms
   while (world.elapsed >= balance.dayMs) {
     world.elapsed -= balance.dayMs
-    const { active, beds } = district(world.buildings, world.people)
+    const { active, beds } = district(world.buildings, world.people, world.stock.grain)
     const fed = transact(world.stock, economy(active, world.people))
     world.people = grow(world.people, beds, fed, ++world.day)
   }

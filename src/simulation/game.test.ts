@@ -96,3 +96,43 @@ it('servizi di quartiere dipendono da strade, acqua e granaio', async () => {
   expect(linked.coverage).toEqual({ road: 1, water: 1, food: 1 })
   expect(linked.homes[0].level).toBe(2)
 })
+it('collega le strade diagonali lungo l’orientamento', async () => {
+  const { roadsTouch } = await import('./population')
+  const a = { kind: 'road' as const, x: 0, z: 0, turn: 1 }
+  expect(roadsTouch(a, { ...a, x: 1, z: 1 })).toBe(true)
+  expect(roadsTouch(a, { ...a, x: 1, z: -1 })).toBe(false)
+  expect(roadsTouch(a, { ...a, x: 1, z: 1, turn: 3 })).toBe(false)
+})
+it('le case crescono quando ricevono acqua e distribuzione alimentare', () => {
+  const home = { ...house }
+  const road = { ...house, kind: 'road' as const, x: 2 }
+  const well = { ...house, kind: 'well' as const, x: 3 }
+  const granary = { ...house, kind: 'granary' as const, x: 2, z: 1 }
+  const neighbors = [
+    { ...house, x: -3 },
+    { ...house, x: 0, z: -3 },
+  ]
+  const list = [home, road, well, granary, ...neighbors]
+  const before = district(list, 20, 20)
+  expect(before.levels.get(home)).toBe(3)
+  expect(before.beds).toBeGreaterThan(8)
+  expect(district(list, 20, 0).levels.get(home)).toBe(2)
+})
+it('traccia una strada continua con posa atomica', async () => {
+  const { roadPlan, roadIssue, placeRoads } = await import('./roads')
+  const route = roadPlan({ x: 4, z: 4 }, { x: 7, z: 7 })
+  expect(route.map((b) => [b.x, b.z, b.turn])).toEqual([
+    [4, 4, 1],
+    [5, 5, 1],
+    [6, 6, 1],
+    [7, 7, 1],
+  ])
+  const list: Building[] = [],
+    stock = { ...balance.stock }
+  expect(placeRoads(list, stock, route)).toBe(true)
+  expect(stock.gold).toBe(balance.stock.gold - 8)
+  const copy = { ...stock }
+  expect(roadIssue(list, stock, route)).toBe('occupied')
+  expect(placeRoads(list, stock, route)).toBe(false)
+  expect(stock).toEqual(copy)
+})

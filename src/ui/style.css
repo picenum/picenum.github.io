@@ -649,3 +649,48 @@ output {
   margin-top: 8px;
   font-size: 13px;
 }
+
+.minimap {
+  position: fixed;
+  left: max(var(--pad), env(safe-area-inset-left));
+  top: calc(87px + env(safe-area-inset-top));
+  padding: 8px;
+  width: 180px;
+  z-index: 3;
+}
+.minimap > div {
+  display: flex;
+  justify-content: space-between;
+  font: 700 13px Cinzel;
+}
+.minimap canvas {
+  position: static;
+  width: 160px;
+  height: 160px;
+  touch-action: none;
+  cursor: crosshair;
+}
+.minimap small {
+  text-align: center;
+}
+.minimap button svg {
+  width: 17px;
+  height: 17px;
+}
+aside > button:first-child {
+  width: 43px;
+  height: 40px;
+  border-radius: 8px;
+  background: #302219;
+  border: 1px solid #e1ba76;
+}
+@media (max-width: 620px) {
+  .minimap {
+    top: calc(168px + env(safe-area-inset-top));
+    width: 150px;
+  }
+  .minimap canvas {
+    width: 130px;
+    height: 130px;
+  }
+}

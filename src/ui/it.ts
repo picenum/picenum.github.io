@@ -37,7 +37,7 @@ export const it = {
   shadows: 'Ombre',
   help: 'Comandi',
   instructions:
-    'Trascina per muoverti o usa WASD e le frecce. Usa due dita o la rotella per lo zoom. Ruota con Q ed E. Seleziona un edificio con un tocco. Per costruire, scegli uno strumento (1–9), indica il punto e conferma. R ruota, Esc annulla, spazio mette in pausa.',
+    'Trascina per muoverti o usa WASD e le frecce. Usa due dita o la rotella per lo zoom. Ruota con Q ed E. Seleziona un edificio con un tocco. Per costruire, scegli uno strumento (1–9), indica il punto e conferma. Per una strada lunga tocca l’inizio e poi la fine prima di confermare. R ruota, Esc annulla, spazio mette in pausa.',
   guide:
     'Collega le attività alle case con strade adiacenti. Un pozzo raddoppia la capienza delle case vicine. Mantieni scorte di cereali per attirare abitanti.',
   provisional: 'Terreno procedurale provvisorio · Asculum',
@@ -75,7 +75,7 @@ export const it = {
   north: 'Nord',
   noGL: 'Attiva WebGL 2 per giocare.',
   details: {
-    road: `Collega le attività alle case.`,
+    road: `Collega le attività alle case. Ruota per un tratto diagonale.`,
     house: `${specs.house.capacity / 2} posti letto, ${specs.house.capacity} vicino a un pozzo.`,
     farm: `Lavora i campi vicini e collegati.`,
     field: `Produce cereali con una fattoria attiva vicina.`,

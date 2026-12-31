@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest'
-import { cell, height, waterLevel, sample } from './terrain'
+import { cell, height, waterLevel, sample, base, limit, backdrop } from './terrain'
 import { checkSite, validate, rules } from '../simulation/construction'
 import { balance } from '../data/game'
 describe('griglia e morfologia', () => {
@@ -8,12 +8,17 @@ describe('griglia e morfologia', () => {
   it('interpola i quattro campioni', () => expect(sample((i, j) => i * j, 1.5, 2.5)).toBe(3.75))
   it('distingue il pianoro e il letto del Tronto', () => {
     expect(height(0, 0)).toBeGreaterThan(0)
-    expect(height(1, -19)).toBeLessThan(waterLevel(1, -19))
+    expect(height(33, -36)).toBeLessThan(waterLevel(33, -36))
+  })
+  it('usa il DEM anche oltre il confine edificabile', () => {
+    expect(limit).toBe(150)
+    expect(backdrop).toBe(650)
+    expect(Math.abs(base(200, 40) - base(300, 40))).toBeGreaterThan(0.1)
   })
   it('blocca acqua, occupazione fuori mappa e pendenze', () => {
-    const road = { kind: 'road', turn: 0, x: 1, z: -19 } as const
+    const road = { kind: 'road', turn: 0, x: 33, z: -36 } as const
     expect(validate([], balance.stock, road)).toBe('water')
-    expect(validate([], balance.stock, { ...road, x: 32 })).toBe('outside')
+    expect(validate([], balance.stock, { ...road, x: 150 })).toBe('outside')
     const site = { lo: 1, hi: 1.2, grade: 0.2, shore: 1.5, rock: false }
     expect(checkSite(site, 'road')).toBeNull()
     expect(checkSite({ ...site, grade: rules.maxSlope + 0.01 }, 'road')).toBe('slope')

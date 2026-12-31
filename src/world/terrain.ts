@@ -1,6 +1,7 @@
 export type Point = { x: number; z: number }
 export const cell = (x: number, z: number): Point => ({ x: Math.floor(x), z: Math.floor(z) })
-export const limit = 32
+export const limit = 150
+export const backdrop = 650
 export const clamp = (n: number, min = 0, max = 1) => Math.max(min, Math.min(max, n))
 export const mix = (a: number, b: number, t: number) => a + (b - a) * t
 export function hash(x: number, z: number) {
@@ -17,26 +18,61 @@ export function sample(get: (x: number, z: number) => number, x: number, z: numb
   )
 }
 export const noise = (x: number, z: number) => sample(hash, x, z)
-type Dem = { version: string; tile: number; datum: number; vertical: number; heights: number[][] }
+type Dem = {
+  version: string
+  tile: number
+  datum: number
+  vertical: number
+  extent: number
+  samples: number
+  heights: number[][]
+}
 const files = import.meta.glob<Dem>('./dem.json', { eager: true, import: 'default' })
 const dem = files['./dem.json']
-type Rivers = { version: string; bank: number[][]; water: number[][] }
+const farFiles = import.meta.glob<Dem>('./far_dem.json', { eager: true, import: 'default' })
+const farDem = farFiles['./far_dem.json']
+type Rivers = {
+  version: string
+  extent: number
+  samples: number
+  bank: number[][]
+  water: number[][]
+}
 const riverFiles = import.meta.glob<Rivers>('./rivers.json', { eager: true, import: 'default' })
 const rivers = riverFiles['./rivers.json']
+const farRiverFiles = import.meta.glob<Rivers>('./far_rivers.json', {
+  eager: true,
+  import: 'default',
+})
+const farRivers = farRiverFiles['./far_rivers.json']
+function grid(g: { extent: number; samples: number }, x: number, z: number) {
+  const k = (g.samples - 1) / (2 * g.extent),
+    m = (g.samples - 1) / 2
+  return [m + x * k, m + z * k]
+}
+function gridSample(
+  g: { extent: number; samples: number },
+  data: number[][],
+  x: number,
+  z: number,
+) {
+  const [u, v] = grid(g, x, z),
+    last = g.samples - 1
+  return sample((i, j) => data[clamp(j, 0, last)][clamp(i, 0, last)], u, v)
+}
 export const terrain = {
   id: 'asculum',
   seed: 725,
-  version: dem ? dem.version + (rivers?.version ?? '') : 'dev-1',
+  version: dem ? dem.version + (rivers?.version ?? '') + (farDem?.version ?? '') : 'dev-1',
   provisional: !dem || !rivers,
 }
 export function base(x: number, z: number) {
   if (dem) {
-    const h = sample(
-      (i, j) => dem.heights[clamp(j, 0, 256)][clamp(i, 0, 256)],
-      128 + x * 4,
-      128 + z * 4,
-    )
-    return ((h - dem.datum) * dem.vertical) / dem.tile
+    const near = gridSample(dem, dem.heights, x, z)
+    const far = farDem ? gridSample(farDem, farDem.heights, x, z) : near
+    const edge = Math.max(Math.abs(x), Math.abs(z))
+    const blend = clamp((edge - 40) / (dem.extent - 40))
+    return ((mix(near, far, blend * blend * (3 - 2 * blend)) - dem.datum) * dem.vertical) / dem.tile
   }
   const r = Math.hypot(x * 0.8, z)
   const hills =
@@ -45,18 +81,15 @@ export function base(x: number, z: number) {
 }
 // The river field is an OSM-derived centerline distance grid. Its widths are visual estimates.
 export function waterLevel(x: number, z: number) {
-  return rivers
-    ? sample((i, j) => rivers.water[clamp(j, 0, 256)][clamp(i, 0, 256)], 128 + x * 4, 128 + z * 4)
-    : 0
+  const source =
+    rivers && Math.max(Math.abs(x), Math.abs(z)) <= rivers.extent ? rivers : (farRivers ?? rivers)
+  return source ? gridSample(source, source.water, x, z) : 0
 }
 // Stylised fallback while no vector river asset is present.
 export function bank(x: number, z: number) {
-  if (rivers)
-    return sample(
-      (i, j) => rivers.bank[clamp(j, 0, 256)][clamp(i, 0, 256)],
-      128 + x * 4,
-      128 + z * 4,
-    )
+  const source =
+    rivers && Math.max(Math.abs(x), Math.abs(z)) <= rivers.extent ? rivers : (farRivers ?? rivers)
+  if (source) return gridSample(source, source.bank, x, z)
   const tronto = Math.abs(z + 7.6 - 1.6 * Math.sin(x * 0.36 - 1) - 0.9 * Math.sin(x * 0.64)) - 1.32
   const cast =
     Math.abs(x - 8.5 + Math.pow(Math.max(0, z), 2) * 0.082 - 0.7 * Math.sin(z * 0.82)) /
