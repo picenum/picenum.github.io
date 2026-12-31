@@ -8,7 +8,7 @@ A velocità 1× un giorno dura 8 secondi. Il giocatore può fermarsi, raddoppiar
 
 1. Le strade adiacenti per lato alle case alimentano la rete. La connessione si propaga per lati e richiede un contatto diretto tra attività e strada. Una casa collegata ospita quattro persone, otto se un pozzo dista al massimo sei celle tra i centri. Il pozzo opera per prossimità.
 2. Il 60% degli abitanti, arrotondato per difetto, lavora. L'assegnazione tra le attività connesse segue l'ordine di costruzione e richiede la squadra completa.
-3. Una fattoria con tre addetti produce sei cereali. Un campo con un addetto ne produce quattro indipendentemente dalla fattoria. Due addetti producono cinque legni al campo di taglio o quattro pietre in cava. Le risorse naturali sono inesauribili in questa versione.
+3. Una fattoria con tre addetti serve i campi entro sei celle. Un campo con un addetto produce dieci cereali se una fattoria vicina è attiva. Il campo non deve toccare la strada direttamente. Due addetti producono cinque legni al campo di taglio o quattro pietre in cava. Le risorse naturali sono inesauribili in questa versione.
 4. Si ricevono una moneta ogni quattro abitanti e si consuma un cereale ogni quattro persone arrotondando il consumo per eccesso. Il bilancio mostra il saldo teorico prima dei limiti di stoccaggio.
 5. Con scorte residue e posti disponibili entra una persona nei giorni pari. Senza riserve o con abitazioni insufficienti si perde una persona al giorno.
 

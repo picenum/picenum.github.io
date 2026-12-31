@@ -148,6 +148,16 @@ function Panel() {
   const { linked, active, free, served, beds } = district(w.buildings, w.people)
   const { cap, delta } = economy(active, w.people)
   const service = services(w.buildings, w.people, w.stock.grain)
+  const happiness = service.total
+    ? Math.round(
+        (100 *
+          (service.coverage.road * 0.25 +
+            service.coverage.water * 0.3 +
+            service.coverage.food * 0.2)) /
+          service.total +
+          Math.min(25, (w.stock.grain / w.people) * 5),
+      )
+    : 0
   return (
     <section className="panel frame">
       <div className="heading">
@@ -214,6 +224,9 @@ function Panel() {
           <p>{it.guide}</p>
           <h3>Servizi e quartieri</h3>
           <div className="row">
+            Soddisfazione <b>{happiness}%</b>
+          </div>
+          <div className="row">
             Case collegate{' '}
             <b>
               {service.coverage.road}/{service.total}
@@ -265,6 +278,9 @@ function Panel() {
           ))}
           <p>{it.guide}</p>
           <h3>Servizi e quartieri</h3>
+          <div className="row">
+            Soddisfazione <b>{happiness}%</b>
+          </div>
           <div className="row">
             Case collegate{' '}
             <b>

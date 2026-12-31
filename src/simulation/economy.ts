@@ -1,3 +1,4 @@
+import { distance } from './population'
 import { balance, resources, specs, type Stock, type Building } from '../data/game'
 export function economy(active: Set<Building>, people: number) {
   const cap = { ...balance.storage }
@@ -7,11 +8,14 @@ export function economy(active: Set<Building>, people: number) {
     wood: 0,
     stone: 0,
   }
-  for (const { kind } of active) {
+  for (const b of active) {
+    const { kind } = b
     switch (kind) {
       case 'field':
+        if ([...active].some((f) => f.kind === 'farm' && distance(f, b) <= 6))
+          delta.grain += balance.yield.field + balance.yield.farm
+        break
       case 'farm':
-        delta.grain += balance.yield[kind]
         break
       case 'forest':
         delta.wood += balance.yield.forest

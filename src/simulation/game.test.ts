@@ -42,11 +42,19 @@ it('produce, consuma e rispetta la capacità', () => {
   const stock = { ...balance.stock, wood: 199 }
   transact(
     stock,
-    economy(new Set([farm, { ...house, kind: 'forest' }, { ...house, kind: 'quarry' }]), 12),
+    economy(
+      new Set([
+        farm,
+        { ...house, kind: 'field' },
+        { ...house, kind: 'forest' },
+        { ...house, kind: 'quarry' },
+      ]),
+      12,
+    ),
   )
-  expect(stock).toMatchObject({ wood: 200, stone: 104, grain: 243 })
+  expect(stock).toMatchObject({ wood: 200, stone: 104, grain: 247 })
   transact(stock, economy(new Set(), 12))
-  expect(stock.grain).toBe(240)
+  expect(stock.grain).toBe(244)
 })
 it('lavoratori e scorte nel villaggio iniziale', () => {
   const w = start()

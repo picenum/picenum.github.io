@@ -77,8 +77,8 @@ export const it = {
   details: {
     road: `Collega le attività alle case.`,
     house: `${specs.house.capacity / 2} posti letto, ${specs.house.capacity} vicino a un pozzo.`,
-    farm: `+${balance.yield.farm} cereali al giorno.`,
-    field: `+${balance.yield.field} cereali al giorno.`,
+    farm: `Lavora i campi vicini e collegati.`,
+    field: `Produce cereali con una fattoria attiva vicina.`,
     forest: `Campo di taglio · +${balance.yield.forest} legname al giorno.`,
     quarry: `+${balance.yield.quarry} pietra al giorno.`,
     granary: `+${specs.granary.capacity} posti per i cereali.`,

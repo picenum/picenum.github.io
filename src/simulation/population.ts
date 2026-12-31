@@ -24,6 +24,9 @@ export function district(list: Building[], people: number) {
       b.kind === 'road' ? network.has(b) : [...network].some((r) => adjacent(b, r)),
     ),
   )
+  for (const field of list.filter((b) => b.kind === 'field'))
+    if (list.some((farm) => farm.kind === 'farm' && linked.has(farm) && distance(field, farm) <= 6))
+      linked.add(field)
   const served = new Set(
     houses.filter((h) => wells.some((w) => distance(h, w) <= specs.well.capacity)),
   )
