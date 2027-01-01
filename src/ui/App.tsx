@@ -54,6 +54,7 @@ import {
   demolish,
   plan,
   beginMarch,
+  recall,
   commandRoute,
   toggleRemoval,
   intervene,
@@ -181,8 +182,16 @@ function Panel() {
         </div>
         {person && (
           <>
-            <small>{person.job ? it.workAt + ' · ' + it[person.job.kind] : it.resident}</small>
-            {task && <p>{it.activities[task.purpose]}</p>}
+            <small>
+              {person.job
+                ? it.workAt + ' · ' + it[person.job.kind]
+                : person.age === 'child'
+                  ? it.child
+                  : person.age === 'elder'
+                    ? it.elder
+                    : it.resident}
+            </small>
+            {person.haul ? <p>{it.hauling}</p> : task && <p>{it.activities[task.purpose]}</p>}
             <p className="citizen">«{it.thoughts[thought(w, id, person.home)]}»</p>
             <button
               className="action"
@@ -265,9 +274,16 @@ function Panel() {
                 </p>
               )}
               {(b.kind in civic ||
-                ['forum', 'curia', 'plaza', 'watch', 'engineers', 'tower', 'barracks'].includes(
-                  b.kind,
-                )) && (
+                [
+                  'forum',
+                  'curia',
+                  'plaza',
+                  'watch',
+                  'engineers',
+                  'tower',
+                  'fort',
+                  'tavern',
+                ].includes(b.kind)) && (
                 <p>
                   {it.reached} · {service.customers.get(b)?.length ?? 0}
                 </p>
@@ -303,10 +319,27 @@ function Panel() {
                   {Object.values(items).some((n) => n > 0) && <small>{it.stockLoss}</small>}
                 </>
               )}
-              {b.kind === 'barracks' && (
+              {service.visitors.has(b) && <p>{it.merchant}</p>}
+              {service.training.has(b) && <p>{it.training}</p>}
+              {b.kind === 'fort' && (
+                <>
+                  <p>
+                    {it.enlisted} · {service.garrisons[address(b)]}/16
+                  </p>
+                  {[...service.training.values()].some((t) => t.fort === b) && (
+                    <small>{it.training}</small>
+                  )}
+                  {w.orders[address(b)] && (
+                    <button className="action" onClick={recall}>
+                      {it.recall}
+                    </button>
+                  )}
+                </>
+              )}
+              {b.kind === 'fort' && (
                 <button
                   className="action"
-                  disabled={!service.regiments.has(b)}
+                  disabled={!service.regiments.has(b) || !service.access(b).length}
                   onClick={beginMarch}
                 >
                   {it.march}
@@ -325,8 +358,14 @@ function Panel() {
               )}
               {(b.kind === 'market' || b.kind === 'shop' || b.kind === 'baths') && (
                 <p>
-                  {it.coverage} · {service.customers.get(b)?.length ?? 0}/
+                  {b.kind === 'shop' ? it.furniture : it.coverage} ·{' '}
+                  {service.customers.get(b)?.length ?? 0}/
                   {b.kind === 'baths' ? balance.bathHomes : balance.marketHomes}
+                </p>
+              )}
+              {b.kind === 'shop' && (
+                <p>
+                  {it.cloth} · {service.clothSales.get(b)?.length ?? 0}/{balance.marketHomes}
                 </p>
               )}
               {specs[b.kind].jobs > 0 && (
@@ -521,7 +560,9 @@ export function App() {
         {s.commander && (
           <div className="preview frame">
             <div>
-              <strong>{it.regiment}</strong>
+              <strong>
+                {it.regiment} · {services(w).garrisons[address(s.commander)]}/16
+              </strong>
               <small>
                 {!services(w).regiments.has(s.commander)
                   ? it.needsWeapons
@@ -615,16 +656,21 @@ export function App() {
                           ? tool === 'baths'
                             ? it.bathPlan
                             : it.details[tool]
-                          : tool === 'bridge' || tool === 'gate'
+                          : tool === 'tower' ||
+                              tool === 'plaza' ||
+                              tool === 'bridge' ||
+                              tool === 'gate'
                             ? it.details[tool]
                             : it.select}
               </small>
             </div>
-            {(tool === 'bridge' || !route || route.length < 2) && (
-              <Button label={it.rotate} click={() => shortcut('r')}>
-                <RotateCw />
-              </Button>
-            )}
+            {tool !== 'tower' &&
+              tool !== 'plaza' &&
+              (tool === 'bridge' || !route || route.length < 2) && (
+                <Button label={it.rotate} click={() => shortcut('r')}>
+                  <RotateCw />
+                </Button>
+              )}
             <Button label={it.cancel} click={cancel}>
               <X />
             </Button>

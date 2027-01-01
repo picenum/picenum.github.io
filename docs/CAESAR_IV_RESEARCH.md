@@ -31,12 +31,12 @@ Il capitolo «Building Classes» della guida Prima (pp. 33–53) raggruppa le co
 | Menu di PICENUM | Disponibile | Possibili sviluppi |
 |---|---|---|
 | Abitato | Casa, strada, mura, porta, ponte | Giardini |
-| Agricoltura | Campo, fattoria, porcile, oliveto | Frutteti |
-| Alimenti | Vigneto, cantina, forno, frantoio | Altri trasformati |
-| Opere pubbliche | Curia, foro, piazza, scultore | Altri monumenti |
-| Industria | Taglialegna, cava, argillaia, miniera | Altre risorse |
-| Artigiani | Falegname, vasaio, armaiolo, orafo | Tessuti |
-| Sicurezza | Vigili, ingegneri, torre, caserma, ronde e reggimenti | Postazioni di guardia |
+| Campi e allevamenti | Campo, fattoria, porcile, oliveto, vigneto, ovile | Frutteti |
+| Alimenti | Macello, cantina, forno, frantoio | Altri trasformati |
+| Opere pubbliche | Curia, foro, piazza, osteria | Altri monumenti |
+| Materie prime | Taglialegna, cava, argillaia, miniera | Altre risorse |
+| Artigianato | Falegname, vasaio, armaiolo, orafo, scultore, tessitura | Tintoria |
+| Sicurezza | Vigili, ingegneri, torre, caserma, forte, ronde e reggimenti | Postazioni di guardia |
 | Scambi | Mercato, bottega, magazzino, emporio, granaio | Mercati specializzati e rotte multiple |
 | Acqua e salute | Pozzo, terme, ambulatorio | Acquedotti, cisterne, fontane e ospedali |
 | Istruzione | Scuola, biblioteca | Distinguere i due livelli di istruzione |
@@ -44,3 +44,8 @@ Il capitolo «Building Classes» della guida Prima (pp. 33–53) raggruppa le co
 | Spettacoli | Attori, teatro, odeon | Altri luoghi di spettacolo |
 
 Le sezioni «Guilds», «Medical Buildings» e «Culture In-Depth» motivano la dipendenza del teatro dagli attori, la distinzione tra igiene e cure e l’attenzione al servizio meno diffuso. Raggi, costi, capienza della villa e calcolo della copertura sono scelte di PICENUM. La difesa di PICENUM è limitata alla protezione dei quartieri dalle razzie.
+
+
+## Caserma e forte
+
+La sezione «Forts & Cohorts» della guida Prima di Caesar IV, p. 23, descrive il reclutamento progressivo fino a 20 soldati, con posto di reclutamento, equipaggiamento, mensa e morale. Per Caesar III, il comportamento della caserma che invia reclute a un forte è riscontrabile nella [reimplementazione Julius](https://github.com/bvschaik/julius/blob/master/src/building/barracks.c). PICENUM adotta due edifici, una sola tipologia di soldato e una capienza di 16. I tempi, la protezione delle abitazioni e l’impiego della forza lavoro sono scelte di gioco locali.

@@ -23,6 +23,19 @@ export async function slot(world?: World): Promise<World | undefined> {
           saved.monuments = {}
           saved.format = 5
         }
+        if (!world && saved?.format === 5 && saved.inventory && saved.policy?.orders) {
+          for (const items of Object.values(saved.inventory)) {
+            items.pigs = 0
+            items.wool = 0
+            items.cloth = 0
+          }
+          saved.policy.orders = { ...policy().orders, ...saved.policy.orders }
+          saved.garrisons = {}
+          saved.orders = {}
+          // Keep the original footprint of older squares instead of overwriting adjacent lots.
+          for (const b of saved.buildings ?? []) if (b.kind === 'plaza') b.legacy = true
+          saved.format = 6
+        }
         resolve(saved)
       }
       tx.onabort = () => reject(tx.error)
@@ -37,7 +50,9 @@ function validInventory(items: Inventory) {
 }
 export function compatible(w: World) {
   return (
-    w.format === 5 &&
+    w.format === 6 &&
+    !!w.garrisons &&
+    Object.values(w.garrisons).every((n) => Number.isInteger(n) && n >= 0 && n <= 16) &&
     !!w.monuments &&
     Object.values(w.monuments).every((v) => typeof v === 'boolean') &&
     !!w.orders &&
@@ -64,6 +79,14 @@ export function compatible(w: World) {
     w.buildings.every(
       (b) =>
         types.includes(b.kind) &&
+        (!b.paving ||
+          (b.kind === 'plaza' &&
+            Array.isArray(b.paving) &&
+            b.paving.length === 9 &&
+            b.paving.every(
+              (r, i) =>
+                r?.kind === 'road' && r.x === b.x + Math.floor(i / 3) && r.z === b.z + (i % 3),
+            ))) &&
         (!b.span ||
           (b.kind === 'road' &&
             Number.isFinite(b.span.deck) &&

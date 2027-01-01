@@ -63,3 +63,16 @@ it('integra le merci e gli ordini mancanti nelle città di formato 4', async () 
   expect(Object.values(saved.inventory)[0].wine).toBe(0)
   expect(saved.people).toBe(w.people)
 })
+it('conserva il lotto di una vecchia piazza e azzera solo i vecchi ordini militari', async () => {
+  const w = start()
+  w.format = 5
+  w.buildings.push({ x: 8, z: 0, kind: 'plaza', turn: 0 })
+  w.orders[123] = { path: [{ x: 3, z: 1 }], start: 0 }
+  await slot(w)
+  const next = (await slot())!
+  expect(compatible(next)).toBe(true)
+  expect(next.buildings.at(-1)?.legacy).toBe(true)
+  expect(next.orders).toEqual({})
+  expect(next.stock).toEqual(w.stock)
+  expect(next.policy.orders.wool.mode).toBe('keep')
+})

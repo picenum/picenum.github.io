@@ -36,13 +36,36 @@ function flood(starts: Building[], edges: Map<Building, Building[]>, range = Inf
   }
   return paths
 }
-export function district(list: Building[], people: number) {
+export function district(list: Building[], people: number, soldiers = 0) {
   const grid = occupancy(list),
     edges = joins(list, grid)
   const houses = list.filter((b) => b.kind === 'house'),
     wells = list.filter((b) => b.kind === 'well')
   const doors = new Map(list.filter((b) => !linear(b.kind)).map((b) => [b, entrances(b, grid)]))
-  const access = (b: Building) => (b.kind === 'road' ? [b] : (doors.get(b) ?? []))
+  for (const [b, roads] of doors) {
+    if (b.kind !== 'fort') continue
+    const a = (b.turn * Math.PI) / 4
+    const gap = (r: Building) =>
+      Math.hypot(r.x - b.x - 1 - 2 * Math.sin(a), r.z - b.z - 1 - 2 * Math.cos(a))
+    roads.sort((u, v) => gap(u) - gap(v))
+  }
+  const access = (b: Building) => b.paving ?? (b.kind === 'road' ? [b] : (doors.get(b) ?? []))
+  const walks = new Map<Building, Building[]>()
+  for (const tower of list.filter((b) => b.kind === 'tower')) {
+    const wall = flood([tower], edges, specs.tower.capacity)
+    const walk: Building[] = [tower]
+    function patrol(b: Building) {
+      for (const next of edges.get(b) ?? [])
+        if (wall.get(next)?.previous === b) {
+          walk.push(next)
+          patrol(next)
+          walk.push(b)
+        }
+    }
+    patrol(tower)
+    walks.set(tower, walk)
+    doors.set(tower, [...new Set([...wall.keys()].flatMap((b) => entrances(b, grid)))])
+  }
   const network = flood(houses.flatMap(access), edges)
   const linked = new Set(
     list.filter((b) =>
@@ -51,7 +74,7 @@ export function district(list: Building[], people: number) {
         : b.kind !== 'field' && access(b).some((r) => network.has(r)),
     ),
   )
-  let free = Math.floor(people * 0.6)
+  let free = Math.floor(people * 0.6) - soldiers
   const active = new Set<Building>()
   function staff(b: Building) {
     const jobs = specs[b.kind].jobs
@@ -93,7 +116,7 @@ export function district(list: Building[], people: number) {
         route.push(road)
     return { steps: closest ? paths.get(closest)!.depth : Infinity, route }
   }
-  return { linked, active, free, served, houses, growers, path, grid, hasWater, access }
+  return { walks, linked, active, free, served, houses, growers, path, grid, hasWater, access }
 }
 export function grow(people: number, beds: number, fed: boolean, happiness: number) {
   if (people > beds) return Math.max(0, people - 1)

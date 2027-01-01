@@ -22,7 +22,7 @@ import { type Point } from '../world/terrain'
 import { view } from '../input/camera'
 import { slot, compatible } from '../persistence/save'
 import { it } from './it'
-import { frontage, roadPlan, placeRoads, roadIssue } from '../simulation/roads'
+import { frontage, roadTiles, roadPlan, placeRoads, roadIssue } from '../simulation/roads'
 export type Quality = 'auto' | 'low' | 'medium' | 'high'
 type State = {
   commander: Building | null
@@ -103,7 +103,11 @@ export function pick(p: Point, tap: boolean, hit?: Building, treeHit?: number) {
       set({ hover: p })
   } else if (tap) {
     const id = treeHit ?? key(p.x, p.z)
-    const selected = hit ?? s.world.buildings.find((b) => covers(b, p)) ?? null
+    const selected =
+      (hit && s.world.buildings.find((b) => b.paving?.includes(hit))) ??
+      hit ??
+      s.world.buildings.find((b) => covers(b, p)) ??
+      null
     const tree = s.removing && !selected && woods.has(id) && !(id in s.world.cleared) ? id : null
     set({ selected, tree })
   }
@@ -111,6 +115,8 @@ export function pick(p: Point, tap: boolean, hit?: Building, treeHit?: number) {
 export function draft(s: State): Building | null {
   const p = s.point ?? s.hover
   if (!s.tool || !p) return null
+  if (s.tool === 'plaza') return { x: p.x - 1, z: p.z - 1, kind: s.tool, turn: 0 }
+  if (s.tool === 'tower') return { ...p, kind: s.tool, turn: 0 }
   const b = { ...p, kind: s.tool, turn: s.turn }
   if (b.kind === 'gate' || b.kind === 'bridge') return b
   if (!s.manualTurn) b.turn = frontage(b, s.world.buildings)
@@ -135,9 +141,29 @@ export function plan(s: State) {
     b && linear(b.kind) && s.point
       ? roadPlan(s.point, s.hover ?? s.point, s.turn, buildings, b.kind)
       : null
-  const fresh = route?.filter((p) => !buildings.includes(p))
+  const used = new Set(route ? roadTiles(buildings) : [])
+  const fresh = route?.filter((p) => !used.has(p))
   const issue = route ? roadIssue(buildings, stock, route) : b && validate(buildings, stock, b)
   return { b, route, fresh, issue }
+}
+export function recall() {
+  const { selected, world } = get()
+  if (selected?.kind !== 'fort' || !world.orders[address(selected)]) return
+  const entrance = services(world).access(selected)[0]
+  if (!entrance) return notify(it.noPath)
+  const path = marchPath(world, selected, entrance, entrance)
+  if (!path.length) return notify(it.noPath)
+  path.push({ x: selected.x + 1, z: selected.z + 1 })
+  if (path.length > 80) return notify(it.noPath)
+  set({
+    world: {
+      ...world,
+      orders: {
+        ...world.orders,
+        [address(selected)]: { path, start: seconds(world), returning: true },
+      },
+    },
+  })
 }
 export function beginMarch() {
   const commander = get().selected
@@ -146,7 +172,7 @@ export function beginMarch() {
 export function commandRoute({ world, point, commander }: State) {
   if (!point || !commander) return []
   const r = services(world)
-  return r.regiments.has(commander)
+  return r.regiments.has(commander) && r.access(commander).length
     ? marchPath(world, commander, r.access(commander)[0], point)
     : []
 }
@@ -201,7 +227,7 @@ export function confirmBuild() {
         buildings,
         orders: retainOrders(w, buildings),
         stock,
-        cleared: clearLots(w.cleared, buildings.slice(w.buildings.length)),
+        cleared: clearLots(w.cleared, route ?? [b]),
       },
     })
 }
@@ -238,6 +264,8 @@ export function demolish() {
           b === selected ? { ...b, paused: undefined, support: 'base' as const } : b,
         )
       : dismantle(world.buildings, selected)
+  const garrisons = { ...world.garrisons }
+  delete garrisons[address(selected)]
   const orders = retainOrders(world, buildings),
     monuments = { ...world.monuments }
   delete orders[address(selected)]
@@ -248,6 +276,7 @@ export function demolish() {
     world: {
       ...world,
       orders,
+      garrisons,
       monuments,
       inventory,
       conditions,

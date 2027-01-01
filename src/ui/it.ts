@@ -1,9 +1,37 @@
 import { balance, specs } from '../data/game'
 export const it = {
+  needsWall: 'Tocca un tratto di mura esistente.',
+  needsJunction:
+    'Tocca il centro di due strade che si incrociano. Libera le 9 caselle attorno all’incrocio.',
+  fort: 'Forte',
+  butcher: 'Macello',
+  hauling: 'Trasporta merci con il carretto',
+  sheepfold: 'Ovile',
+  weaver: 'Tessitura',
+  wool: 'Lana',
+  cloth: 'Stoffe',
+  pigs: 'Suini',
+  tavern: 'Osteria',
+  child: 'Bambino',
+  elder: 'Anziano',
+  needsMeal: 'Servono vino e pane o carne suina.',
+  needsFort: 'Collega un forte alla caserma.',
+  needsBarracks: 'Collega una caserma attiva per ricevere reclute.',
+  fullFort: 'I forti collegati sono pieni o in marcia.',
+  noRecruits: 'Libera un lavoratore per addestrare una recluta.',
+  enlisted: 'Soldati',
+  training: 'Recluta in arrivo',
+  recall: 'Rientra al forte',
+  merchant: 'Carovana in arrivo all’emporio',
   activities: {
+    perform: 'In scena al teatro',
+    wall: 'Di guardia sul camminamento',
+    meal: 'A mangiare in osteria',
+    study: 'A lezione',
     patrol: 'Di ronda nel quartiere',
     work: 'Al lavoro',
     water: 'A prendere acqua al pozzo',
+    supplies: 'A ritirare le merci in bottega',
     shopping: 'A fare provviste al mercato',
     show: 'A vedere lo spettacolo',
     prayer: 'In visita al luogo di culto',
@@ -27,7 +55,7 @@ export const it = {
   statues: 'Statue',
   badBridge: 'Tocca il fiume tra due rive libere di quota simile o ruota il ponte.',
   badGate: 'Serve una strada rettilinea o un varco libero. Allinea la porta alla strada.',
-  regiment: 'Reggimento di 16 soldati',
+  regiment: 'Reggimento',
   march: 'Sposta il reggimento',
   destination: 'Tocca la destinazione sulla mappa',
   deploy: 'Conferma la marcia',
@@ -36,11 +64,11 @@ export const it = {
   categories: {
     foodcraft: 'Alimenti',
     publicWorks: 'Opere pubbliche',
-    craft: 'Artigiani',
+    craft: 'Artigianato',
     safety: 'Sicurezza',
     settlement: 'Abitato',
-    farming: 'Agricoltura',
-    industry: 'Industria',
+    farming: 'Campi e allevamenti',
+    industry: 'Materie prime',
     trading: 'Scambi',
     health: 'Acqua e salute',
     education: 'Istruzione',
@@ -209,7 +237,7 @@ export const it = {
   engineers: 'Ingegneri',
   tower: 'Torre',
   barracks: 'Caserma',
-  needsWeapons: 'Servono due armi in un magazzino collegato.',
+  needsWeapons: 'Serve un’arma in un magazzino collegato.',
   safety: 'Sicurezza e salute',
   defense: 'Difesa',
   raid: 'Cicli alla razzia',
@@ -340,6 +368,13 @@ export const it = {
   north: 'Nord',
   noGL: 'Attiva WebGL 2 per giocare.',
   details: {
+    sheepfold: 'I pastori tosano le pecore e consegnano 6 unità di lana al magazzino.',
+    weaver:
+      'Il telaio trasforma 3 unità di lana in 4 stoffe. La bottega le distribuisce alle famiglie per migliorare la soddisfazione.',
+    fort: 'Alloggia fino a 16 soldati. Seleziona un soldato o il forte per spostare il reparto. Richiamalo per ricevere rinforzi.',
+    butcher: 'Lavora 2 suini dal magazzino e consegna 6 razioni di carne al granaio.',
+    tavern:
+      'Thermopolium con banco caldo. Una misura di vino e una di pane o carne per quattro famiglie vicine.',
     bakery: 'Con 3 misure di grano produce 7 pani per il granaio. Il mercato distribuisce il pane.',
     press: 'Da 3 misure di olive ricava 3 anfore di olio. Il mercato attinge al magazzino.',
     vineyard: 'Invia 6 ceste d’uva al granaio per la cantina o gli scambi.',
@@ -349,12 +384,12 @@ export const it = {
     curia:
       'Amministra le imposte entro 14 passi. Rende fino a un denaro in più ogni dieci abitanti.',
     plaza:
-      'Rende più felici le famiglie vicine. Preleva una statua dal magazzino per abbellire la piazza.',
+      'Tocca un incrocio libero di 3×3 caselle. La piazza resta percorribile e riceve una statua dal magazzino.',
     gate: 'Tocca un rettilineo o un varco tra le mura. La strada attraversa l’arco.',
     bridge: 'Tocca il fiume tra due rive di quota simile. Ruota per cambiare asse.',
 
     orchard: 'Due addetti raccolgono 7 olive per il granaio.',
-    pigsty: 'Alleva maiali. Trasforma 2 cereali in 6 razioni di carne suina nel granaio.',
+    pigsty: 'Alleva 2 suini con 2 cereali. Collega un magazzino e un macello.',
     pit: 'Estrae 5 unità di argilla per il magazzino.',
     mine: 'Fornisce 4 unità di metallo per armi e gioielli.',
     potter: 'Trasforma 3 unità di argilla in 4 ceramiche.',
@@ -363,9 +398,10 @@ export const it = {
     watch: 'Previene e spegne gli incendi entro 12 passi stradali.',
     engineers:
       'Riparano le case entro 14 passi. Dal 70% di danni usano un blocco di travertino, se disponibile, per un ripristino immediato.',
-    tower: 'Sulla strada, accanto a un muro, difende le case entro 7 celle.',
+    tower:
+      'Tocca un muro. La guardia percorre il camminamento e difende le case entro 7 celle. Serve una strada vicino alle mura.',
     barracks:
-      'Richiede 16 addetti e 2 armi per incursione. I soldati proteggono le case entro 16 celle dalla formazione.',
+      'Due istruttori inviano una recluta per ciclo al forte più vicino. Servono un lavoratore libero e un’arma per soldato.',
 
     school: 'Dà istruzione alle case entro 8 passi stradali.',
     library: 'Estende l’istruzione fino a 16 passi stradali. Può sostituire la scuola.',
@@ -377,7 +413,7 @@ export const it = {
     odeon: 'Offre musica e spettacoli entro 7 passi stradali senza una compagnia di attori.',
 
     carpenter: 'Trasforma tre unità di legname in quattro mobili. Richiede un magazzino collegato.',
-    shop: 'Consegna mobili a quattro case rifornite. Ceramiche e gioielli aumentano la soddisfazione.',
+    shop: 'Distribuisce mobili e stoffe a quattro famiglie con cibo. Stoffe, ceramiche e gioielli aumentano la soddisfazione.',
     depot:
       'Apre gli scambi con la costa. Collega un granaio per i viveri o un magazzino per le altre merci.',
     road: 'Collega abitazioni e attività.',

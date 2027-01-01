@@ -7,7 +7,8 @@ const inside = (p: Point) => Math.min(p.x, p.z) >= -limit && Math.max(p.x, p.z) 
 // The clicked river cell is a point on the axis. Walk outwards to both usable banks.
 export function crossing(list: Building[], b: Building, manual = false): Building[] {
   const grid = occupancy(list)
-  const at = (p: Point) => grid.get(key(p.x, p.z))
+  const at = (p: Point) =>
+    list.find((b) => b.paving?.some((r) => r.x === p.x && r.z === p.z)) ?? grid.get(key(p.x, p.z))
   if (b.kind === 'gate') {
     const tile = at(b)
     if (
@@ -94,6 +95,12 @@ export function dismantle(list: Building[], selected: Building) {
   return list.flatMap((b) => {
     if (selected.span && b.span?.id === selected.span.id)
       return b.span.restore ? [{ ...b, span: undefined }] : []
+    if (b === selected && b.paving)
+      return b.paving
+        .filter((a) => a.restored)
+        .map((a) => ({ ...a, restored: undefined, pavement: undefined }))
+    if (b === selected && b.kind === 'tower')
+      return [{ ...b, kind: 'wall' as const, paused: undefined }]
     if (b === selected) return b.gate ? [{ ...b, gate: undefined }] : []
     return [b]
   })

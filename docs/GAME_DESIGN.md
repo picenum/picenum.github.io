@@ -71,11 +71,13 @@ Ogni abitazione accumula tre valori da 0 a 100. Dal 70 compare un avviso e da Ci
 
 Le carenze d’acqua e cibo aumentano le malattie. Una dieta varia, le terme e gli ambulatori riducono il rischio. Le case insalubri riducono la soddisfazione. Al massimo della malattia una casa collegata ospita al più quattro persone.
 
-Ogni 45 cicli una razzia sottrae fino a 12 denari per casa scoperta. Le torri con un addetto, collegate alla strada e adiacenti a un muro, sorvegliano sette celle. Una caserma con 16 addetti e due armi schiera un reggimento in quattro file da quattro. La formazione si sposta anche fuori strada fino a 80 celle per ordine e protegge le case entro 16 celle dal suo centro. Consuma due armi a ogni incursione. La risoluzione è automatica.
+Ogni 45 cicli una razzia sottrae fino a 12 denari per casa scoperta. Una torre sostituisce un segmento di muro e impiega una guardia. La ronda segue il camminamento entro sette passi di muro, la protezione copre un raggio di sette celle. Demolendo la torre si recupera il tratto di muro.
+
+La caserma impiega due istruttori. Ogni ciclo invia un lavoratore libero con un’arma al forte raggiungibile più vicino con posti liberi. Il forte parte vuoto e ospita fino a 16 soldati in quattro file. Si può muovere un reparto incompleto. La marcia usa percorsi di al massimo 80 celle per ordine, anche fuori strada. Il reparto riceve rinforzi solo in guarnigione. Il raggio difensivo è quattro volte la radice quadrata del numero di effettivi, arrotondato per eccesso. La difesa durante una razzia è automatica e dipende dalla posizione del reparto.
 
 ## Filiere e abitanti
 
-Il granaio raccoglie cereali, pane, uva, olive e carne suina. L’oliveto produce sette razioni, il porcile converte due cereali in sei razioni di carne. Il mercato compone la razione con cibi diversi quando disponibili. La bottega può accompagnare i mobili con ceramiche o gioielli per aumentare la soddisfazione.
+Il granaio raccoglie cereali, pane, uva, olive e carne suina. L’oliveto produce sette razioni, il porcile converte due cereali in due suini consegnati al magazzino. Il macello li trasforma in sei razioni di carne per il granaio. Il mercato compone la razione con cibi diversi quando disponibili. L’ovile invia sei unità di lana al magazzino. La tessitura consuma tre unità di lana e produce quattro stoffe. La bottega consegna una stoffa per famiglia a un massimo di quattro case con cibo, aggiungendo cinque punti di soddisfazione. La distribuzione avviene anche in assenza di mobili. Le eccedenze si possono esportare. La bottega può accompagnare i mobili con ceramiche o gioielli per aumentare la soddisfazione.
 
 L’argillaia produce cinque argille, la miniera quattro metalli. Il vasaio usa tre argille per quattro ceramiche, l’orafo tre metalli per due gioielli e l’armaiolo due metalli per due armi. Gli ordini di importazione precedono la produzione e le vendite seguono i consumi interni.
 
@@ -88,4 +90,9 @@ Il forno ricava sette pani da tre cereali, il vigneto produce sei ceste d’uva.
 
 La curia aumenta il gettito fino al 10% della popolazione in denari, in proporzione alle case entro 14 passi. Il foro vale cinque punti di soddisfazione entro lo stesso raggio. Una piazza vale due punti entro sei passi, più quattro se decorata. Lo scultore trasforma quattro blocchi di travertino in una statua. Le piazze hanno precedenza sulle esportazioni. Le coperture dello stesso tipo non si sommano.
 
-La porta ha un arco in travertino e si colloca su un rettilineo, con le mura ai lati. Il ponte cerca automaticamente due spalle asciutte a quota simile entro 13 celle di lunghezza. Si può ruotare l’asse di 45 gradi per volta. Le arcate sono una fino a cinque celle e due oltre questa lunghezza. Il prezzo è 14 denari per nodo, incluse le spalle. La pala rimuove tutto il ponte e ripristina le strade preesistenti.
+La porta ha un arco in travertino e si colloca su un rettilineo, con le mura ai lati. Il ponte cerca automaticamente due spalle asciutte a quota simile entro 13 celle di lunghezza. Si può ruotare l’asse di 45 gradi per volta. Un’unica arcata copre l’intera distanza tra le rive. Il prezzo è 14 denari per nodo, incluse le spalle. La pala rimuove tutto il ponte e ripristina le strade preesistenti.
+
+
+La piazza pavimenta un incrocio a quattro bracci, anche diagonale, in un quadrato pianeggiante di 3 × 3 caselle. La statua decora un angolo e lascia libero il centro. L’osteria interpreta un thermopolium. Consuma una misura di vino e una di pane o carne per ciclo e dà sei punti di soddisfazione a un massimo di quattro famiglie entro nove passi.
+
+I nuovi abitanti camminano verso le case e i mercanti verso gli empori con scambi previsti. Usano una porta collegata o una strada periferica. La durata del viaggio si adatta al ciclo economico. I bambini possono frequentare la scuola e passeggiare con cani e gatti. Gli anziani camminano più lentamente. Bambini e anziani restano fuori dalla forza lavoro.

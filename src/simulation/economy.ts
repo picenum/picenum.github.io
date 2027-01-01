@@ -1,5 +1,6 @@
 import { formation, seconds } from './march'
 import {
+  regimentSize,
   balance,
   foods,
   storageFor,
@@ -23,13 +24,18 @@ import {
   type Inventory,
 } from '../data/game'
 import { woods } from '../world/forest'
-import { district, distance } from './population'
+import { grow, district, distance } from './population'
 import type { World } from './world'
 
 export const address = (b: Building) => key(b.x, b.z)
 export const space = (b: Building, items: Inventory) =>
   specs[b.kind].capacity - goods.reduce((sum, g) => sum + items[g], 0)
 type Problem =
+  | 'needsFort'
+  | 'needsBarracks'
+  | 'fullFort'
+  | 'noRecruits'
+  | 'needsMeal'
   | 'needsWeapons'
   | 'needsActors'
   | 'needsWell'
@@ -45,7 +51,17 @@ type Problem =
 // drives the advisor, route animations and the next committed simulation step.
 export function economy(w: World, now = seconds(w)) {
   const operating = w.buildings.filter((b) => b.support !== 'base')
-  const net = district(operating, w.people)
+  const forts = operating.filter((b) => b.kind === 'fort')
+  const garrisons: Record<number, number> = {}
+  let soldiers = 0
+  for (const f of forts) {
+    const id = address(f)
+    const n = Math.min(w.garrisons[id] ?? 0, Math.floor(w.people * 0.6) - soldiers)
+    soldiers += n
+    garrisons[id] = n
+  }
+  const nextGarrisons = { ...garrisons }
+  const net = district(operating, w.people, soldiers)
   const { active, houses, path, linked, served } = net
   const inventory: Record<number, Inventory> = {}
 
@@ -91,11 +107,12 @@ export function economy(w: World, now = seconds(w)) {
   }
   const bonus = Math.floor((w.people * 0.1 * civicGroups.curia.size) / Math.max(1, houses.length))
   const taxes = bonus + Math.floor(w.people * [0.15, 0.25, 0.38][w.policy.tax])
-  const jobs = [...active].reduce((n, b) => n + specs[b.kind].jobs, 0)
+  const jobs = soldiers + [...active].reduce((n, b) => n + specs[b.kind].jobs, 0)
   const wages = Math.ceil(jobs * [0.35, 0.55, 0.8][w.policy.wage])
   const paid = Math.min(wages, stock.gold + taxes)
   stock.gold += taxes - paid
   const exchanges = [...active].filter((b) => b.kind === 'depot')
+  const visitors = new Set<Building>()
   const available = new Set<Good>()
   let purchases = 0,
     sales = 0
@@ -109,6 +126,8 @@ export function economy(w: World, now = seconds(w)) {
       let amount = stores.reduce((n, b) => n + contents(b)[g], 0)
       let remaining = quote.quota
       for (const d of stores) {
+        const register = () =>
+          visitors.add(exchanges.find((e) => Number.isFinite(path(e, d).steps))!)
         if (mode === 'buy') {
           const units = add(
             d,
@@ -119,6 +138,7 @@ export function economy(w: World, now = seconds(w)) {
               Math.floor(stock.gold / quote.buy),
             ),
           )
+          if (units) register()
           purchases += units * quote.buy
           stock.gold -= units * quote.buy
           remaining -= units
@@ -127,6 +147,7 @@ export function economy(w: World, now = seconds(w)) {
         } else {
           const units = Math.min(remaining, Math.max(0, amount - order.limit), contents(d)[g])
           contents(d)[g] -= units
+          if (units) register()
           sales += units * quote.sell
           stock.gold += units * quote.sell
           remaining -= units
@@ -209,6 +230,29 @@ export function economy(w: World, now = seconds(w)) {
     }
     if (monuments[address(b)]) for (const h of homes) civicGroups.statues.add(h)
   }
+  // Cook before markets distribute the remaining bread and wine.
+  const diners = new Set<Building>()
+  for (const b of active) {
+    if (b.kind !== 'tavern') continue
+    const homes = closestHomes(b, diners, 4)
+    if (!homes.length) {
+      blocked.set(b, 'noHomes')
+      continue
+    }
+    const kitchen = accessible(b, 'bread').find((d) => contents(d).bread || contents(d).pork)
+    const wine = accessible(b, 'wine').find((d) => contents(d).wine)
+    if (!kitchen || !wine) {
+      blocked.set(b, 'needsMeal')
+      continue
+    }
+    contents(kitchen)[contents(kitchen).bread ? 'bread' : 'pork']--
+    contents(wine).wine--
+    routes.set(b, path(b, kitchen, true).route)
+    customers.set(b, homes)
+    homes.forEach((h) => diners.add(h))
+  }
+  const clothed = new Set<Building>()
+  const clothSales = new Map<Building, Building[]>()
   const cellar = new Set<Building>()
   const varied = new Set<Building>(),
     luxury = new Set<Building>()
@@ -236,6 +280,19 @@ export function economy(w: World, now = seconds(w)) {
         const stores = accessible(b, g)
         const cellarStores = kind === 'market' ? accessible(b, 'oil') : []
         const homes = closestHomes(b, provided, balance.marketHomes)
+        if (kind === 'shop') {
+          const recipients: Building[] = []
+          clothSales.set(b, recipients)
+          const dressed = closestHomes(b, clothed, balance.marketHomes)
+          for (const h of dressed) {
+            const d = stores.find((s) => contents(s).cloth > 0)
+            if (!d) break
+            contents(d).cloth--
+            clothed.add(h)
+            recipients.push(h)
+            if (!routes.has(b)) routes.set(b, path(b, d, true).route)
+          }
+        }
         const servedHomes: Building[] = []
         for (const h of homes) {
           const options: Good[] = kind === 'market' ? foods : ['furniture']
@@ -274,7 +331,7 @@ export function economy(w: World, now = seconds(w)) {
           provided.add(h)
         }
         customers.set(b, servedHomes)
-        if (!servedHomes.length)
+        if (!servedHomes.length && !routes.has(b))
           blocked.set(b, !stores.length ? 'noStorage' : !homes.length ? 'noHomes' : 'noSupply')
       }
   }
@@ -301,16 +358,51 @@ export function economy(w: World, now = seconds(w)) {
     maintained = new Set<Building>()
   const restored = new Set<Building>()
   const regiments = new Set<Building>()
-  const walls = operating.filter((b) => b.kind === 'wall' || b.gate)
-  for (const b of active) {
-    if (!['tower', 'watch', 'engineers', 'barracks'].includes(b.kind)) continue
-    const radius = specs[b.kind].capacity
-    const unit = b.kind === 'barracks' ? formation(w, b, net.access(b)[0], now) : null
+  const training = new Map<Building, { fort: Building; route: Building[] }>()
+  const instructors = [...active].filter((b) => b.kind === 'barracks')
+  for (const b of instructors) {
+    const reachable = forts
+      .filter((f) => Number.isFinite(path(b, f).steps))
+      .sort((a, c) => path(b, a).steps - path(b, c).steps)
+    const fort = reachable.find(
+      (f) => !w.orders[address(f)] && nextGarrisons[address(f)] < regimentSize,
+    )
+    if (!fort) {
+      blocked.set(b, reachable.length ? 'fullFort' : 'needsFort')
+      continue
+    }
+    if (net.free <= training.size) {
+      blocked.set(b, 'noRecruits')
+      continue
+    }
+    const supply = accessible(b, 'weapons').find((d) => contents(d).weapons > 0)
+    if (!supply) {
+      blocked.set(b, 'needsWeapons')
+      continue
+    }
+    contents(supply).weapons--
+    nextGarrisons[address(fort)]++
+    training.set(b, { fort, route: path(fort, b, true).route })
+    routes.set(b, path(b, supply, true).route)
+  }
+  for (const b of new Set([...active, ...forts])) {
+    if (!['tower', 'watch', 'engineers', 'fort'].includes(b.kind)) continue
+    if (b.kind === 'fort') {
+      if (!instructors.some((i) => Number.isFinite(path(i, b).steps)))
+        blocked.set(b, 'needsBarracks')
+      if (!garrisons[address(b)]) continue
+      regiments.add(b)
+    }
+    const radius =
+      b.kind === 'fort'
+        ? Math.ceil(specs.fort.capacity * Math.sqrt(garrisons[address(b)] / regimentSize))
+        : specs[b.kind].capacity
+    const unit = b.kind === 'fort' ? formation(w, b, net.access(b)[0], now) : null
     const homes = houses.filter((h) =>
       unit
         ? Math.hypot(center(h).x - unit.x - 0.5, center(h).z - unit.z - 0.5) <= radius
         : b.kind === 'tower'
-          ? distance(b, h) <= radius && walls.some((m) => distance(m, b) <= 1.6)
+          ? distance(b, h) <= radius
           : path(b, h).steps <= radius,
     )
     if (!homes.length && !unit) {
@@ -330,16 +422,6 @@ export function economy(w: World, now = seconds(w)) {
           }
         }
       }
-    }
-    if (b.kind === 'barracks') {
-      const source = accessible(b, 'weapons').find((d) => contents(d).weapons >= 2)
-      if (!source) {
-        blocked.set(b, 'needsWeapons')
-        continue
-      }
-      regiments.add(b)
-      if (raid) contents(source).weapons -= 2
-      routes.set(b, path(b, source, true).route)
     }
     const group = b.kind === 'watch' ? safe : b.kind === 'engineers' ? maintained : guarded
     customers.set(b, homes)
@@ -446,9 +528,11 @@ export function economy(w: World, now = seconds(w)) {
       balance.bathMood * coverage.baths +
       balance.showMood * culture.odeon.size +
       6 * luxury.size +
+      5 * clothed.size +
       5 * cellar.size +
       5 * civicGroups.forum.size +
       2 * civicGroups.plaza.size +
+      6 * diners.size +
       4 * civicGroups.statues.size +
       4 * varied.size -
       18 * sick) /
@@ -466,11 +550,19 @@ export function economy(w: World, now = seconds(w)) {
     : 0
   return {
     ...net,
+    nextPeople: grow(w.people, beds, food.size > 0 && food.size * 2 >= houses.length, happiness),
     regiments,
+    training,
+    garrisons,
+    nextGarrisons,
+    visitors,
+    diners,
     monuments,
     civicGroups,
     bonus,
     cellar,
+    clothed,
+    clothSales,
     conditions,
     emergencies,
     guarded,

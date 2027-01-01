@@ -1,4 +1,4 @@
-import { type Building, type Treasury, center, linear, specs } from '../data/game'
+import { steps, type Building, type Treasury, center, linear, specs } from '../data/game'
 import { height, bank, slope, limit, type Point } from '../world/terrain'
 export const rules = {
   maxSlope: 0.72,
@@ -11,7 +11,7 @@ export const rules = {
 // All line pieces reserve one grid cell. Lots use their rotated rectangle.
 export function footprint(b: Building) {
   const { x, z } = center(b),
-    { w, d } = specs[b.kind]
+    { w, d } = b.legacy ? { w: 2, d: 2 } : specs[b.kind]
   const angle = linear(b.kind) ? 0 : (b.turn * Math.PI) / 4
   const c = Math.cos(angle),
     s = Math.sin(angle)
@@ -69,6 +69,7 @@ export function price(b: Building) {
   return Math.ceil(w * d * (3 + 6 * (hi - lo)))
 }
 export function proposal(b: Building, list: Building[]): Building {
+  if (b.kind === 'plaza' || b.kind === 'tower') return { ...b, turn: 0 }
   if (linear(b.kind)) return b
   const site = bounds(b)
   if (checkSite(site) || !needsSupport(b, site)) return b
@@ -89,7 +90,40 @@ export function validate(
   list: Building[],
   stock: Treasury,
   b: Building,
-): 'outside' | 'occupied' | 'poor' | 'foundationRequired' | 'slope' | 'water' | 'shore' | null {
+):
+  | 'outside'
+  | 'occupied'
+  | 'poor'
+  | 'foundationRequired'
+  | 'slope'
+  | 'water'
+  | 'shore'
+  | 'needsWall'
+  | 'needsJunction'
+  | null {
+  if (b.kind === 'tower' || b.kind === 'plaza') {
+    if (Math.min(b.x, b.z) < -limit || Math.max(b.x, b.z) + specs[b.kind].w > limit)
+      return 'outside'
+    const existing = list.filter((a) => overlaps(a, b))
+    if (b.turn !== 0) return b.kind === 'tower' ? 'needsWall' : 'needsJunction'
+    if (b.kind === 'tower') {
+      if (existing.length !== 1 || existing[0].kind !== 'wall') return 'needsWall'
+    } else {
+      const roads = new Set(existing.map((a) => [a.x - b.x - 1, a.z - b.z - 1].join()))
+      if (
+        existing.some((a) => a.kind !== 'road' || a.gate || a.span) ||
+        !roads.has('0,0') ||
+        steps
+          .slice(0, 4)
+          .filter(([dx, dz]) => roads.has([dx, dz].join()) && roads.has([-dx, -dz].join())).length <
+          2
+      )
+        return 'needsJunction'
+      const site = bounds(b)
+      if (checkSite(site) || needsSupport(b, site)) return 'needsJunction'
+    }
+    return stock.gold < price(b) ? 'poor' : null
+  }
   const { x, z, rx, rz } = footprint(b)
   if (Math.abs(x) + rx > limit + 1e-7 || Math.abs(z) + rz > limit + 1e-7) return 'outside'
   if (list.some((a) => overlaps(a, b) && !matchingBase(a, b))) return 'occupied'
@@ -110,6 +144,21 @@ export function checkSite({ grade, shore }: ReturnType<typeof bounds>) {
 export function place(list: Building[], stock: Treasury, b: Building) {
   if (validate(list, stock, b)) return false
   stock.gold -= price(b)
+  if (b.kind === 'tower' || b.kind === 'plaza') {
+    const old = list.filter((a) => overlaps(a, b))
+    for (const a of old) list.splice(list.indexOf(a), 1)
+    if (b.kind === 'plaza') {
+      const paving: Building[] = []
+      const pavement = bounds(b).hi + 0.096
+      for (let x = b.x; x < b.x + 3; x++)
+        for (let z = b.z; z < b.z + 3; z++) {
+          const road = old.find((a) => a.x === x && a.z === z)
+          paving.push({ kind: 'road', pavement, x, z, turn: road?.turn ?? 0, restored: !!road })
+        }
+      list.push({ ...b, paving })
+    } else list.push({ ...b, turn: 0 })
+    return true
+  }
   const index = list.findIndex((a) => matchingBase(a, b))
   if (index >= 0) list[index] = b
   else list.push(b)

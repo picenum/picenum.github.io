@@ -1,4 +1,6 @@
 import {
+  Shirt,
+  Spool,
   Wheat as GrainIcon,
   Grape,
   Wine,
@@ -85,6 +87,9 @@ const symbols = {
   oil: Droplet,
   statues: Landmark,
   olives: Bean,
+  wool: Spool,
+  cloth: Shirt,
+  pigs: Ham,
   pork: Ham,
   clay: Blocks,
   metal: Anvil,

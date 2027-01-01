@@ -4,6 +4,9 @@ export const goods = [
   'wood',
   'stone',
   'olives',
+  'wool',
+  'cloth',
+  'pigs',
   'pork',
   'clay',
   'metal',
@@ -24,6 +27,9 @@ export const empty = (): Inventory => ({
   wood: 0,
   stone: 0,
   olives: 0,
+  wool: 0,
+  cloth: 0,
+  pigs: 0,
   pork: 0,
   clay: 0,
   metal: 0,
@@ -44,6 +50,9 @@ export const prices = {
   wood: { buy: 4, sell: 2, quota: 6 },
   stone: { buy: 5, sell: 3, quota: 4 },
   olives: { buy: 4, sell: 2, quota: 10 },
+  wool: { buy: 4, sell: 2, quota: 8 },
+  cloth: { buy: 10, sell: 6, quota: 5 },
+  pigs: { buy: 6, sell: 3, quota: 6 },
   pork: { buy: 5, sell: 3, quota: 8 },
   clay: { buy: 3, sell: 1, quota: 8 },
   metal: { buy: 7, sell: 4, quota: 6 },
@@ -68,6 +77,9 @@ export function policy(): Policy {
       wood: { mode: 'keep', limit: 12 },
       stone: { mode: 'keep', limit: 8 },
       olives: { mode: 'keep', limit: 6 },
+      wool: { mode: 'keep', limit: 6 },
+      cloth: { mode: 'keep', limit: 6 },
+      pigs: { mode: 'keep', limit: 4 },
       pork: { mode: 'keep', limit: 6 },
       clay: { mode: 'keep', limit: 6 },
       metal: { mode: 'keep', limit: 6 },
@@ -128,16 +140,21 @@ export const types = [
   'plaza',
   'gate',
   'bridge',
+  'fort',
+  'butcher',
+  'tavern',
+  'sheepfold',
+  'weaver',
 ] as const
 export type Kind = (typeof types)[number]
 export const categories = {
   settlement: ['house', 'road', 'wall', 'gate', 'bridge'],
-  foodcraft: ['bakery', 'press', 'vineyard', 'winery'],
-  publicWorks: ['forum', 'curia', 'plaza', 'sculptor'],
-  farming: ['farm', 'field', 'orchard', 'pigsty'],
+  foodcraft: ['bakery', 'press', 'winery', 'butcher'],
+  publicWorks: ['forum', 'curia', 'plaza', 'tavern'],
+  farming: ['farm', 'field', 'orchard', 'vineyard', 'pigsty', 'sheepfold'],
   industry: ['forest', 'quarry', 'pit', 'mine'],
-  craft: ['carpenter', 'smith', 'goldsmith', 'potter'],
-  safety: ['watch', 'engineers', 'tower', 'barracks'],
+  craft: ['carpenter', 'smith', 'goldsmith', 'potter', 'sculptor', 'weaver'],
+  safety: ['watch', 'engineers', 'tower', 'barracks', 'fort'],
   trading: ['market', 'shop', 'store', 'depot', 'granary'],
   health: ['well', 'baths', 'clinic'],
   education: ['school', 'library'],
@@ -159,6 +176,10 @@ export const civic = {
   odeon: 'odeon',
 } as const
 export type Building = {
+  legacy?: boolean
+  pavement?: number
+  paving?: Building[]
+  restored?: boolean
   gate?: boolean
   span?: { id: number; index: number; length: number; deck: number; restore: boolean }
   paused?: boolean
@@ -181,10 +202,12 @@ export const specs = {
   sculptor: def(2, 2, 90, 2),
   forum: def(4, 3, 155, 3, 14),
   curia: def(3, 2, 120, 2, 14),
-  plaza: def(2, 2, 25, 0, 6),
+  plaza: def(3, 3, 25, 0, 6),
   gate: def(1, 1, 42),
   bridge: def(1, 1, 14),
   orchard: def(3, 2, 38, 2),
+  sheepfold: def(3, 2, 52, 2),
+  weaver: def(2, 2, 68, 2),
   pigsty: def(2, 2, 45, 2),
   pit: def(2, 2, 35, 2),
   mine: def(2, 2, 60, 3),
@@ -194,7 +217,10 @@ export const specs = {
   watch: def(2, 2, 55, 2, 12),
   engineers: def(2, 2, 65, 2, 14),
   tower: def(1, 1, 40, 1, 7),
-  barracks: def(3, 2, 125, 16, 16),
+  barracks: def(3, 2, 95, 2),
+  fort: def(3, 3, 125, 0, 16),
+  butcher: def(2, 2, 54, 2),
+  tavern: def(2, 2, 65, 2, 9),
   school: def(2, 2, 60, 2, 8),
   library: def(3, 2, 125, 3, 16),
   clinic: def(2, 2, 75, 2, 11),
@@ -232,7 +258,8 @@ export const balance = {
   stepMs: 8000,
   regrow: 30,
 }
-export function size({ kind, turn }: Building) {
+export function size({ kind, turn, legacy }: Building) {
+  if (legacy && kind === 'plaza') return { w: 2, d: 2 }
   const { w, d } = specs[kind]
   return turn % 4 === 2 ? { w: d, d: w } : { w, d }
 }
@@ -256,17 +283,20 @@ export const key = (x: number, z: number) => x * 1024 + z
 
 export const resources: Partial<Record<Kind, [Good, number]>> = {
   vineyard: ['grapes', 6],
+  sheepfold: ['wool', 6],
   orchard: ['olives', 7],
   pit: ['clay', 5],
   mine: ['metal', 4],
   quarry: ['stone', balance.yield.quarry],
 }
 export const recipes: Partial<Record<Kind, [Good, number, Good, number]>> = {
+  weaver: ['wool', 3, 'cloth', 4],
   bakery: ['grain', 3, 'bread', 7],
   press: ['olives', 3, 'oil', 3],
   winery: ['grapes', 3, 'wine', 3],
   sculptor: ['stone', 4, 'statues', 1],
-  pigsty: ['grain', 2, 'pork', 6],
+  pigsty: ['grain', 2, 'pigs', 2],
+  butcher: ['pigs', 2, 'pork', 6],
   smith: ['metal', 2, 'weapons', 2],
   goldsmith: ['metal', 3, 'jewels', 2],
   potter: ['clay', 3, 'pottery', 4],
@@ -274,3 +304,12 @@ export const recipes: Partial<Record<Kind, [Good, number, Good, number]>> = {
 export const danger = { raidPeriod: 45, repair: 22, limit: 100 }
 export type Condition = { fire: number; wear: number; illness: number }
 export const healthy = (): Condition => ({ fire: 0, wear: 0, illness: 0 })
+
+export const regimentSize = 16
+
+export const workshopKinds: Kind[] = [
+  ...categories.craft,
+  ...categories.foodcraft,
+  ...categories.farming,
+  ...categories.industry,
+]

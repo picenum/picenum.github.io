@@ -1,3 +1,7 @@
+import { arrivals } from './arrivals'
+import { place, validate } from './construction'
+import { dismantle } from './crossings'
+import { district } from './population'
 import { formation, marchPath } from './march'
 import { expect, it } from 'vitest'
 import { balance, danger, empty, healthy, key, type Building, type Kind } from '../data/game'
@@ -21,7 +25,7 @@ function town(...kinds: Kind[]) {
   return { w, stock, sites }
 }
 it('trasforma materie prime locali, preleva mangime e distribuisce una dieta varia', () => {
-  const { w } = town('orchard', 'pigsty', 'mine', 'smith', 'pit', 'potter')
+  const { w } = town('orchard', 'pigsty', 'butcher', 'mine', 'smith', 'pit', 'potter')
   const r = economy(w)
   expect(r.next.weapons).toBe(2)
   expect(r.next.metal).toBe(2)
@@ -39,23 +43,79 @@ it('importa metallo e vende solo i gioielli oltre la riserva', () => {
   expect(r.trade.jewels).toBe(-1)
   expect(r.next.jewels).toBe(1)
 })
-it('le incursioni consumano armi solo al momento della difesa', () => {
-  const { w, stock } = town('barracks')
+it('il forte parte vuoto e riceve una recluta per arma, senza spese doppie alle incursioni', () => {
+  const {
+    w,
+    stock,
+    sites: [f, b],
+  } = town('fort', 'barracks')
   stock.weapons = 2
-  expect(economy(w).next.weapons).toBe(2)
+  const before = economy(w)
+  expect(before.training.get(b)?.fort).toBe(f)
+  expect(before.regiments.size).toBe(0)
+  expect(arrivals(w).some((a) => a.journey === 'recruit')).toBe(true)
+  expect(before.next.weapons).toBe(1)
+  advance(w, balance.stepMs * 3)
+  expect(w.garrisons[address(f)]).toBe(2)
+  expect(economy(w).blocked.get(b)).toBe('needsWeapons')
   w.cycle = danger.raidPeriod - 1
-  const r = economy(w)
-  expect(r.guarded.size).toBe(4)
-  expect(r.next.weapons).toBe(0)
-  expect(r.loss).toBe(0)
-  stock.weapons = 0
-  expect(economy(w).loss).toBe(48)
+  expect(economy(w).next.weapons).toBe(0)
+  expect(economy(w).regiments.has(f)).toBe(true)
 })
-it('la torre ha bisogno del muro vicino', () => {
-  const { w } = town('tower')
-  expect(economy(w).guarded.size).toBe(0)
-  w.buildings.push({ kind: 'wall', turn: 0, x: 6, z: 2 })
+it('si inserisce una torre sul muro e la ronda non supera un varco', () => {
+  const { w } = town('watch')
+  const tower: Building = { kind: 'tower', turn: 0, x: 5, z: 1 }
+  expect(validate(w.buildings, w.stock, tower)).toBe('needsWall')
+  for (const z of [1, 2, 3, 5]) w.buildings.push({ ...tower, kind: 'wall', z })
+  expect(place(w.buildings, w.stock, tower)).toBe(true)
+  const built = w.buildings.at(-1)!
   expect(economy(w).guarded.size).toBeGreaterThan(0)
+  const guard = residents(w).find((p) => p.job === built)
+  expect(guard?.legs[0].route.map((t) => t.z)).toEqual([1, 2, 3, 2, 1])
+  expect(dismantle(w.buildings, built).at(-1)?.kind).toBe('wall')
+})
+it('la piazza pavimenta nove celle stradali all’incrocio e ripristina le due strade', () => {
+  const w = start()
+  const b: Building = { kind: 'plaza', x: -1, z: -1, turn: 0 }
+  const roads = w.buildings.filter((b) => b.kind === 'road')
+  const list = roads.filter((r) => !r.z)
+  expect(validate(list, w.stock, b)).toBe('needsJunction')
+  const a = roads.find((r) => r.x === -4)!,
+    c = roads.find((r) => r.z === 4)!
+  expect(place(roads, w.stock, b)).toBe(true)
+  const square = roads.at(-1)!
+  expect(square.paving).toHaveLength(9)
+  const net = district(roads, 0)
+  expect(net.path(a, c, true).route.some((r) => square.paving!.includes(r))).toBe(true)
+  expect(dismantle(roads, square)).toHaveLength(20)
+})
+it('il macello e l’osteria richiedono rifornimenti reali', () => {
+  const { w, stock, sites } = town('tavern', 'pigsty', 'butcher')
+  stock.wine = 1
+  const r = economy(w)
+  expect(r.diners.size).toBeGreaterThan(0)
+  expect(r.next.pigs + r.next.wine).toBe(0)
+  sites[2].paused = true
+  expect(economy(w).next.pigs).toBe(2)
+  expect(economy(w).blocked.get(sites[0])).toBe('needsMeal')
+})
+it('i nuovi arrivati e i mercanti entrano lungo la rete prima del saldo', () => {
+  const { w, stock, sites } = town('depot')
+  w.people = 16
+  stock.stone = 10
+  w.policy.orders.stone = { mode: 'sell', limit: 5 }
+  const group = arrivals(w)
+  const traders = group.filter((a) => a.journey === 'merchant')
+  expect(traders[0].job).toBe(sites[0])
+  expect(traders[0].legs[0].route.length).toBeGreaterThan(1)
+  const count = group.filter((a) => a.journey === 'settler').length
+  expect(count).toBeGreaterThan(0)
+  advance(w, balance.stepMs)
+  expect(w.people).toBe(16 + count)
+  const people = residents({ ...w })
+  expect(people.some((p) => p.age === 'child')).toBe(true)
+  expect(people.some((p) => p.age === 'elder')).toBe(true)
+  expect(people.every((p) => p.age === 'adult' || !p.job)).toBe(true)
 })
 it('un incendio si propaga e i vigili lo spengono, il cittadino segnala il pericolo', () => {
   const { w, sites } = town('watch')
@@ -122,8 +182,11 @@ it('la caserma schiera sedici persone e la protezione segue la marcia', () => {
     w,
     stock,
     sites: [b],
-  } = town('barracks')
-  stock.weapons = 2
+  } = town('fort', 'barracks')
+  stock.weapons = 17
+  advance(w, 16 * balance.stepMs)
+  expect(w.garrisons[address(b)]).toBe(16)
+  expect(economy(w).next.weapons).toBe(1)
   const r = economy(w)
   const troops = residents(w).filter((p) => p.rank !== undefined)
   expect(troops.map((p) => p.rank)).toEqual(Array.from({ length: 16 }, (_, i) => i))
@@ -135,8 +198,9 @@ it('la caserma schiera sedici persone e la protezione segue la marcia', () => {
   expect(economy(w, 0).guarded.size).toBe(4)
   expect(economy(w, 30).guarded.size).toBe(0)
   expect(compatible(structuredClone(w))).toBe(true)
-  stock.weapons = 0
-  expect(residents({ ...w }).some((p) => p.rank !== undefined)).toBe(false)
+  expect(economy(w).training.size).toBe(0)
+  w.cycle = danger.raidPeriod - 1
+  expect(economy(w, 30).loss).toBe(48)
 })
 it('le ronde, il lavoro e le visite usano itinerari continui e tornano al punto di partenza', () => {
   const { w } = town('odeon', 'watch', 'temple')
@@ -146,11 +210,64 @@ it('le ronde, il lavoro e le visite usano itinerari continui e tornano al punto 
     new Set(['patrol', 'work', 'prayer', 'show', 'water', 'shopping', 'home']),
   )
   for (const p of people) {
+    if (p.haul) {
+      expect(p.haul.length).toBeGreaterThan(1)
+      continue
+    }
     let last = p.legs.at(-1)!.route.at(-1)
     for (const leg of p.legs) {
       expect(leg.route[0]).toBe(last)
       last = leg.route.at(-1)
     }
     expect(activity(p, 0)?.a).toBe(activity(p, p.duration)?.a)
+  }
+})
+
+it('la lana arriva al telaio e le stoffe sono distribuite anche senza mobili', () => {
+  const { w, sites } = town('shop', 'sheepfold', 'weaver')
+  const report = economy(w)
+  expect(report.next.wool).toBe(3)
+  expect(report.clothed.size).toBeGreaterThan(0)
+  expect(report.clothed.size + report.next.cloth).toBe(4)
+  expect(report.furnished.size).toBe(0)
+  const people = residents(w)
+  const drivers = [...people, ...arrivals(w)].filter((p) => p.haul)
+  for (const [b, path] of report.routes)
+    if (path.length > 1) expect(drivers.filter((p) => p.job === b)).toHaveLength(1)
+  for (const kind of ['sheepfold', 'weaver', 'field'])
+    expect(people.some((p) => p.job?.kind === kind && p.legs[0]?.target.kind === kind)).toBe(true)
+  sites[1].paused = true
+  expect(economy(w).clothed.size).toBe(0)
+})
+
+it('il reparto incompleto torna al forte e riprende a reclutare', async () => {
+  const {
+    w,
+    stock,
+    sites: [fort],
+  } = town('fort', 'barracks')
+  stock.weapons = 10
+  const id = address(fort)
+  w.garrisons[id] = 4
+  const { set, get, beginMarch, confirmBuild, pick, recall } = await import('../ui/store')
+  const old = get()
+  try {
+    set({ world: w, selected: fort })
+    beginMarch()
+    pick({ x: 15, z: 0 }, true)
+    confirmBuild()
+    const away = get().world
+    expect(away.orders[id]).toBeDefined()
+    advance(away, balance.stepMs * 2)
+    expect(away.garrisons[id]).toBe(4)
+    set({ selected: fort })
+    recall()
+    const home = get().world
+    expect(home.orders[id].returning).toBe(true)
+    advance(home, balance.stepMs * 3)
+    expect(home.orders[id]).toBeUndefined()
+    expect(home.garrisons[id]).toBeGreaterThan(4)
+  } finally {
+    set(old)
   }
 })

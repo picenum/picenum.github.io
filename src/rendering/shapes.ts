@@ -34,6 +34,9 @@ export class Kit {
       .scale(new T.Vector3(scale, scale, scale))
       .setPosition(x, y, z)
   }
+  resize(x: number, y: number, z: number) {
+    this.origin.scale(new T.Vector3(x, y, z))
+  }
   shape(
     g: T.BufferGeometry,
     c: string,

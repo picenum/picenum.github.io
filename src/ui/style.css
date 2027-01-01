@@ -793,3 +793,26 @@ output {
   padding: 10px;
   background: #783622;
 }
+
+@media (max-width: 620px) {
+  .catalog nav:has(.tile:nth-child(6)) {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 3px;
+  }
+  .catalog nav:has(.tile:nth-child(6)) .tile {
+    display: flex;
+    flex-direction: row;
+    align-items: center;
+    justify-content: center;
+    min-height: 44px;
+    height: 47px;
+  }
+  .catalog nav:has(.tile:nth-child(6)) img {
+    width: 37%;
+    height: auto;
+  }
+  .catalog nav:has(.tile:nth-child(6)) span {
+    font-size: 10px;
+  }
+}

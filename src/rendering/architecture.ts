@@ -47,8 +47,8 @@ function column(k: Kit, x: number, z: number, h: number) {
   k.box(lime, x, h - 0.04, z, 0.125, 0.078, 0.125)
 }
 export function door(k: Kit, x: number, z: number, w = 0.25) {
-  k.box(dark, x, 0.309, z, w + 0.05, 0.432, 0.035)
-  for (const s of [-1, 1]) k.box(wood, x + s * w * 0.253, 0.3, z + 0.02, w * 0.47, 0.398, 0.024)
+  k.box(dark, x, 0.312, z, w + 0.05, 0.455, 0.035)
+  for (const s of [-1, 1]) k.box(wood, x + s * w * 0.253, 0.306, z + 0.02, w * 0.47, 0.428, 0.024)
   k.box(stone, x, 0.54, z, w + 0.104, 0.048, 0.072)
   k.box(stone, x, 0.063, z + 0.072, w + 0.092, 0.106, 0.15)
 }

@@ -6,9 +6,11 @@ type Line = 'road' | 'wall'
 const maxLength = 80
 const unlimited = { gold: Infinity }
 const cellAt = (x: number, z: number, kind: Line): Building => ({ x, z, turn: 0, kind })
+export const roadTiles = (list: Building[]) => list.flatMap((b) => b.paving ?? [b])
+const lineKind = (b: Building) => (b.kind === 'tower' ? 'wall' : b.kind)
 export function occupancy(list: Building[]) {
   const map = new Map<number, Building>()
-  for (const b of list) {
+  for (const b of roadTiles(list)) {
     const { x, z, rx, rz } = footprint(b)
     for (let i = Math.floor(x - rx); i < Math.ceil(x + rx); i++)
       for (let j = Math.floor(z - rz); j < Math.ceil(z + rz); j++)
@@ -42,12 +44,12 @@ function axial(b: Building | undefined, dir: number) {
 }
 export function joins(list: Building[], occupied = occupancy(list)) {
   const edges = new Map<Building, Building[]>()
-  for (const a of list) {
-    if (!linear(a.kind)) continue
+  for (const a of roadTiles(list)) {
+    if (!linear(lineKind(a))) continue
     const next: Building[] = []
     for (const [dir, [dx, dz]] of steps.entries()) {
       const b = occupied.get(key(a.x + dx, a.z + dz))
-      if (!b || a.kind !== b.kind || !axial(a, dir) || !axial(b, dir)) continue
+      if (!b || lineKind(a) !== lineKind(b) || !axial(a, dir) || !axial(b, dir)) continue
       if (
         !(a.span && b.span?.id === a.span.id) &&
         dx &&
@@ -70,7 +72,7 @@ export function roadPlan(
   list: Building[] = [],
   kind: Line = 'road',
 ): Building[] {
-  const single = { kind, ...start, turn }
+  const single = { kind, x: start.x, z: start.z, turn }
   if (start.x === end.x && start.z === end.z) return [single]
   const occupied = occupancy(list)
   const distance = (x: number, z: number) => {
@@ -86,7 +88,7 @@ export function roadPlan(
   }
   function open(x: number, z: number) {
     const existing = occupied.get(key(x, z))
-    return existing ? existing.kind === kind : terrainOpen(x, z)
+    return existing ? lineKind(existing) === kind : terrainOpen(x, z)
   }
   if (
     !open(start.x, start.z) ||
@@ -145,7 +147,8 @@ export function roadIssue(
   route: Building[],
 ): ReturnType<typeof validate> | 'noPath' {
   if (!route.length || route.length > maxLength) return 'noPath'
-  const fresh = route.filter((b) => !list.includes(b))
+  const used = new Set(roadTiles(list))
+  const fresh = route.filter((b) => !used.has(b))
   if (!fresh.length) return 'occupied'
   const staged = [...list]
   for (const b of fresh) {
@@ -155,13 +158,14 @@ export function roadIssue(
   }
   const edges = joins(staged)
   if (route.some((b, i) => i && !edges.get(route[i - 1])?.includes(b))) return 'noPath'
-  if (stock.gold < fresh.length * specs[route[0].kind].cost) return 'poor'
+  if (stock.gold < fresh.length * specs[fresh[0].kind].cost) return 'poor'
   return null
 }
 export function placeRoads(list: Building[], stock: Treasury, route: Building[]) {
   if (roadIssue(list, stock, route)) return false
+  const existing = new Set(roadTiles(list))
   for (const b of route)
-    if (!list.includes(b)) {
+    if (!existing.has(b)) {
       list.push(b)
       stock.gold -= specs[b.kind].cost
     }

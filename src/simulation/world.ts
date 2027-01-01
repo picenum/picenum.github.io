@@ -13,7 +13,6 @@ import {
 import { validate } from './construction'
 import { woods, type Clearing } from '../world/forest'
 import { occupancy } from './roads'
-import { grow } from './population'
 import { economy } from './economy'
 export function start() {
   const buildings: Building[] = []
@@ -34,7 +33,8 @@ export function start() {
   add('market', -2, -4)
   const inventory: Record<number, Inventory> = { [key(3, -2)]: { ...empty(), grain: 36 } }
   return {
-    format: 5,
+    format: 6,
+    garrisons: {} as Record<number, number>,
     orders: {} as Record<number, March>,
     monuments: {} as Record<number, boolean>,
     cycle: 0,
@@ -63,7 +63,7 @@ export function advance(world: World, ms: number) {
     changed = true
     world.elapsed -= balance.stepMs
     const report = economy(world, ((world.cycle + 1) * balance.stepMs) / 1000)
-    const { inventory, stock, beds, food, houses, happiness, cuts } = report
+    const { inventory, stock, cuts } = report
     const cleared = { ...world.cleared }
     let replant = cuts.size > 0
     for (const id of Object.keys(cleared).map(Number)) {
@@ -75,18 +75,21 @@ export function advance(world: World, ms: number) {
     for (const id of cuts) cleared[id] = balance.regrow
     if (replant || Object.values(cleared).some((t) => t > 0)) world.cleared = cleared
     world.cycle++
+    world.orders = { ...world.orders }
+    for (const [id, o] of Object.entries(world.orders))
+      if (
+        o.returning &&
+        ((world.cycle * balance.stepMs) / 1000 - o.start) * 0.9 >= o.path.length - 1
+      )
+        delete world.orders[Number(id)]
+    world.garrisons = report.nextGarrisons
     world.monuments = report.monuments
     world.conditions = report.conditions
     if (report.raid) world.lastLoss = report.loss
     world.inventory = inventory
     world.stock = stock
 
-    world.people = grow(
-      world.people,
-      beds,
-      food.size > 0 && food.size * 2 >= houses.length,
-      happiness,
-    )
+    world.people = report.nextPeople
   }
   return changed
 }

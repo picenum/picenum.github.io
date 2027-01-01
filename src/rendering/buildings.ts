@@ -1,3 +1,4 @@
+import { elevationScale } from './scale'
 import { gate, bridge, monuments } from './monuments'
 import { production } from './production'
 import { civicBuilding, residence, baths, warehouse, roof, room, door } from './architecture'
@@ -8,7 +9,6 @@ import { joins } from '../simulation/roads'
 import { Kit } from './shapes'
 const timber = '#81502c',
   dark = '#4f3424',
-  reed = '#d8a044',
   stone = '#c7b397'
 function hut(k: Kit, x: number, z: number, color: string) {
   room(k, x, z, 1.26, 0.756, 1, '#e7cda5', '#985633')
@@ -34,7 +34,7 @@ export function model(k: Kit, b: Building, icon = false, level = 1) {
   const { hi, lo } = icon ? { hi: 0, lo: 0 } : bounds(b)
   const road = kind === 'road'
   k.at(icon ? 0 : x + w / 2, icon ? 0 : hi + 0.02, icon ? 0 : z + d / 2, (turn * Math.PI) / 4)
-  const { w: a, d: l } = specs[kind]
+  const { w: a, d: l } = b.legacy ? { w: 2, d: 2 } : specs[kind]
   const depth = hi - lo + 0.09
   if (kind === 'gate') return gate(k)
   if (kind === 'bridge') return bridge(k, 3, 1)
@@ -95,7 +95,10 @@ export function model(k: Kit, b: Building, icon = false, level = 1) {
   }
   if (!b.support) k.box('#b59a68', 0, -depth / 2, 0, a, depth, l)
   k.box('#cfb37a', 0, 0.006, 0, a - 0.05, 0.022, l - 0.05)
-  if (monuments(k, kind, level) || production(k, kind) || civicBuilding(k, kind)) return
+  const width = kind === 'house' && level < 3 ? 0.87 : kind === 'well' ? 0.81 : 1
+  k.resize(width, elevationScale(kind), width)
+  if (monuments(k, kind, level, b.legacy) || production(k, kind, icon) || civicBuilding(k, kind))
+    return
   if (kind === 'house') {
     residence(k, x, z, level)
     return
@@ -115,18 +118,6 @@ export function model(k: Kit, b: Building, icon = false, level = 1) {
       for (const x of [0.65, 0.995]) k.box(timber, x, 0.223, 0.348 * s, 0.022, 0.435, 0.63)
     }
     k.wheat('#e3b956', 0.827, 0.587, 0, 0.59, 0.307, 0.71)
-  }
-  if (kind === 'carpenter') {
-    logs(k, -0.55, -0.16)
-    for (const side of [-1, 1])
-      for (const end of [-1, 1])
-        k.box(timber, 0.31 + side * 0.4, 0.26, end * 0.22, 0.08, 0.49, 0.08)
-    k.box('#b46638', 0.31, 0.53, 0, 1.04, 0.09, 0.63)
-    for (let i = 0; i < 4; i++) k.box('#e2ba80', 0.32, 0.59, -0.18 + i * 0.105, 0.87, 0.05, 0.077)
-    for (const side of [-1, 1]) k.box(timber, side * 0.77, 0.66, -0.61, 0.12, 1.3, 0.12)
-    roof(k, 0, 1.31, -0.42, 1.9, 0.95, reed)
-    k.box('#c98e52', 0.04, 0.39, 0.69, 1.53, 0.1, 0.32)
-    for (const x of [-0.6, 0.6]) k.box(dark, x, 0.2, 0.69, 0.14, 0.4, 0.24)
   }
   if (kind === 'depot') {
     hut(k, -0.52, -0.17, '#95442e')
@@ -214,6 +205,7 @@ export function model(k: Kit, b: Building, icon = false, level = 1) {
 
 // Nodes use the same height for all branches, including bends and crossings.
 export function lineLevel(b: Building) {
+  if (b.pavement !== undefined) return b.pavement
   if (b.span) return b.span.deck
   const x = b.x + 0.5,
     z = b.z + 0.5
@@ -231,6 +223,7 @@ export function fittings(k: Kit, list: Building[], fresh?: Set<Building>) {
     levels.set(b, y)
     if (fresh && !fresh.has(b)) continue
     k.owner = b
+    if (b.kind === 'tower' || b.pavement !== undefined) continue
     if (b.span) {
       if (!b.span.index) {
         const [dx, dz] = steps[b.turn],
@@ -275,14 +268,18 @@ export function fittings(k: Kit, list: Building[], fresh?: Set<Building>) {
   for (const [a, neighbors] of edges)
     for (const b of neighbors) {
       if (a.x > b.x || (a.x === b.x && a.z > b.z)) continue
-      if (a.span && a.span.id === b.span?.id) continue
+      if (
+        (a.span && a.span.id === b.span?.id) ||
+        (a.pavement !== undefined && b.pavement !== undefined)
+      )
+        continue
       if (fresh && !fresh.has(a) && !fresh.has(b)) continue
       const dx = b.x - a.x,
         dz = b.z - a.z
       const distance = Math.hypot(dx, dz)
       const start = levels.get(a)!,
         rise = levels.get(b)! - start
-      const wall = a.kind === 'wall'
+      const wall = a.kind === 'wall' || a.kind === 'tower'
       const stairs = !wall && Math.abs(rise) > rules.stairs * distance
       const pieces = stairs ? Math.ceil(Math.abs(rise) / 0.075) : wall ? Math.ceil(distance * 3) : 2
       const pitch = stairs || wall ? 0 : -Math.atan2(rise, distance)
@@ -305,8 +302,11 @@ export function fittings(k: Kit, list: Building[], fresh?: Set<Building>) {
             0.8 + depth,
             length + 0.008,
           )
-          k.box(stone, 0, 0.806, 0, 0.46, 0.085, length + 0.014)
-          k.box('#d2c0a2', 0, 0.93, 0, 0.4, 0.18, length * 0.57)
+          k.box(stone, 0, 0.806, 0, 0.635, 0.085, length + 0.014)
+          for (const s of [-1, 1]) {
+            k.box('#d2c0a2', s * 0.272, 0.933, 0, 0.095, 0.193, length * 0.57)
+            k.box('#b6a48b', s * 0.272, 0.868, 0, 0.095, 0.084, length)
+          }
         } else if (stairs) {
           k.box(i % 2 ? '#cbbda3' : '#b4a38c', 0, -depth / 2, 0, 0.69, depth, length + 0.008)
           k.box('#e1d3b9', 0, 0.005, -Math.sign(rise) * length * 0.37, 0.69, 0.018, length * 0.25)

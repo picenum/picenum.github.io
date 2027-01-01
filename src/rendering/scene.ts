@@ -42,7 +42,11 @@ function icons(renderer: T.WebGLRenderer) {
           ? 0.78
           : kind === 'field'
             ? 0.53
-            : kind === 'forum' || kind === 'bridge' || kind === 'theater'
+            : kind === 'plaza' ||
+                kind === 'fort' ||
+                kind === 'forum' ||
+                kind === 'bridge' ||
+                kind === 'theater'
               ? 0.3
               : kind === 'baths' || kind === 'temple'
                 ? 0.39
@@ -123,47 +127,13 @@ export function mount(canvas: HTMLCanvasElement) {
     )
   }
   let levelSignature = ''
-  const carts: { mesh: T.Group; path: T.Vector3[] }[] = []
-  function deliveries(routes: Map<Building, Building[]>) {
-    for (const { mesh } of carts) dispose(mesh)
-    carts.length = 0
-    for (const [source, route] of routes) {
-      if (route.length < 2) continue
-      const k = new Kit()
-      k.box('#814625', 0, 0.19, 0, 0.32, 0.16, 0.47)
-      for (const side of [-1, 1]) {
-        k.log('#483425', side * 0.17, 0.12, 0, 0.24, 0.055, 0.24, 0, 0, Math.PI / 2)
-        if (source.kind === 'forest' || source.kind === 'baths')
-          k.log('#bb8853', side * 0.07, 0.316, 0, 0.134, 0.485, 0.134, 0, Math.PI / 2)
-        else if (source.kind === 'carpenter' || source.kind === 'shop')
-          k.box('#bb7e49', 0, 0.363, side * 0.115, 0.287, 0.19, 0.214)
-        else
-          k.rock(
-            source.kind === 'quarry' ? '#bcb09d' : '#dcbb81',
-            0,
-            0.3,
-            side * 0.11,
-            0.23,
-            0.2,
-            0.2,
-          )
-      }
-      const mesh = k.build()
-      scene.add(mesh)
-      carts.push({
-        mesh,
-        path: route.map((b) => new T.Vector3(b.x + 0.5, lineLevel(b) + 0.04, b.z + 0.5)),
-      })
-    }
-  }
   let walkers = crowd(get().world)
-  scene.add(walkers.mesh)
+  scene.add(walkers.mesh, walkers.carts)
   function build(replant = true) {
     dispose(town)
     const k = new Kit()
     const world = get().world
     const { levels, routes } = services(world)
-    deliveries(routes)
     levelSignature = signature(levels, routes)
     world.buildings.forEach((b) => {
       if (linear(b.kind)) return
@@ -398,6 +368,14 @@ export function mount(canvas: HTMLCanvasElement) {
         new T.Vector2((x / innerWidth) * 2 - 1, 1 - (y / innerHeight) * 2),
         view.camera,
       )
+      if (tap && get().tool === 'tower') {
+        const h = ray.intersectObject(town)[0]
+        const wall: Building | undefined = h?.object.userData.owners?.[h.instanceId ?? -1]
+        if (wall?.kind === 'wall') {
+          pick({ x: wall.x, z: wall.z }, true)
+          return
+        }
+      }
       if (tap && (get().commander || get().tool === 'road')) {
         const h = ray.intersectObject(town)[0]
         const owner: Building | undefined = h?.object.userData.owners?.[h.instanceId ?? -1]
@@ -456,8 +434,9 @@ export function mount(canvas: HTMLCanvasElement) {
     if (s.world !== old.world) {
       scene.remove(walkers.mesh)
       walkers.mesh.dispose()
+      dispose(walkers.carts)
       walkers = crowd(s.world)
-      scene.add(walkers.mesh)
+      scene.add(walkers.mesh, walkers.carts)
       redraw = true
     }
     if (s.quality !== old.quality || s.shadows !== old.shadows) {
@@ -507,19 +486,13 @@ export function mount(canvas: HTMLCanvasElement) {
     requestAnimationFrame(frame)
     view.move(T.MathUtils.clamp((now - last) / 1000, 0, 0.06))
     last = now
-    if (carts.length || walkers.mesh.count) {
+    if (walkers.mesh.count) {
       const { world, panel } = get()
       const tick = world.elapsed / balance.stepMs
       if (tick !== lastCartTime) tickAt = now
       // The first RAF timestamp can precede performance.now() from setup.
       const offset = T.MathUtils.clamp(now - tickAt, 0, 100)
       const t = Math.min(1, tick + offset / balance.stepMs)
-      for (const { mesh, path } of carts) {
-        const u = (1 - Math.abs(2 * t - 1)) * (path.length - 1)
-        const i = Math.min(Math.floor(u), path.length - 2)
-        mesh.position.lerpVectors(path[i], path[i + 1], u - i)
-        mesh.rotation.y = Math.atan2(path[i + 1].x - path[i].x, path[i + 1].z - path[i].z)
-      }
       if (
         panel !== 'menu' &&
         now - tickAt <= 100 &&
