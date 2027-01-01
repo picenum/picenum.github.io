@@ -20,7 +20,7 @@ import {
 import { price } from '../simulation/construction'
 import { mount } from '../rendering/scene'
 import { view } from '../input/camera'
-import { balance, linear, goods, empty, specs, types } from '../data/game'
+import { amenities, bedsPerLevel, balance, linear, goods, empty, specs, types } from '../data/game'
 import { terrain } from '../world/terrain'
 import { Advisor } from './Advisor'
 import { address } from '../simulation/economy'
@@ -37,6 +37,7 @@ import {
   demolish,
   plan,
   toggleRemoval,
+  toggleWork,
   clock,
   type Quality,
 } from './store'
@@ -141,7 +142,9 @@ function Panel() {
   if ((!panel && !b) || s.removing) return null
 
   const service = services(w)
-  const { linked, active, served, routes, food, furnished } = service
+  const { linked, active, routes } = service
+  const level = b ? (service.levels.get(b) ?? 0) : 0
+  const next = amenities[level]
   const items = b ? (w.inventory[address(b)] ?? empty()) : empty()
   const issue = b ? service.blocked.get(b) : null
   return (
@@ -173,22 +176,27 @@ function Panel() {
             </>
           ) : (
             <>
-              <p>{it.details[b.kind]}</p>
+              {b.kind !== 'house' && <p>{it.details[b.kind]}</p>}
               {b.support === 'built' && <small>{it.supported}</small>}
-              <p>
-                {b.kind === 'wall'
-                  ? it.wallState
-                  : b.kind === 'field' && !linked.has(b)
-                    ? it.needFarm
-                    : b.kind === 'well'
-                      ? it.active
-                      : !linked.has(b)
-                        ? it.offline
-                        : !active.has(b)
-                          ? it.labor
-                          : it.linked}
-                {specs[b.kind].jobs > 0 && ` · ${it.jobs} ${specs[b.kind].jobs}`}
-              </p>
+              {b.kind !== 'house' && (
+                <p>
+                  {b.paused
+                    ? it.suspended
+                    : b.kind === 'wall'
+                      ? it.wallState
+                      : b.kind === 'field' && !linked.has(b)
+                        ? it.needFarm
+                        : b.kind === 'well'
+                          ? it.active
+                          : !linked.has(b)
+                            ? it.offline
+                            : !active.has(b)
+                              ? it.labor
+                              : it.linked}
+                  {specs[b.kind].jobs > 0 &&
+                    ` · ${it.jobs} ${active.has(b) ? specs[b.kind].jobs : 0}/${specs[b.kind].jobs}`}
+                </p>
+              )}
               {issue && <p className="bad">{it[issue]}</p>}
               {(b.kind === 'granary' || b.kind === 'store') && (
                 <>
@@ -213,20 +221,50 @@ function Panel() {
                   {it.journey} · {routes.get(b)!.length} {it.cells}
                 </p>
               )}
-              {(b.kind === 'market' || b.kind === 'shop') && (
+              {b.kind === 'baths' && routes.has(b) && (
                 <p>
-                  {it.coverage} · {service.customers.get(b)?.length ?? 0}/{balance.marketHomes}
+                  {it.heating} · {balance.bathFuel} {it.wood.toLowerCase()}
                 </p>
+              )}
+              {(b.kind === 'market' || b.kind === 'shop' || b.kind === 'baths') && (
+                <p>
+                  {it.coverage} · {service.customers.get(b)?.length ?? 0}/
+                  {b.kind === 'baths' ? balance.bathHomes : balance.marketHomes}
+                </p>
+              )}
+              {specs[b.kind].jobs > 0 && (
+                <button className="action" onClick={toggleWork}>
+                  {b.paused ? it.resumeWork : it.pauseWork}
+                </button>
               )}
               {b.kind === 'house' && (
                 <>
-                  <p>
-                    {served.has(b) ? it.wet : it.dry} · {food.has(b) ? it.supplied : it.noFood}
-                  </p>
-                  <p>
-                    {it.level} {service.levels.get(b) ?? 0}/4 ·{' '}
-                    {furnished.has(b) ? it.decorated : it.missingGoods}
-                  </p>
+                  <h3>{it.homeNames[level]}</h3>
+                  <div className="row total">
+                    {it.level} {level}/{amenities.length}{' '}
+                    <b>
+                      {level * bedsPerLevel} {it.beds.toLowerCase()}
+                    </b>
+                  </div>
+                  <div className="amenities">
+                    {amenities.map((kind, i) => (
+                      <span key={i} className={service.providers[kind].has(b) ? 'ready' : ''}>
+                        {service.providers[kind].has(b) ? <Check size={15} /> : <X size={15} />}{' '}
+                        {it.needs[i]}
+                      </span>
+                    ))}
+                  </div>
+                  {next ? (
+                    <>
+                      <h3>{it.nextLevel}</h3>
+                      <small>{it.nextSteps[level]}</small>
+                      <button className="action" onClick={() => choose(next)}>
+                        {it.build} · {it[next]} <Cost amount={specs[next].cost} />
+                      </button>
+                    </>
+                  ) : (
+                    <p>{it.fulfilled}</p>
+                  )}
                 </>
               )}
             </>
@@ -409,7 +447,9 @@ export function App() {
                             ? it.path
                             : it.piece
                         : point
-                          ? it.details[tool]
+                          ? tool === 'baths'
+                            ? it.bathPlan
+                            : it.details[tool]
                           : it.select}
               </small>
             </div>

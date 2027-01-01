@@ -1,6 +1,6 @@
 import { create } from 'zustand'
 import { type World, start, advance, clearLots } from '../simulation/world'
-import { type Building, type Kind, types, linear, key, type Policy } from '../data/game'
+import { specs, type Building, type Kind, types, linear, key, type Policy } from '../data/game'
 import { covers, place, validate, proposal } from '../simulation/construction'
 import { woods } from '../world/forest'
 import { address } from '../simulation/economy'
@@ -150,10 +150,19 @@ export function demolish() {
       inventory,
       buildings:
         selected.support === 'built'
-          ? world.buildings.map((b) => (b === selected ? { ...b, support: 'base' as const } : b))
+          ? world.buildings.map((b) =>
+              b === selected ? { ...b, paused: undefined, support: 'base' as const } : b,
+            )
           : world.buildings.filter((b) => b !== selected),
     },
   })
+}
+export function toggleWork() {
+  const { world, selected } = get()
+  if (!selected || !specs[selected.kind].jobs || selected.support === 'base') return
+  const next = { ...selected, paused: !selected.paused }
+  const buildings = world.buildings.map((b) => (b === selected ? next : b))
+  set({ selected: next, world: { ...world, buildings } })
 }
 export function updatePolicy(changes: Partial<Policy>) {
   const { world } = get()

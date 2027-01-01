@@ -1,6 +1,6 @@
 import { type World } from '../simulation/world'
 import { terrain } from '../world/terrain'
-import { balance, types, goods, type Inventory } from '../data/game'
+import { specs, balance, types, goods, type Inventory } from '../data/game'
 export async function slot(world?: World): Promise<World | undefined> {
   const db = await new Promise<IDBDatabase>((resolve, reject) => {
     const open = indexedDB.open('picenum', 1)
@@ -34,6 +34,8 @@ export function compatible(w: World) {
     w.buildings.every(
       (b) =>
         types.includes(b.kind) &&
+        (b.paused === undefined ||
+          (typeof b.paused === 'boolean' && specs[b.kind].jobs > 0 && b.support !== 'base')) &&
         (b.support === undefined || b.support === 'base' || b.support === 'built') &&
         b.turn >= 0 &&
         b.turn < 8 &&

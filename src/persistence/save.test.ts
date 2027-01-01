@@ -40,3 +40,14 @@ it('riprende una sostruzione a 45° dopo il caricamento senza pagarla due volte'
   await slot(copy)
   expect(await slot()).toEqual(copy)
 })
+
+it('conserva le attività sospese e rifiuta una sospensione sulle abitazioni', async () => {
+  const w = start()
+  w.buildings.push({ kind: 'baths', x: -3, z: 3, turn: 2, paused: true })
+  await slot(w)
+  const copy = (await slot())!
+  expect(compatible(copy)).toBe(true)
+  expect(copy.buildings.at(-1)?.paused).toBe(true)
+  copy.buildings.find((b) => b.kind === 'house')!.paused = true
+  expect(compatible(copy)).toBe(false)
+})

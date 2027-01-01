@@ -662,3 +662,23 @@ output {
     width: 36px;
   }
 }
+
+.amenities {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.amenities span {
+  display: flex;
+  gap: 4px;
+  align-items: center;
+  padding: 4px 7px;
+  border-radius: 4px;
+  font-size: 14px;
+  color: #ffc0a1;
+  background: #772d205c;
+}
+.amenities .ready {
+  color: #c8e6ab;
+  background: #35533180;
+}

@@ -103,6 +103,7 @@ export function Advisor() {
               ['water', 'waterCoverage'],
               ['food', 'coverage'],
               ['furniture', 'furnitureCoverage'],
+              ['baths', 'bathCoverage'],
             ] as const
           ).map(([k, label]) => (
             <div key={k} className="row">

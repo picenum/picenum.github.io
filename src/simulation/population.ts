@@ -55,7 +55,7 @@ export function district(list: Building[], people: number) {
   const active = new Set<Building>()
   function staff(b: Building) {
     const jobs = specs[b.kind].jobs
-    if (free >= jobs) {
+    if (!b.paused && free >= jobs) {
       free -= jobs
       active.add(b)
     }
@@ -73,9 +73,8 @@ export function district(list: Building[], people: number) {
       }
     }
   for (const b of linked) if (b.kind !== 'farm' && b.kind !== 'field') staff(b)
-  const served = new Set(
-    houses.filter((h) => wells.some((w) => distance(h, w) <= specs.well.capacity)),
-  )
+  const hasWater = (b: Building) => wells.some((w) => distance(b, w) <= specs.well.capacity)
+  const served = new Set(houses.filter(hasWater))
 
   // Cache reachability only for outlets, workshops and storage buildings.
   const searches = new Map<Building, ReturnType<typeof flood>>()
@@ -94,7 +93,7 @@ export function district(list: Building[], people: number) {
         route.push(road)
     return { steps: closest ? paths.get(closest)!.depth : Infinity, route }
   }
-  return { linked, active, free, served, houses, growers, path, grid }
+  return { linked, active, free, served, houses, growers, path, grid, hasWater }
 }
 export function grow(people: number, beds: number, fed: boolean, happiness: number) {
   if (people > beds) return Math.max(0, people - 1)

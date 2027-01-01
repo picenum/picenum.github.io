@@ -25,4 +25,24 @@ La simulazione avanza a intervalli di otto secondi. Il menu delle impostazioni l
 3. Ogni granaio conserva 160 cereali. Ogni magazzino offre 120 posti condivisi tra legname, pietra e mobili. Le merci in un deposito isolato restano lì. Un emporio con due addetti apre gli scambi con la costa. Le importazioni colmano le scorte fino alla soglia scelta entro il limite della merce, dei denari e dello spazio disponibile. Ogni merce può avere un ordine di acquisto o di vendita oppure essere riservata alla città.
 4. Una fattoria con tre addetti serve i campi entro sei celle. Ogni campo con un addetto produce dieci cereali. Due addetti ricavano quattro pietre dalla cava oppure cinque unità di legname da un albero entro dieci celle. Un albero tagliato per la produzione ricresce dopo 30 cicli, salvo occupazione del lotto. Il falegname usa tre unità di legname per produrre fino a quattro mobili. La produzione richiede un deposito adatto raggiungibile su strada.
 5. Il mercato serve fino a quattro case entro 14 passi stradali, dando precedenza alle più vicine. Per ogni casa rifornita preleva dal granaio almeno un cereale, calcolando la razione come abitanti divisi per quattro e per il numero di case, arrotondata per eccesso. La bottega consegna un mobile a ciascuna delle quattro case già rifornite di cibo che può raggiungere. I carri illustrano i percorsi tra attività e depositi. Gli empori esportano solo le eccedenze oltre la riserva dopo i consumi locali.
-6. Una casa collegata ospita quattro persone, otto con un pozzo entro sei celle, dodici anche con cibo e sedici anche con mobili. La perdita di un servizio riduce la capienza. Strade, acqua, cibo e mobili valgono fino a 20, 20, 40 e 20 punti di soddisfazione. Incidono anche imposte e salari. Con almeno metà delle case rifornite e posti disponibili arriva un abitante da 60 punti e due da 90. Con una grave carenza di servizi o di cibo resta un nucleo di dieci persone se la capienza lo consente. La popolazione in eccesso lascia gradualmente la città.
+6. Una casa collegata ospita quattro persone, otto con un pozzo entro sei celle, dodici anche con cibo, sedici anche con mobili e venti con tutti questi servizi e le terme. La perdita di un servizio riduce la capienza. Strade, acqua, cibo e mobili valgono fino a 20, 20, 40 e 20 punti di soddisfazione. Incidono anche imposte e salari. Con almeno metà delle case rifornite e posti disponibili arriva un abitante da 60 punti e due da 90. Con una grave carenza di servizi o di cibo resta un nucleo di dieci persone se la capienza lo consente. La popolazione in eccesso lascia gradualmente la città.
+
+
+## Servizi di quartiere
+
+Toccando una casa si vedono la capienza, i servizi presenti e il primo requisito mancante. La scorciatoia nella scheda seleziona il relativo strumento. La costruzione richiede sempre una conferma. Il livello dipende dalla sequenza completa di servizi disponibili nel ciclo. La scheda mostra anche servizi già attivi che da soli non bastano a salire di livello.
+
+| Livello | Aspetto | Nuovo requisito | Posti |
+|---|---|---|---|
+| 0 | Casa isolata | Nessun collegamento | 0 |
+| 1 | Casa rustica | Strada | 4 |
+| 2 | Casa intonacata | Acqua dal pozzo | 8 |
+| 3 | Casa con portico | Cereali dal mercato | 12 |
+| 4 | Casa a due piani | Mobili dalla bottega | 16 |
+| 5 | Domus con atrio | Accesso alle terme | 20 |
+
+Le terme occupano 3 × 3 celle e costano 140 denari, oltre all’eventuale sostruzione. Richiedono tre addetti, un pozzo entro sei celle e un magazzino raggiungibile. Ogni impianto serve al massimo sei case entro dodici passi stradali. Le terme scelgono le case più vicine, escludendo quelle già servite da un altro impianto. Anche una casa senza mobili beneficia del servizio. La soddisfazione aumenta fino a dieci punti in proporzione alle case servite, con un tetto complessivo del 100%.
+
+Dopo la produzione di mobili e prima delle esportazioni, ogni impianto in grado di servire almeno una casa preleva due unità di legname da un unico magazzino. La vasca è piena quando il servizio è disponibile. Selezionando l’edificio si vedono il tragitto per il combustibile e le case raggiunte. Se il servizio si ferma, la scheda ne indica il motivo.
+
+Si può sospendere qualsiasi attività con addetti. Gli addetti tornano disponibili, i salari si ricalcolano e l’attività smette di produrre, consumare e fornire servizi. Per esempio, sospendere una falegnameria lascia il legname alle terme ma può esaurire i mobili. Riaprire l’attività conserva la priorità originaria di assegnazione del personale.

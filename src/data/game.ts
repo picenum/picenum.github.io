@@ -38,9 +38,11 @@ export const types = [
   'carpenter',
   'shop',
   'depot',
+  'baths',
 ] as const
 export type Kind = (typeof types)[number]
 export type Building = {
+  paused?: boolean
   support?: 'base' | 'built'
   kind: Kind
   x: number
@@ -50,11 +52,13 @@ export type Building = {
 function def(w: number, d: number, cost: number, jobs = 0, capacity = 0) {
   return { w, d, cost, jobs, capacity }
 }
+export const amenities = ['road', 'well', 'market', 'shop', 'baths'] as const
+export const bedsPerLevel = 4
 export const specs = {
   wall: def(1, 1, 6),
   market: def(2, 2, 55, 2, 14),
   road: def(1, 1, 2),
-  house: def(2, 2, 30, 0, 16),
+  house: def(2, 2, 30, 0, bedsPerLevel * amenities.length),
   farm: def(3, 2, 45, 3),
   field: def(3, 2, 12, 1),
   forest: def(2, 2, 25, 2, 10),
@@ -64,6 +68,7 @@ export const specs = {
   well: def(1, 1, 15, 0, 6),
   carpenter: def(2, 2, 65, 2),
   shop: def(2, 2, 50, 2, 14),
+  baths: def(3, 3, 140, 3, 12),
   depot: def(3, 2, 95, 2),
 }
 export const balance = {
@@ -72,6 +77,9 @@ export const balance = {
   woodPerBatch: 3,
   foodPerPerson: 0.25,
   marketHomes: 4,
+  bathHomes: 6,
+  bathFuel: 2,
+  bathMood: 10,
   stepMs: 8000,
   regrow: 30,
 }

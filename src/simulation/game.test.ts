@@ -278,3 +278,90 @@ it('permette a strade e mura di risalire il versante urbano e protegge la scarpa
     expect(validate([], balance.stock, { kind, turn: 0, x: -45, z: 39 })).toBe('slope')
   }
 })
+
+function bathDistrict() {
+  const town = commercialTown()
+  const baths: Building = { kind: 'baths', x: -3, z: 3, turn: 2 }
+  expect(place(town.buildings, town.stock, baths)).toBe(true)
+  const store = (town.inventory[key(1, -4)] = { ...empty(), wood: 5 })
+  return { town, baths, store }
+}
+
+it('porta le quattro case al quinto livello e carica una sola volta il focolare', () => {
+  const { town, baths, store } = bathDistrict()
+  const report = economy(town)
+  expect(report.coverage.baths).toBe(4)
+  expect(report.customers.get(baths)).toHaveLength(4)
+  expect(report.routes.get(baths)?.length).toBeGreaterThan(1)
+  expect(report.beds).toBe(80)
+  expect(report.next.wood).toBe(0)
+  expect(store.wood).toBe(5)
+  advance(town, balance.stepMs)
+  expect(town.inventory[key(1, -4)].wood).toBe(0)
+  expect(economy(town).beds).toBe(48)
+})
+
+it('le terme rispettano la priorità del falegname e non bruciano legna senza acqua', () => {
+  const { town, baths, store } = bathDistrict()
+  store.wood = 4
+  const cold = economy(town)
+  expect(cold.beds).toBe(64)
+  expect(cold.blocked.get(baths)).toBe('needsFuel')
+  expect(cold.next.wood).toBe(1)
+  store.wood = 5
+  town.buildings = town.buildings.filter((b) => b.kind !== 'well')
+  const dry = economy(town)
+  expect(dry.blocked.get(baths)).toBe('needsWell')
+  expect(dry.next.wood).toBe(2)
+  expect(dry.bathed.size).toBe(0)
+})
+
+it('non alimenta un secondo impianto quando lo stesso quartiere è già coperto', () => {
+  const { town, store } = bathDistrict()
+  const extra: Building = { kind: 'baths', x: 1, z: 3, turn: 6 }
+  expect(place(town.buildings, town.stock, extra)).toBe(true)
+  town.people = 40
+  store.wood = 7
+  const report = economy(town)
+  expect(report.blocked.get(extra)).toBe('noHomes')
+  expect(report.next.wood).toBe(2)
+})
+
+it('sospende e riapre il servizio liberando personale e combustibile', async () => {
+  const { town, baths } = bathDistrict()
+  const { toggleWork, cancel } = await import('../ui/store')
+  town.buildings = town.buildings.filter((b) => b.kind !== 'carpenter')
+  useGame.setState({ world: town, selected: baths })
+  const hot = economy(town)
+  toggleWork()
+  const paused = economy(useGame.getState().world)
+  expect(paused.free).toBe(hot.free + specs.baths.jobs)
+  expect(paused.next.wood).toBe(hot.next.wood + balance.bathFuel)
+  expect(paused.happiness).toBe(hot.happiness - balance.bathMood)
+  expect(paused.coverage.baths).toBe(0)
+  toggleWork()
+  expect(economy(useGame.getState().world).coverage.baths).toBe(4)
+  cancel()
+})
+
+it('ripartisce le case fra impianti rispettando il limite e senza duplicare gli utenti', () => {
+  const { town, baths, store } = bathDistrict()
+  town.people = 40
+  store.wood = 7
+  for (const x of [-7, -9, -11]) {
+    for (const i of [x + 1, x]) {
+      if (!town.buildings.some((b) => b.x === i && b.z === 0))
+        town.buildings.push({ ...house, kind: 'road', x: i, z: 0 })
+    }
+    town.buildings.push({ ...house, x, z: 1 })
+  }
+  const first = economy(town)
+  expect(first.customers.get(baths)).toHaveLength(balance.bathHomes)
+  expect(first.bathed.size).toBe(6)
+  const other: Building = { kind: 'baths', x: -8, z: -3, turn: 0 }
+  town.buildings.push(other, { ...house, kind: 'well', x: -7, z: -4 })
+  const second = economy(town)
+  expect(second.bathed.size).toBe(7)
+  expect(second.customers.get(other)).toHaveLength(1)
+  expect(second.next.wood).toBe(0)
+})

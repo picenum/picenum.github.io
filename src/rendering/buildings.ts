@@ -1,3 +1,4 @@
+import { residence, baths, warehouse, roof, room, door } from './architecture'
 import { type Building, size, specs, linear } from '../data/game'
 import { bounds, rules } from '../simulation/construction'
 import { hash, height } from '../world/terrain'
@@ -7,46 +8,15 @@ const timber = '#81502c',
   dark = '#4f3424',
   reed = '#d8a044',
   stone = '#c7b397'
-function roof(k: Kit, x: number, y: number, z: number, w: number, d: number, color: string) {
-  for (const side of [-1, 1]) {
-    k.box(color, x, y, z + side * d * 0.24, w, 0.09, d * 0.59, 0, side * 0.54)
-    for (let i = -1; i <= 1; i += 0.2)
-      k.box(
-        color,
-        x + i * w * 0.48,
-        y + 0.05,
-        z + side * d * 0.24,
-        0.026,
-        0.032,
-        d * 0.59,
-        0,
-        side * 0.54,
-      )
-    k.box(dark, x, y - 0.18 * d, z + side * d * 0.48, w, 0.06, 0.065)
-  }
-  k.log(color, x, y + d * 0.15 + 0.034, z, 0.105, w + 0.04, 0.105, 0, 0, Math.PI / 2)
-}
-function hut(k: Kit, x: number, z: number, color: string, large = false) {
-  const w = large ? 1.67 : 1.26,
-    h = large ? 0.95 : 0.76
-  k.box(stone, x, 0.12, z, w + 0.08, 0.23, 1.08)
-  k.box('#ffedbd', x, h / 2 + 0.07, z, w, h, 1)
+function hut(k: Kit, x: number, z: number, color: string) {
+  room(k, x, z, 1.26, 0.756, 1, '#e7cda5', '#985633')
+  door(k, x, z + 0.5)
+  roof(k, x, 0.756, z, 1.43, 1.19, color)
   for (const s of [-1, 1]) {
-    for (const f of [-1, 1])
-      k.box(timber, x + s * w * 0.49, h * 0.5 + 0.1, z + f * 0.49, 0.065, h, 0.075)
-    k.box(dark, x + s * w * 0.5, h * 0.62, z, 0.04, 0.24, 0.26)
-    k.box(timber, x + s * w * 0.5, h * 0.48, z, 0.09, 0.04, 0.32)
-    k.box(dark, x + s * w * 0.31, h * 0.61, z + 0.5, 0.18, 0.22, 0.04)
-    k.box(timber, x + s * w * 0.31, h * 0.47, z + 0.51, 0.22, 0.045, 0.075)
-    for (let j = 0; j < 5; j++)
-      k.box(timber, x + s * w * 0.5, h + 0.084 + j * 0.062, z, 0.06, 0.066, 1 - j * 0.2)
+    k.box(dark, x + s * 0.398, 0.418, z + 0.5, 0.19, 0.219, 0.026)
+    k.box(timber, x + s * 0.398, 0.292, z + 0.5, 0.242, 0.046, 0.095)
+    k.box(dark, x + s * 0.63, 0.433, z, 0.03, 0.206, 0.223)
   }
-  k.box(dark, x, 0.35, z + 0.52, 0.294, 0.55, 0.05)
-  k.box(timber, x, 0.64, z + 0.54, 0.38, 0.07, 0.07)
-  k.box(stone, x, 0.059, z + 0.61, 0.48, 0.12, 0.19)
-  roof(k, x, h + 0.23, z, w + 0.28, 1.35, color)
-  k.box('#dec295', x + w * 0.27, h + 0.32, z - 0.18, 0.16, 0.55, 0.16)
-  k.box('#965338', x + w * 0.27, h + 0.6, z - 0.18, 0.21, 0.08, 0.2)
 }
 function logs(k: Kit, x: number, z: number) {
   for (let i = 0; i < 3; i++)
@@ -121,33 +91,25 @@ export function model(k: Kit, b: Building, icon = false, level = 1) {
   }
   if (!b.support) k.box('#b59a68', 0, -depth / 2, 0, a, depth, l)
   k.box('#cfb37a', 0, 0.006, 0, a - 0.05, 0.022, l - 0.05)
-  if (kind === 'house' || kind === 'farm' || kind === 'store') {
-    hut(
-      k,
-      kind === 'farm' ? -0.45 : 0,
-      -0.16,
-      kind === 'farm'
-        ? reed
-        : kind === 'store'
-          ? '#935331'
-          : ['#ce5932', '#b44928', '#d96b3a'][Math.abs(x + z) % 3],
-      kind === 'store' || (kind === 'house' && level >= 3),
-    )
-    if (kind === 'farm') {
-      for (let i = 0; i < 3; i++) {
-        k.log(reed, 0.85, 0.25, i * 0.51 - 0.61, 0.5, 0.5, 0.5)
-        k.cone('#ffcc50', 0.85, 0.64, i * 0.51 - 0.61, 0.55, 0.4, 0.55)
-      }
-    }
-    for (const s of [-1, 1]) {
-      k.log('#ab532a', s * 0.54, 0.15, 0.63, 0.17, 0.27, 0.17)
-      k.rock('#617839', s * 0.54, 0.33, 0.63, 0.35, 0.4, 0.34)
-    }
+  if (kind === 'house') {
+    residence(k, x, z, level)
+    return
   }
-  if (kind === 'house' && level === 4) {
-    for (const side of [-1, 1]) k.log('#fff3cd', side * 0.43, 0.48, 0.64, 0.105, 0.95, 0.105)
-    roof(k, 0, 1.02, 0.66, 1.03, 0.47, '#923d27')
-    k.box('#b24e2d', 0, 0.06, 0.81, 0.95, 0.08, 0.23)
+  if (kind === 'baths') {
+    baths(k, level > 0)
+    return
+  }
+  if (kind === 'store' || kind === 'granary') {
+    warehouse(k, kind === 'granary')
+    return
+  }
+  if (kind === 'farm') {
+    hut(k, -0.45, -0.16, '#a75232')
+    for (const s of [-1, 1]) {
+      k.wheat('#d5ae61', 0.827, 0.22, 0.348 * s, 0.665, 0.42, 0.624)
+      for (const x of [0.65, 0.995]) k.box(timber, x, 0.223, 0.348 * s, 0.022, 0.435, 0.63)
+    }
+    k.wheat('#e3b956', 0.827, 0.587, 0, 0.59, 0.307, 0.71)
   }
   if (kind === 'carpenter') {
     logs(k, -0.55, -0.16)
@@ -174,20 +136,12 @@ export function model(k: Kit, b: Building, icon = false, level = 1) {
     k.box('#efb745', 0.97, 1.37, 0.59, 0.5, 0.055, 0.06)
   }
   if (kind === 'field') {
-    k.box('#8f542b', 0, 0.03, 0, 2.95, 0.05, 1.96)
-    for (let i = -5; i <= 5; i++) {
-      k.box('#be8124', i * 0.26, 0.13, 0, 0.2, 0.17, 1.85)
-      for (let j = -5; j <= 5; j++)
-        k.rock(
-          (i + j) % 3 ? '#ffc333' : '#ffe076',
-          i * 0.26,
-          0.22,
-          j * 0.166,
-          0.24,
-          0.22 + 0.22 * hash(i, j),
-          0.28,
-          j,
-        )
+    k.box('#8f6034', 0, 0.03, 0, 2.95, 0.05, 1.96)
+    for (let i = -7; i <= 7; i++) {
+      const h = 0.106 + 0.065 * hash(i + x, z)
+      const length = 1.69 + hash(i + z, x) * 0.17
+      const color = ['#cd9c42', '#e7ba58', '#d7ad47'][Math.abs(i) % 3]
+      k.wheat(color, i * 0.19, h / 2 + 0.05, 0, 0.166, h, length)
     }
   }
   if (kind === 'forest') {
@@ -211,13 +165,6 @@ export function model(k: Kit, b: Building, icon = false, level = 1) {
         i,
       )
     for (let i = -1; i <= 1; i++) k.box(stone, i * 0.5, 0.17, 0.58, 0.46, 0.34, 0.52)
-  }
-  if (kind === 'granary') {
-    for (const x of [-0.42, 0.42]) {
-      k.log('#e2bd82', x, 0.62, 0, 0.84, 1.2, 0.84)
-      for (const y of [0.23, 0.96]) k.log(timber, x, y, 0, 0.87, 0.08, 0.87)
-      k.cone(reed, x, 1.46, 0, 1.12, 0.61, 1.12)
-    }
   }
   if (kind === 'market' || kind === 'shop') {
     for (const i of [-1, 1])

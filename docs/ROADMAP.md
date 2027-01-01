@@ -11,7 +11,7 @@
 
 ## Sviluppo successivo
 
-Sono disponibili posa in otto orientamenti, mura, raccordi, mercato, distribuzione su strada, inventari per deposito, produzione di mobili, emporio, imposte e salari. Per i futuri ponti a una o due arcate occorre selezionare due spalle compatibili per mantenere l’impalcato orizzontale.
+Sono disponibili posa in otto orientamenti, mura, raccordi, mercato, distribuzione su strada, inventari per deposito, produzione di mobili, emporio, imposte, salari, sospensione delle attività, terme e cinque livelli abitativi. Per i futuri ponti a una o due arcate occorre selezionare due spalle compatibili per mantenere l’impalcato orizzontale.
 
 Verificare il DSM e i tracciati attuali con punti di controllo e, se possibile, sostituirli con un DTM regionale a risoluzione superiore. Convalidare sponde e terrazzo del centro storico. Confrontare il rilievo levigato con punti quotati sul terreno. Provare su Android di fascia media e Safari iOS con misure di fluidità durante pan, zoom e posa. Verificare il workflow su GitHub e, con autorizzazione, il sito Pages.
 

@@ -40,9 +40,11 @@ function icons(renderer: T.WebGLRenderer) {
           ? 0.78
           : kind === 'field'
             ? 0.53
-            : kind === 'farm'
-              ? 0.47
-              : 0.51
+            : kind === 'baths'
+              ? 0.39
+              : kind === 'farm'
+                ? 0.47
+                : 0.51
     camera.updateProjectionMatrix()
     renderer.render(scene, camera)
     dispose(group)
@@ -117,13 +119,26 @@ export function mount(canvas: HTMLCanvasElement) {
   function deliveries(routes: Map<Building, Building[]>) {
     for (const { mesh } of carts) dispose(mesh)
     carts.length = 0
-    for (const route of routes.values()) {
+    for (const [source, route] of routes) {
       if (route.length < 2) continue
       const k = new Kit()
       k.box('#814625', 0, 0.19, 0, 0.32, 0.16, 0.47)
       for (const side of [-1, 1]) {
         k.log('#483425', side * 0.17, 0.12, 0, 0.24, 0.055, 0.24, 0, 0, Math.PI / 2)
-        k.rock('#efc567', 0, 0.3, side * 0.11, 0.23, 0.2, 0.2)
+        if (source.kind === 'forest' || source.kind === 'baths')
+          k.log('#bb8853', side * 0.07, 0.316, 0, 0.134, 0.485, 0.134, 0, Math.PI / 2)
+        else if (source.kind === 'carpenter' || source.kind === 'shop')
+          k.box('#bb7e49', 0, 0.363, side * 0.115, 0.287, 0.19, 0.214)
+        else
+          k.rock(
+            source.kind === 'quarry' ? '#bcb09d' : '#dcbb81',
+            0,
+            0.3,
+            side * 0.11,
+            0.23,
+            0.2,
+            0.2,
+          )
       }
       const mesh = k.build()
       scene.add(mesh)
@@ -143,7 +158,7 @@ export function mount(canvas: HTMLCanvasElement) {
     world.buildings.forEach((b) => {
       if (linear(b.kind)) return
       k.owner = b
-      model(k, b, false, levels.get(b) ?? 1)
+      model(k, b, false, b.kind === 'baths' ? Number(routes.has(b)) : (levels.get(b) ?? 1))
     })
     k.owner = undefined
     fittings(k, world.buildings)
@@ -191,7 +206,11 @@ export function mount(canvas: HTMLCanvasElement) {
   const overlay = new T.MeshBasicMaterial({ transparent: true, opacity: 0.65, depthWrite: false })
   function highlight(b?: Building | null) {
     dispose(highlights)
-    if (!b || !['market', 'shop', 'farm', 'forest', 'quarry', 'carpenter'].includes(b.kind)) return
+    if (
+      !b ||
+      !['market', 'shop', 'baths', 'farm', 'forest', 'quarry', 'carpenter'].includes(b.kind)
+    )
+      return
     const w = get().world
     const { routes, customers } = services(w)
     const k = new Kit()

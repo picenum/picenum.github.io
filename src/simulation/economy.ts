@@ -1,5 +1,7 @@
 import {
   balance,
+  amenities,
+  bedsPerLevel,
   center,
   empty,
   goods,
@@ -17,7 +19,15 @@ import type { World } from './world'
 export const address = (b: Building) => key(b.x, b.z)
 export const space = (b: Building, items: Inventory) =>
   specs[b.kind].capacity - goods.reduce((sum, g) => sum + items[g], 0)
-type Problem = 'noStorage' | 'storageFull' | 'noTrees' | 'needsWood' | 'noSupply' | 'noHomes'
+type Problem =
+  | 'needsWell'
+  | 'needsFuel'
+  | 'noStorage'
+  | 'storageFull'
+  | 'noTrees'
+  | 'needsWood'
+  | 'noSupply'
+  | 'noHomes'
 const kindFor = (g: Good) => (g === 'grain' ? 'granary' : 'store')
 
 // Project one complete settlement without mutating the city. The same projection
@@ -153,6 +163,15 @@ export function economy(w: World) {
     1,
     Math.ceil((w.people * balance.foodPerPerson) / Math.max(1, houses.length)),
   )
+  function closestHomes(b: Building, provided: Set<Building>, count: number) {
+    return houses
+      .filter((h) => !provided.has(h) && (b.kind !== 'shop' || food.has(h)))
+      .map((h) => ({ h, steps: path(b, h).steps }))
+      .filter((p) => p.steps <= specs[b.kind].capacity)
+      .sort((a, c) => a.steps - c.steps)
+      .slice(0, count)
+      .map(({ h }) => h)
+  }
   for (const kind of ['market', 'shop'] as const) {
     const g = kind === 'market' ? 'grain' : 'furniture',
       provided = kind === 'market' ? food : furnished
@@ -160,13 +179,9 @@ export function economy(w: World) {
     for (const b of active)
       if (b.kind === kind) {
         const stores = accessible(b, g)
-        const homes = houses
-          .filter((h) => !provided.has(h) && (kind === 'market' || food.has(h)))
-          .map((h) => ({ h, steps: path(b, h).steps }))
-          .filter((p) => p.steps <= specs[kind].capacity)
-          .sort((a, c) => a.steps - c.steps)
+        const homes = closestHomes(b, provided, balance.marketHomes)
         const servedHomes: Building[] = []
-        for (const { h } of homes.slice(0, balance.marketHomes)) {
+        for (const h of homes) {
           const source = stores.find((d) => contents(d)[g] >= need)
           if (!source) break
           contents(source)[g] -= need
@@ -179,23 +194,45 @@ export function economy(w: World) {
           blocked.set(b, !stores.length ? 'noStorage' : !homes.length ? 'noHomes' : 'noSupply')
       }
   }
+  // A single firing serves a neighborhood. Furniture makers have first use of timber.
+  const bathed = new Set<Building>()
+  for (const b of active) {
+    if (b.kind !== 'baths') continue
+    const homes = closestHomes(b, bathed, balance.bathHomes)
+    const stores = accessible(b, 'wood')
+    const source = stores.find((d) => contents(d).wood >= balance.bathFuel)
+    if (!net.hasWater(b)) blocked.set(b, 'needsWell')
+    else if (!homes.length) blocked.set(b, 'noHomes')
+    else if (!source) blocked.set(b, stores.length ? 'needsFuel' : 'noStorage')
+    else {
+      contents(source).wood -= balance.bathFuel
+      routes.set(b, path(b, source, true).route)
+      customers.set(b, homes)
+      for (const h of homes) bathed.add(h)
+    }
+  }
   exchange('sell')
   for (const g of goods) next[g] = depots.reduce((sum, b) => sum + contents(b)[g], 0)
   const levels = new Map<Building, number>()
-  for (const h of houses)
-    levels.set(
-      h,
-      !linked.has(h) ? 0 : !served.has(h) ? 1 : !food.has(h) ? 2 : furnished.has(h) ? 4 : 3,
-    )
-  const beds = [...levels.values()].reduce((sum, l) => sum + 4 * l, 0)
+  const providers = { road: linked, well: served, market: food, shop: furnished, baths: bathed }
+  for (const h of houses) {
+    const missing = amenities.findIndex((kind) => !providers[kind].has(h))
+    levels.set(h, missing < 0 ? amenities.length : missing)
+  }
+  const beds = [...levels.values()].reduce((sum, l) => sum + bedsPerLevel * l, 0)
   const coverage = {
     road: houses.filter((h) => linked.has(h)).length,
     water: served.size,
     food: food.size,
     furniture: furnished.size,
+    baths: bathed.size,
   }
   const mood =
-    (20 * coverage.road + 20 * coverage.water + 40 * coverage.food + 20 * coverage.furniture) /
+    (20 * coverage.road +
+      20 * coverage.water +
+      40 * coverage.food +
+      20 * coverage.furniture +
+      balance.bathMood * coverage.baths) /
     Math.max(1, houses.length)
   const happiness = houses.length
     ? Math.max(
@@ -228,6 +265,8 @@ export function economy(w: World) {
     customers,
     food,
     furnished,
+    bathed,
+    providers,
     levels,
     beds,
     happiness,

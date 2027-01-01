@@ -1,3 +1,4 @@
+import { hip, plaster, stucco, terracotta, wheat, straw } from './masonry'
 import type { Building } from '../data/game'
 import * as T from 'three'
 const cube = new T.BoxGeometry()
@@ -5,6 +6,11 @@ const ball = new T.IcosahedronGeometry(0.5)
 const cone = new T.ConeGeometry(0.5, 1, 7)
 const round = new T.CylinderGeometry(0.5, 0.5, 1, 10)
 const mat = new T.MeshStandardMaterial({ roughness: 1, flatShading: true })
+const surfaces = new Map<T.BufferGeometry, T.Material>([
+  [plaster, stucco],
+  [hip, terracotta],
+  [wheat, straw],
+])
 type Args = [
   c: string,
   x: number,
@@ -52,6 +58,15 @@ export class Kit {
   box(...args: Args) {
     this.shape(cube, ...args)
   }
+  plaster(...args: Args) {
+    this.shape(plaster, ...args)
+  }
+  wheat(...args: Args) {
+    this.shape(wheat, ...args)
+  }
+  hip(...args: Args) {
+    this.shape(hip, ...args)
+  }
   rock(...args: Args) {
     this.shape(ball, ...args)
   }
@@ -64,7 +79,7 @@ export class Kit {
   build() {
     const group = new T.Group()
     this.parts.forEach((parts, g) => {
-      const mesh = new T.InstancedMesh(g, mat, parts.length)
+      const mesh = new T.InstancedMesh(g, surfaces.get(g) ?? mat, parts.length)
       mesh.userData.owners = parts.map((p) => p.owner)
       parts.forEach(({ m, c }, i) => {
         mesh.setMatrixAt(i, m)
