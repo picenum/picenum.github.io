@@ -1,3 +1,6 @@
+import { crossing, crossingPrice, replaceRoads, dismantle } from '../simulation/crossings'
+import { retainOrders, marchPath, seconds } from '../simulation/march'
+import { services } from '../simulation/services'
 import { create } from 'zustand'
 import { type World, start, advance, clearLots } from '../simulation/world'
 import {
@@ -22,6 +25,7 @@ import { it } from './it'
 import { frontage, roadPlan, placeRoads, roadIssue } from '../simulation/roads'
 export type Quality = 'auto' | 'low' | 'medium' | 'high'
 type State = {
+  commander: Building | null
   world: World
   citizen: number | null
   tree: number | null
@@ -41,6 +45,7 @@ type State = {
   icons: string[]
 }
 const clear = {
+  commander: null,
   citizen: null,
   removing: false,
   tree: null,
@@ -86,6 +91,10 @@ export function pick(p: Point, tap: boolean, hit?: Building, treeHit?: number) {
     if (tap) cancel()
     return
   }
+  if (s.commander) {
+    if (tap) set({ point: p })
+    return
+  }
   if (s.tool) {
     if (tap) {
       if (linear(s.tool) && s.point) set({ hover: p })
@@ -103,6 +112,7 @@ export function draft(s: State): Building | null {
   const p = s.point ?? s.hover
   if (!s.tool || !p) return null
   const b = { ...p, kind: s.tool, turn: s.turn }
+  if (b.kind === 'gate' || b.kind === 'bridge') return b
   if (!s.manualTurn) b.turn = frontage(b, s.world.buildings)
   return proposal(b, s.world.buildings)
 }
@@ -110,6 +120,17 @@ export function draft(s: State): Building | null {
 export function plan(s: State) {
   const b = draft(s)
   const { buildings, stock } = s.world
+  if (b && (b.kind === 'gate' || b.kind === 'bridge')) {
+    const route = crossing(buildings, b, s.manualTurn)
+    const issue = !route.length
+      ? b.kind === 'gate'
+        ? ('badGate' as const)
+        : ('badBridge' as const)
+      : stock.gold < crossingPrice(route)
+        ? ('poor' as const)
+        : null
+    return { b: { ...b, turn: route[0]?.turn ?? b.turn }, route, fresh: route, issue }
+  }
   const route =
     b && linear(b.kind) && s.point
       ? roadPlan(s.point, s.hover ?? s.point, s.turn, buildings, b.kind)
@@ -118,8 +139,32 @@ export function plan(s: State) {
   const issue = route ? roadIssue(buildings, stock, route) : b && validate(buildings, stock, b)
   return { b, route, fresh, issue }
 }
+export function beginMarch() {
+  const commander = get().selected
+  if (commander && services(get().world).regiments.has(commander)) set({ ...clear, commander })
+}
+export function commandRoute({ world, point, commander }: State) {
+  if (!point || !commander) return []
+  const r = services(world)
+  return r.regiments.has(commander)
+    ? marchPath(world, commander, r.access(commander)[0], point)
+    : []
+}
 export function confirmBuild() {
   const s = get()
+  if (s.commander) {
+    const path = commandRoute(s),
+      world = s.world
+    if (path.length)
+      set({
+        ...clear,
+        world: {
+          ...world,
+          orders: { ...world.orders, [address(s.commander)]: { path, start: seconds(world) } },
+        },
+      })
+    return
+  }
   if (s.removing) {
     demolish()
     return
@@ -127,6 +172,21 @@ export function confirmBuild() {
   const { b, route, issue } = plan(s)
   if (!s.point || !b || issue) return
   const w = s.world
+  if (route && (b.kind === 'gate' || b.kind === 'bridge')) {
+    const buildings = replaceRoads(w.buildings, route)
+    set({
+      ...clear,
+      tool: s.tool,
+      world: {
+        ...w,
+        buildings,
+        orders: retainOrders(w, buildings),
+        stock: { gold: w.stock.gold - crossingPrice(route) },
+        cleared: clearLots(w.cleared, route),
+      },
+    })
+    return
+  }
   const buildings = [...w.buildings],
     stock = { ...w.stock }
   if (route ? placeRoads(buildings, stock, route) : place(buildings, stock, b))
@@ -139,6 +199,7 @@ export function confirmBuild() {
       world: {
         ...w,
         buildings,
+        orders: retainOrders(w, buildings),
         stock,
         cleared: clearLots(w.cleared, buildings.slice(w.buildings.length)),
       },
@@ -171,19 +232,26 @@ export function demolish() {
   const conditions = { ...world.conditions }
   delete conditions[address(selected)]
   delete inventory[address(selected)]
+  const buildings =
+    selected.support === 'built'
+      ? world.buildings.map((b) =>
+          b === selected ? { ...b, paused: undefined, support: 'base' as const } : b,
+        )
+      : dismantle(world.buildings, selected)
+  const orders = retainOrders(world, buildings),
+    monuments = { ...world.monuments }
+  delete orders[address(selected)]
+  delete monuments[address(selected)]
   set({
     ...clear,
     removing,
     world: {
       ...world,
+      orders,
+      monuments,
       inventory,
       conditions,
-      buildings:
-        selected.support === 'built'
-          ? world.buildings.map((b) =>
-              b === selected ? { ...b, paused: undefined, support: 'base' as const } : b,
-            )
-          : world.buildings.filter((b) => b !== selected),
+      buildings,
     },
   })
 }
@@ -211,7 +279,7 @@ export function shortcut(key: string) {
   if (s.panel) return
 
   if (key === 'delete') toggleRemoval()
-  if (key === 'r' && s.tool) set({ turn: ((draft(s)?.turn ?? s.turn) + 1) % 8, manualTurn: true })
+  if (key === 'r' && s.tool) set({ turn: ((plan(s).b?.turn ?? s.turn) + 1) % 8, manualTurn: true })
   if (key === 'enter' && (s.point || s.removing)) confirmBuild()
   if (types[+key - 1]) choose(types[+key - 1])
 }

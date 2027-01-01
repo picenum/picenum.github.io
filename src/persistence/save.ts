@@ -1,6 +1,6 @@
 import { type World } from '../simulation/world'
 import { terrain } from '../world/terrain'
-import { specs, balance, types, goods, type Inventory } from '../data/game'
+import { empty, policy, specs, balance, types, goods, type Inventory } from '../data/game'
 export async function slot(world?: World): Promise<World | undefined> {
   const db = await new Promise<IDBDatabase>((resolve, reject) => {
     const open = indexedDB.open('picenum', 1)
@@ -13,7 +13,18 @@ export async function slot(world?: World): Promise<World | undefined> {
       const tx = db.transaction('city', world ? 'readwrite' : 'readonly')
       const store = tx.objectStore('city')
       const request = world ? store.put(world, 'manual') : store.get('manual')
-      tx.oncomplete = () => resolve(world ?? request.result)
+      tx.oncomplete = () => {
+        const saved: World | undefined = world ?? request.result
+        if (!world && saved?.format === 4 && saved.inventory && saved.policy?.orders) {
+          for (const [id, items] of Object.entries(saved.inventory))
+            saved.inventory[Number(id)] = { ...empty(), ...items }
+          saved.policy.orders = { ...policy().orders, ...saved.policy.orders }
+          saved.orders = {}
+          saved.monuments = {}
+          saved.format = 5
+        }
+        resolve(saved)
+      }
       tx.onabort = () => reject(tx.error)
     })
   } finally {
@@ -26,7 +37,18 @@ function validInventory(items: Inventory) {
 }
 export function compatible(w: World) {
   return (
-    w.format === 4 &&
+    w.format === 5 &&
+    !!w.monuments &&
+    Object.values(w.monuments).every((v) => typeof v === 'boolean') &&
+    !!w.orders &&
+    Object.values(w.orders).every(
+      (o) =>
+        Number.isFinite(o?.start) &&
+        Array.isArray(o.path) &&
+        o.path.length > 0 &&
+        o.path.length <= 80 &&
+        o.path.every((p) => Number.isInteger(p?.x) && Number.isInteger(p?.z)),
+    ) &&
     Number.isSafeInteger(w.cycle) &&
     w.cycle >= 0 &&
     Number.isSafeInteger(w.lastLoss) &&
@@ -42,6 +64,13 @@ export function compatible(w: World) {
     w.buildings.every(
       (b) =>
         types.includes(b.kind) &&
+        (!b.span ||
+          (b.kind === 'road' &&
+            Number.isFinite(b.span.deck) &&
+            [b.span.index, b.span.id, b.span.length].every(Number.isInteger) &&
+            b.span.index >= 0 &&
+            b.span.index < b.span.length &&
+            b.span.length <= 14)) &&
         (b.paused === undefined ||
           (typeof b.paused === 'boolean' && specs[b.kind].jobs > 0 && b.support !== 'base')) &&
         (b.support === undefined || b.support === 'base' || b.support === 'built') &&

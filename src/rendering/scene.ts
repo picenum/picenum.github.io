@@ -1,3 +1,4 @@
+import { replaceRoads } from '../simulation/crossings'
 import { crowd } from './crowd'
 import * as T from 'three'
 import { faceTrees, treeMaterial, treeAt } from './trees'
@@ -6,8 +7,8 @@ import { Kit, dispose } from './shapes'
 import { model, fittings, lineLevel } from './buildings'
 import { view } from '../input/camera'
 import { input } from '../input/events'
-import { plan, get, pick, set, shortcut, useGame } from '../ui/store'
-import { civic, size, specs, types, linear, balance, type Building } from '../data/game'
+import { commandRoute, plan, get, pick, set, shortcut, useGame } from '../ui/store'
+import { steps, key, civic, size, specs, types, linear, balance, type Building } from '../data/game'
 import { cell, height, waterLevel, limit } from '../world/terrain'
 import { bounds } from '../simulation/construction'
 import { services } from '../simulation/services'
@@ -41,7 +42,7 @@ function icons(renderer: T.WebGLRenderer) {
           ? 0.78
           : kind === 'field'
             ? 0.53
-            : kind === 'theater'
+            : kind === 'forum' || kind === 'bridge' || kind === 'theater'
               ? 0.3
               : kind === 'baths' || kind === 'temple'
                 ? 0.39
@@ -110,6 +111,8 @@ export function mount(canvas: HTMLCanvasElement) {
   }
   function signature(levels: Map<Building, number>, routes: Map<Building, Building[]>) {
     return (
+      Object.keys(get().world.monuments).join(',') +
+      '|' +
       [...services(get().world).emergencies].map(([h, e]) => h.x + '_' + h.z + e).join(',') +
       '|' +
       [...levels.values()].join(',') +
@@ -183,7 +186,16 @@ export function mount(canvas: HTMLCanvasElement) {
           )
         return
       }
-      model(k, b, false, b.kind === 'baths' ? Number(routes.has(b)) : (levels.get(b) ?? 1))
+      model(
+        k,
+        b,
+        false,
+        b.kind === 'plaza'
+          ? Number(world.monuments[key(b.x, b.z)] ?? false)
+          : b.kind === 'baths'
+            ? Number(routes.has(b))
+            : (levels.get(b) ?? 1),
+      )
       if (issue === 'fire') {
         for (let i = 0; i < 6; i++)
           k.cone(
@@ -282,7 +294,27 @@ export function mount(canvas: HTMLCanvasElement) {
       { b: pending, fresh, issue } = plan(s),
       b = pending ?? s.selected
     dispose(ghost)
-    grid.visible = !!s.tool
+    grid.visible = !!s.tool || !!s.commander
+    if (s.commander) {
+      const path = commandRoute(s),
+        r = services(s.world)
+      cells.visible = !!s.point
+      const elevation = (x: number, z: number) =>
+        r.grid.get(key(x, z))?.span?.deck ??
+        Math.max(height(x + 0.5, z + 0.5), waterLevel(x + 0.5, z + 0.5))
+      if (s.point) {
+        cells.material.color.set(path.length ? '#45ff68' : '#ff2920')
+        cells.position.set(s.point.x + 0.5, elevation(s.point.x, s.point.z) + 0.09, s.point.z + 0.5)
+        cells.rotation.y = 0
+        cells.scale.set(0.98, 0.095, 0.98)
+      }
+      const k = new Kit()
+      for (const { x, z } of path)
+        k.log('#ffdb68', x + 0.5, elevation(x, z) + 0.135, z + 0.5, 0.25, 0.06, 0.25)
+      ghost = k.build()
+      scene.add(ghost)
+      return
+    }
     const tree = s.tree !== null ? woods.get(s.tree) : undefined
     cells.visible = !!b || !!tree
     if (tree) {
@@ -295,17 +327,39 @@ export function mount(canvas: HTMLCanvasElement) {
     if (!b) return
     const { w, d } = size(b)
     const { hi } = bounds(b)
-    cells.position.set(b.x + w / 2, Math.max(hi + 0.066, 0.05), b.z + d / 2)
+    cells.position.set(
+      b.x + w / 2,
+      Math.max(
+        (b.span?.deck ?? fresh?.[0]?.span?.deck ?? hi) + 0.066,
+        waterLevel(b.x + 0.5, b.z + 0.5) + 0.03,
+      ),
+      b.z + d / 2,
+    )
 
     cells.rotation.y = (b.turn * Math.PI) / 4
     cells.scale.set(specs[b.kind].w + 0.08, 0.06, specs[b.kind].d + 0.08)
     cells.material.color.set(s.removing || issue ? '#ff2920' : s.selected ? '#ffd442' : '#45ff68')
     transparent.color.set(issue || s.removing ? '#ff6450' : '#ffffff')
+    if (b.span) {
+      const [dx, dz] = steps[b.turn]
+      const n = (b.span.length - 1) / 2 - b.span.index
+      cells.position.x += dx * n
+      cells.position.z += dz * n
+      cells.scale.z = (b.span.length - 1) * Math.hypot(dx, dz) + 0.6
+      return
+    }
     if (!s.selected || s.removing) {
       const k = new Kit()
       const pieces = fresh?.length ? fresh : [b]
       if (!fresh?.length) for (const piece of pieces) model(k, piece)
-      if (fresh?.length) fittings(k, [...s.world.buildings, ...fresh], new Set(fresh))
+      if (fresh?.length)
+        fittings(
+          k,
+          b.kind === 'bridge' || b.kind === 'gate'
+            ? replaceRoads(s.world.buildings, fresh)
+            : [...s.world.buildings, ...fresh],
+          new Set(fresh),
+        )
       ghost = k.build()
       ghost.position.y = Math.max(0.086, 0.08 - hi)
       ghost.children.forEach((m) => {
@@ -344,12 +398,26 @@ export function mount(canvas: HTMLCanvasElement) {
         new T.Vector2((x / innerWidth) * 2 - 1, 1 - (y / innerHeight) * 2),
         view.camera,
       )
-      if (tap && !get().tool) {
+      if (tap && (get().commander || get().tool === 'road')) {
+        const h = ray.intersectObject(town)[0]
+        const owner: Building | undefined = h?.object.userData.owners?.[h.instanceId ?? -1]
+        if (owner?.span) {
+          const [dx, dz] = steps[owner.turn]
+          const u =
+            ((h.point.x - owner.x - 0.5) * dx + (h.point.z - owner.z - 0.5) * dz) /
+            (dx * dx + dz * dz)
+          const i = Math.max(0, Math.min(owner.span.length - 1, Math.round(u)))
+          pick({ x: owner.x + i * dx, z: owner.z + i * dz }, true)
+          return
+        }
+      }
+      if (tap && !get().tool && !get().commander) {
         const hit = ray.intersectObject(town)[0]
         if (!get().removing && !get().panel) {
           const citizen = walkers.pick(ray.ray, hit?.distance ?? Infinity)
           if (citizen !== undefined) {
-            set({ citizen, selected: null })
+            if (typeof citizen === 'number') set({ citizen, selected: null })
+            else set({ citizen: null, selected: citizen })
             return
           }
         }
@@ -419,37 +487,49 @@ export function mount(canvas: HTMLCanvasElement) {
       redraw = true
     }
     if (
+      s.commander !== old.commander ||
       s.tree !== old.tree ||
       s.tool !== old.tool ||
       s.hover !== old.hover ||
       s.point !== old.point ||
       s.selected !== old.selected ||
       s.turn !== old.turn ||
-      (s.tool && s.world !== old.world)
+      ((s.tool || s.commander) && s.world !== old.world)
     ) {
       preview()
       redraw = true
     }
   })
-  let lastCartTime = -1
+  let lastCartTime = -1,
+    tickAt = 0,
+    animatedAt = 0
   function frame(now: number) {
     requestAnimationFrame(frame)
-    view.move(Math.min(0.06, (now - last) / 1000))
+    view.move(T.MathUtils.clamp((now - last) / 1000, 0, 0.06))
     last = now
     if (carts.length || walkers.mesh.count) {
       const { world, panel } = get()
-      const t = world.elapsed / balance.stepMs
+      const tick = world.elapsed / balance.stepMs
+      if (tick !== lastCartTime) tickAt = now
+      // The first RAF timestamp can precede performance.now() from setup.
+      const offset = T.MathUtils.clamp(now - tickAt, 0, 100)
+      const t = Math.min(1, tick + offset / balance.stepMs)
       for (const { mesh, path } of carts) {
         const u = (1 - Math.abs(2 * t - 1)) * (path.length - 1)
         const i = Math.min(Math.floor(u), path.length - 2)
         mesh.position.lerpVectors(path[i], path[i + 1], u - i)
         mesh.rotation.y = Math.atan2(path[i + 1].x - path[i].x, path[i + 1].z - path[i].z)
       }
-      if (panel !== 'menu' && t !== lastCartTime) {
+      if (
+        panel !== 'menu' &&
+        now - tickAt <= 100 &&
+        now - animatedAt >= (view.radius < 24 && get().quality !== 'low' ? 32 : 90)
+      ) {
+        animatedAt = now
         walkers.move(((world.cycle + t) * balance.stepMs) / 1000)
         redraw = true
       }
-      lastCartTime = t
+      lastCartTime = tick
     }
     if (!view.dirty && !redraw) return
     view.update()
@@ -479,5 +559,5 @@ export function mount(canvas: HTMLCanvasElement) {
     renderer.render(scene, view.camera)
     redraw = false
   }
-  frame(last)
+  requestAnimationFrame(frame)
 }

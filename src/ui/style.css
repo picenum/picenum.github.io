@@ -689,7 +689,7 @@ output {
 }
 .categories {
   display: grid;
-  grid-template-columns: repeat(5, auto);
+  grid-template-columns: repeat(6, auto);
   gap: 3px;
   padding: 5px;
   border-bottom: 1px solid #ba915a66;
@@ -713,7 +713,7 @@ output {
 }
 @media (max-width: 900px) {
   .categories {
-    grid-template-columns: repeat(5, 1fr);
+    grid-template-columns: repeat(4, 1fr);
   }
   .categories button {
     font-size: 13px;
@@ -757,7 +757,7 @@ output {
     justify-content: center;
   }
   .categories button {
-    flex: 1 0 17%;
+    flex: 1 0 22%;
     font-size: 11px;
     min-height: 36px;
   }
@@ -777,7 +777,7 @@ output {
 }
 @media (min-width: 1100px) {
   .categories {
-    grid-template-columns: repeat(10, auto);
+    grid-template-columns: repeat(6, auto);
   }
 }
 .citizen {

@@ -21,9 +21,9 @@ La funzione economy elabora un ciclo su una copia delle scorte. Le previsioni di
 
 La camera prospettica e il rendering usano requestAnimationFrame. Un fotogramma viene disegnato solo se cambia vista o scena. Il puntatore sul terreno segue un raggio con raffinamento dell'intersezione sul campo di altezze. Per l'ispezione viene prima interrogata la geometria costruita. Uno spostamento di almeno 6 pixel CSS o un secondo puntatore escludono la selezione. L'anteprima non applica costi. La conferma rivalida le celle prima della modifica.
 
-Il formato 4 salva ciclo, rischi per abitazione, ultima perdita per incursione, identificazione del terreno, accumulatore, abitanti, denari, edifici, inventari dei depositi, politica fiscale, ordini di scambio e alberi rimossi. Si verificano formato e versione geografica al caricamento. Non ci sono migrazioni. La vista, la selezione degli strumenti e le preferenze grafiche sono locali alla sessione. Nuova partita conserva il salvataggio manuale.
+Il formato 5 salva ordini di marcia, ponti, porte, statue installate, ciclo, rischi per abitazione, ultima perdita per incursione, identificazione del terreno, accumulatore, abitanti, denari, edifici, inventari dei depositi, politica fiscale, ordini di scambio e alberi rimossi. Si verificano formato e versione geografica al caricamento. La lettura del formato 4 inizializza merci e ordini mancanti senza riscrivere lo slot. La vista, la selezione degli strumenti e le preferenze grafiche sono locali alla sessione. Nuova partita conserva il salvataggio manuale.
 
-L’attributo opzionale `paused` indica la sospensione di un’attività con addetti. Il formato è 4 e l’assenza del campo equivale all’apertura dell’attività. Il livello abitativo e lo stato delle terme si ricalcolano dai servizi. La sequenza `amenities` in `src/data/game.ts` guida simulazione e scheda delle case.
+L’attributo opzionale `paused` indica la sospensione di un’attività con addetti. L’assenza del campo equivale all’apertura dell’attività. Il livello abitativo e lo stato delle terme si ricalcolano dai servizi. La sequenza `amenities` in `src/data/game.ts` guida simulazione e scheda delle case.
 
 ## Grafica e prestazioni
 
@@ -50,4 +50,9 @@ I gesti a due dita ora applicano zoom, rotazione e traslazione del centro. Il pr
 La griglia logica copre 300 × 300 celle. Il rendering usa due livelli DEM, uno di 3 km e uno di 13 km, interpolati presso il margine. La vegetazione è più concentrata intorno al villaggio, decresce nella fascia esterna e usa istanze raggruppate. Il colore delle scarpate viene applicato attraverso una maschera delle pendenze filtrata in base alla distanza.
 
 
-I pedoni condividono una mesh istanziata. Il tempo della simulazione determina il passo e la posizione lungo il percorso stradale. Il nome deriva dall’indice del residente, la casa e la destinazione dalla rete disponibile. Il tocco seleziona il pedone più vicino al raggio a meno che un edificio lo nasconda. Le opinioni leggono lo stesso rapporto economico della scheda Città. Gli otto elementi per pedone incidono per 96 triangoli a persona, 1.536 nel villaggio iniziale.
+I pedoni condividono una mesh istanziata. Il tempo della simulazione determina il passo e la posizione lungo il percorso stradale. Il nome deriva dall’indice del residente, la casa e la destinazione dalla rete disponibile. Il tocco seleziona il pedone più vicino al raggio a meno che un edificio lo nasconda. Le opinioni leggono lo stesso rapporto economico della scheda Città. Le 16 parti per persona condividono un cilindro a sei lati. Il costo geometrico passa da 96 a 384 triangoli a persona, 6.144 nel villaggio iniziale, in una sola chiamata di disegno. Solo a distanza ravvicinata e oltre il profilo basso si interpolano i movimenti fino a 30 volte al secondo.
+
+
+I nodi stradali con `gate` accettano solo raccordi assiali. I nodi con `span` condividono identificativo, quota dell’impalcato e lunghezza. Il primo disegna l’intero ponte. Le spalle conservano l’informazione sulle strade da ripristinare. Gli itinerari dei cittadini concatenano percorsi stradali fra soste successive. Le ronde visualizzano le case nel raggio del servizio, con priorità ai rischi più alti. La copertura dei servizi si calcola a ogni ciclo.
+
+Una caserma armata assegna i suoi 16 addetti alla formazione. L’ordine contiene il percorso A* e il tempo di partenza. La posizione interpolata determina il centro di difesa al momento dell’incursione. Un’interruzione del percorso richiama il reparto alla base.

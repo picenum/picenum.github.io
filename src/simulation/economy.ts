@@ -1,3 +1,4 @@
+import { formation, seconds } from './march'
 import {
   balance,
   foods,
@@ -42,7 +43,7 @@ type Problem =
 
 // Project one complete settlement without mutating the city. The same projection
 // drives the advisor, route animations and the next committed simulation step.
-export function economy(w: World) {
+export function economy(w: World, now = seconds(w)) {
   const operating = w.buildings.filter((b) => b.support !== 'base')
   const net = district(operating, w.people)
   const { active, houses, path, linked, served } = net
@@ -74,7 +75,22 @@ export function economy(w: World) {
     open
       .filter((d) => d.kind === storageFor(g) && Number.isFinite(path(b, d).steps))
       .sort((a, c) => path(b, a).steps - path(b, c).steps)
-  const taxes = Math.floor(w.people * [0.15, 0.25, 0.38][w.policy.tax])
+  const monuments = { ...w.monuments }
+  const civicGroups = {
+    forum: new Set<Building>(),
+    curia: new Set<Building>(),
+    plaza: new Set<Building>(),
+    statues: new Set<Building>(),
+  }
+  for (const b of active) {
+    const kind = b.kind
+    if (kind !== 'forum' && kind !== 'curia' && kind !== 'plaza') continue
+    const homes = houses.filter((h) => path(b, h).steps <= specs[kind].capacity)
+    customers.set(b, homes)
+    for (const h of homes) civicGroups[kind].add(h)
+  }
+  const bonus = Math.floor((w.people * 0.1 * civicGroups.curia.size) / Math.max(1, houses.length))
+  const taxes = bonus + Math.floor(w.people * [0.15, 0.25, 0.38][w.policy.tax])
   const jobs = [...active].reduce((n, b) => n + specs[b.kind].jobs, 0)
   const wages = Math.ceil(jobs * [0.35, 0.55, 0.8][w.policy.wage])
   const paid = Math.min(wages, stock.gold + taxes)
@@ -181,6 +197,19 @@ export function economy(w: World) {
     contents(source)[input] -= amount
     if (!output(b, product, count)) contents(source)[input] += amount
   }
+  for (const [b, homes] of customers) {
+    if (b.kind !== 'plaza') continue
+    if (!monuments[address(b)]) {
+      const source = accessible(b, 'statues').find((d) => contents(d).statues > 0)
+      if (source) {
+        contents(source).statues--
+        monuments[address(b)] = true
+        routes.set(b, path(b, source, true).route)
+      }
+    }
+    if (monuments[address(b)]) for (const h of homes) civicGroups.statues.add(h)
+  }
+  const cellar = new Set<Building>()
   const varied = new Set<Building>(),
     luxury = new Set<Building>()
   const food = new Set<Building>(),
@@ -205,6 +234,7 @@ export function economy(w: World) {
     for (const b of active)
       if (b.kind === kind) {
         const stores = accessible(b, g)
+        const cellarStores = kind === 'market' ? accessible(b, 'oil') : []
         const homes = closestHomes(b, provided, balance.marketHomes)
         const servedHomes: Building[] = []
         for (const h of homes) {
@@ -221,6 +251,13 @@ export function economy(w: World) {
               stock.find(({ d, item }) => contents(d)[item] > 0)!
             contents(pick.d)[pick.item]--
             diet.add(pick.item)
+          }
+          for (const item of ['oil', 'wine'] as const) {
+            const d = cellarStores.find((d) => contents(d)[item] > 0)
+            if (d) {
+              contents(d)[item]--
+              cellar.add(h)
+            }
           }
           if (diet.size > 1) varied.add(h)
           if (kind === 'shop')
@@ -263,16 +300,20 @@ export function economy(w: World) {
     safe = new Set<Building>(),
     maintained = new Set<Building>()
   const restored = new Set<Building>()
-  const walls = operating.filter((b) => b.kind === 'wall')
+  const regiments = new Set<Building>()
+  const walls = operating.filter((b) => b.kind === 'wall' || b.gate)
   for (const b of active) {
     if (!['tower', 'watch', 'engineers', 'barracks'].includes(b.kind)) continue
     const radius = specs[b.kind].capacity
+    const unit = b.kind === 'barracks' ? formation(w, b, net.access(b)[0], now) : null
     const homes = houses.filter((h) =>
-      b.kind === 'tower'
-        ? distance(b, h) <= radius && walls.some((m) => distance(m, b) <= 1.6)
-        : path(b, h).steps <= radius,
+      unit
+        ? Math.hypot(center(h).x - unit.x - 0.5, center(h).z - unit.z - 0.5) <= radius
+        : b.kind === 'tower'
+          ? distance(b, h) <= radius && walls.some((m) => distance(m, b) <= 1.6)
+          : path(b, h).steps <= radius,
     )
-    if (!homes.length) {
+    if (!homes.length && !unit) {
       blocked.set(b, 'noHomes')
       continue
     }
@@ -296,6 +337,7 @@ export function economy(w: World) {
         blocked.set(b, 'needsWeapons')
         continue
       }
+      regiments.add(b)
       if (raid) contents(source).weapons -= 2
       routes.set(b, path(b, source, true).route)
     }
@@ -404,6 +446,10 @@ export function economy(w: World) {
       balance.bathMood * coverage.baths +
       balance.showMood * culture.odeon.size +
       6 * luxury.size +
+      5 * cellar.size +
+      5 * civicGroups.forum.size +
+      2 * civicGroups.plaza.size +
+      4 * civicGroups.statues.size +
       4 * varied.size -
       18 * sick) /
     Math.max(1, houses.length)
@@ -420,6 +466,11 @@ export function economy(w: World) {
     : 0
   return {
     ...net,
+    regiments,
+    monuments,
+    civicGroups,
+    bonus,
+    cellar,
     conditions,
     emergencies,
     guarded,

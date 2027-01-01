@@ -1,55 +1,117 @@
 import * as T from 'three'
-import { residents } from '../simulation/citizens'
+import { residents, activity } from '../simulation/citizens'
 import type { World } from '../simulation/world'
 import { lineLevel } from './buildings'
-import { balance } from '../data/game'
+import { formation, seconds } from '../simulation/march'
+import { services } from '../simulation/services'
+import { height } from '../world/terrain'
+import { key, type Building } from '../data/game'
 
 const cloth = ['#9d3625', '#3c7976', '#e8c680', '#794467', '#faf0d0', '#57723d', '#36547b']
 const skin = ['#ca8959', '#e9b18a', '#996140']
-const geometry = new T.BoxGeometry()
-const material = new T.MeshStandardMaterial({ roughness: 1 })
-const parts = 8
+const geometry = new T.CylinderGeometry(0.415, 0.5, 1, 6)
+const material = new T.MeshStandardMaterial({ roughness: 0.88, flatShading: true })
+const parts = 16
 export function crowd(w: World) {
-  const people = residents(w).map(({ id, route }) => ({
-    id,
+  const net = services(w)
+  const people = residents(w).map((person) => ({
+    person,
     position: new T.Vector3(),
-    path: route.map((b) => new T.Vector3(b.x + 0.5, lineLevel(b) + 0.03, b.z + 0.5)),
+    unit: person.rank !== undefined ? person.job : undefined,
   }))
   const mesh = new T.InstancedMesh(geometry, material, people.length * parts)
   mesh.frustumCulled = false
+  mesh.instanceMatrix.setUsage(T.DynamicDrawUsage)
   const color = new T.Color(),
     body = new T.Matrix4(),
-    local = new T.Matrix4()
-  for (const { id } of people) {
-    const shirt = cloth[id % cloth.length],
-      face = skin[id % skin.length]
-    ;[
+    local = new T.Matrix4(),
+    scale = new T.Vector3()
+  for (const {
+    person: { id, job },
+    unit,
+  } of people) {
+    const shirt = unit
+      ? '#922920'
+      : job?.kind === 'watch'
+        ? '#d7611d'
+        : job?.kind === 'engineers'
+          ? '#155869'
+          : cloth[id % cloth.length]
+    const face = skin[id % skin.length]
+    const bronze = '#c5924d',
+      hair = id % 3 ? '#3e2b23' : '#925d35'
+    const colors = [
       shirt,
+      unit ? '#777671' : shirt,
       face,
-      id % 3 ? '#3e2b23' : '#a47845',
+      unit ? bronze : hair,
+      '#64351c',
+      face,
       '#5d3828',
+      face,
+      face,
       '#5d3828',
       face,
-      face,
-      '#794629',
-    ].forEach((c, i) => mesh.setColorAt(id * parts + i, color.set(c)))
+      unit ? '#a2221e' : hair,
+      unit ? bronze : face,
+      unit ? '#763c1e' : '#bf7339',
+      unit ? '#ded6bc' : '#edb75d',
+      unit ? '#b83019' : shirt,
+    ]
+    colors.forEach((c, i) => mesh.setColorAt(id * parts + i, color.set(c)))
+  }
+  const levels = new Map<Building, number>()
+  function altitude(b: Building) {
+    if (!levels.has(b)) levels.set(b, lineLevel(b) + 0.03)
+    return levels.get(b)!
   }
   function move(time: number) {
-    for (const { id, path, position } of people) {
-      const last = path.length - 1,
-        progress = last ? (time * (0.45 + 0.06 * (id % 4)) + id * 1.713) % (last * 2) : 0
-      const u = last - Math.abs(last - progress),
-        a = path[Math.floor(u)],
-        b = path[Math.min(Math.floor(u) + 1, last)]
-      position.lerpVectors(a, b, u % 1)
-      const yaw = Math.atan2(b.x - a.x, b.z - a.z) + (progress > last ? Math.PI : 0)
-      const lane = ((id % 3) - 1) * 0.177
-      position.x += Math.cos(yaw) * lane
-      position.z -= Math.sin(yaw) * lane
-      const stride = last ? Math.sin(time * 8 + id) * 0.057 : 0
+    for (const { person, unit, position } of people) {
+      const { id, job } = person
+      const task = activity(person, time)
+      let yaw = 0,
+        moving = false
+      if (unit) {
+        const rank = person.rank!
+        const f = formation(w, unit, net.access(unit)[0], time)
+        moving = f.moving
+        yaw = f.angle
+        const tile = net.grid.get(key(Math.round(f.x), Math.round(f.z)))
+        const spacing = tile?.gate || tile?.span ? 0.137 : 0.201
+        const dx = ((rank % 4) - 1.5) * spacing,
+          dz = (Math.floor(rank / 4) - 1.5) * 0.216
+        position.x = f.x + 0.5 + dx * Math.cos(yaw) + dz * Math.sin(yaw)
+        position.z = f.z + 0.5 - dx * Math.sin(yaw) + dz * Math.cos(yaw)
+        position.y = tile?.kind === 'road' ? altitude(tile) : height(position.x, position.z) + 0.018
+      } else if (task) {
+        const { a, b, t } = task
+        moving = task.moving
+        yaw = task.angle
+        const lane = ((id % 5) - 2) * 0.082
+        position.set(
+          a.x + 0.5 + (b.x - a.x) * t + Math.cos(yaw) * lane,
+          altitude(a) * (1 - t) + altitude(b) * t,
+          a.z + 0.5 + (b.z - a.z) * t - Math.sin(yaw) * lane,
+        )
+      }
+      const beat = time * (unit ? 10 : 8) + (unit ? 0 : id)
+      const stride = moving ? Math.sin(beat) * 0.047 : 0
+      const wave = Math.sin(time * 3 + id)
+      const prayer = task?.purpose === 'prayer' || task?.purpose === 'show'
+      const patrol = task?.purpose === 'patrol'
+      const jar = task?.carrying === 'water' || (patrol && job?.kind === 'watch')
+      const carry = jar || task?.carrying === 'shopping' || patrol
+      const gesture = moving
+        ? 0
+        : prayer
+          ? 0.12 + 0.06 * wave
+          : task?.purpose === 'water'
+            ? -0.06 + 0.04 * wave
+            : 0.035 + 0.028 * wave
+      const bob = moving ? Math.abs(stride) * 0.21 : wave * 0.004
       body.makeRotationY(yaw).setPosition(position)
       let n = id * parts
-      function box(
+      function part(
         x: number,
         y: number,
         z: number,
@@ -61,26 +123,62 @@ export function crowd(w: World) {
         local
           .makeRotationX(pitch)
           .scale(scale.set(width, h, d))
-          .setPosition(x, y, z)
+          .setPosition(x, y + bob, z)
           .premultiply(body)
         mesh.setMatrixAt(n++, local)
       }
-      box(0, 0.202, 0, 0.136, 0.17, 0.096)
-      box(0, 0.329, 0.004, 0.094, 0.1, 0.09)
-      box(0, 0.381, -0.008, 0.105, 0.043, 0.1)
-      for (const sign of [-1, 1])
-        box(sign * 0.036, 0.069, sign * stride * 0.52, 0.043, 0.14, 0.057, -sign * stride * 8)
-      for (const sign of [-1, 1])
-        box(sign * 0.083, 0.206, -sign * stride * 0.59, 0.033, 0.136, 0.04, sign * stride * 9)
-      box(0, 0.18, 0, 0.142, 0.023, 0.102)
+      const long = !unit && !job && id % 2 === 0
+      part(0, long ? 0.137 : 0.177, 0, 0.165, long ? 0.172 : 0.092, 0.138)
+      part(0, 0.255, 0, 0.151, 0.118, 0.117, task?.purpose === 'water' && !moving ? 0.25 : 0)
+      part(0, 0.357, 0.008, 0.097, 0.101, 0.1)
+      part(0, 0.399, -0.002, unit ? 0.137 : 0.118, unit ? 0.065 : 0.047, 0.123)
+      part(0, 0.218, 0, 0.158, 0.024, 0.134)
+      for (const sign of [-1, 1]) {
+        part(sign * 0.039, 0.087, sign * stride * 0.58, 0.045, 0.147, 0.058, -sign * stride * 8)
+        part(
+          sign * 0.039,
+          0.02 + Math.max(0, sign * stride * 0.22),
+          sign * stride + 0.012,
+          0.052,
+          0.04,
+          0.092,
+        )
+        const reach = unit ? 0.048 : !moving ? gesture : carry && sign > 0 ? 0.05 : 0
+        part(
+          sign * 0.08,
+          0.232 + reach * 0.49,
+          -sign * stride * 0.48 + reach * 0.61,
+          0.042,
+          0.14,
+          0.045,
+          sign * stride * 7 - reach * 10,
+        )
+      }
+      if (unit) {
+        part(-0.077, 0.23, 0.082, 0.14, 0.216, 0.047)
+        part(-0.077, 0.23, 0.111, 0.044, 0.052, 0.035)
+        part(0.102, 0.336, 0.05, 0.016, 0.65, 0.016)
+        part(0.102, 0.685, 0.05, 0.035, 0.086, 0.036)
+        part(0, 0.43, 0, 0.041, 0.046, 0.078)
+      } else {
+        part(0, 0.366, -0.041, long ? 0.102 : 0.081, long ? 0.13 : 0.052, 0.048)
+        part(0, 0.354, 0.058, 0.022, 0.031, 0.024)
+        if (carry) {
+          part(0.097, 0.181 + gesture, 0.092, 0.1, jar ? 0.124 : 0.078, 0.104)
+          part(0.097, 0.24 + gesture, 0.092, jar ? 0.047 : 0.113, 0.035, jar ? 0.047 : 0.108)
+        } else {
+          part(0, 0.325, 0, 0.052, 0.058, 0.052)
+          part(0, 0.223, 0.064, 0.03, 0.021, 0.022)
+        }
+        part(-0.052, 0.267, 0.044, 0.042, 0.116, 0.044, -0.19)
+      }
     }
     mesh.instanceMatrix.needsUpdate = true
   }
-  const scale = new T.Vector3()
-  move((w.cycle * balance.stepMs + w.elapsed) / 1000)
+  move(seconds(w))
   function pick(ray: T.Ray, limit: number) {
     let best = Infinity,
-      found: number | undefined
+      found: number | Building | undefined
     const point = new T.Vector3()
     for (const p of people) {
       point.copy(p.position)
@@ -89,7 +187,7 @@ export function crowd(w: World) {
       const delta = ray.distanceToPoint(point)
       if (depth < limit + 0.14 && delta < Math.min(0.33, 0.145 + depth * 0.006) && delta < best) {
         best = delta
-        found = p.id
+        found = p.unit ?? p.person.id
       }
     }
     return found

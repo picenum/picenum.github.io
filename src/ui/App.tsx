@@ -1,4 +1,5 @@
-import { residents, thought } from '../simulation/citizens'
+import { seconds } from '../simulation/march'
+import { activity, residents, thought } from '../simulation/citizens'
 import { useEffect, useRef, type ReactNode } from 'react'
 import {
   Settings,
@@ -52,6 +53,8 @@ import {
   resumeConstruction,
   demolish,
   plan,
+  beginMarch,
+  commandRoute,
   toggleRemoval,
   intervene,
   toggleWork,
@@ -158,6 +161,7 @@ function Panel() {
     { world: w, panel, selected: b } = s
   if (s.citizen !== null) {
     const person = residents(w)[s.citizen]
+    const task = person && activity(person, seconds(w))
     const id = s.citizen
     const name =
       it.names[id % it.names.length] +
@@ -178,6 +182,7 @@ function Panel() {
         {person && (
           <>
             <small>{person.job ? it.workAt + ' · ' + it[person.job.kind] : it.resident}</small>
+            {task && <p>{it.activities[task.purpose]}</p>}
             <p className="citizen">«{it.thoughts[thought(w, id, person.home)]}»</p>
             <button
               className="action"
@@ -214,7 +219,7 @@ function Panel() {
           {b
             ? b.support === 'base'
               ? it.foundation
-              : it[b.kind]
+              : it[b.span ? 'bridge' : b.gate ? 'gate' : b.kind]
             : panel === 'menu'
               ? it.settings
               : it.treasury}
@@ -236,7 +241,9 @@ function Panel() {
             </>
           ) : (
             <>
-              {b.kind !== 'house' && <p>{it.details[b.kind]}</p>}
+              {b.kind !== 'house' && (
+                <p>{it.details[b.span ? 'bridge' : b.gate ? 'gate' : b.kind]}</p>
+              )}
               {b.support === 'built' && <small>{it.supported}</small>}
               {b.kind !== 'house' && (
                 <p>
@@ -258,9 +265,16 @@ function Panel() {
                 </p>
               )}
               {(b.kind in civic ||
-                ['watch', 'engineers', 'tower', 'barracks'].includes(b.kind)) && (
+                ['forum', 'curia', 'plaza', 'watch', 'engineers', 'tower', 'barracks'].includes(
+                  b.kind,
+                )) && (
                 <p>
                   {it.reached} · {service.customers.get(b)?.length ?? 0}
+                </p>
+              )}
+              {b.kind === 'curia' && (
+                <p>
+                  {it.bonus} · {service.bonus}
                 </p>
               )}
               {service.performances.has(b) && <p>{it.onStage}</p>}
@@ -289,6 +303,16 @@ function Panel() {
                   {Object.values(items).some((n) => n > 0) && <small>{it.stockLoss}</small>}
                 </>
               )}
+              {b.kind === 'barracks' && (
+                <button
+                  className="action"
+                  disabled={!service.regiments.has(b)}
+                  onClick={beginMarch}
+                >
+                  {it.march}
+                </button>
+              )}
+              {b.kind === 'plaza' && w.monuments[address(b)] && <p>{it.installed}</p>}
               {routes.has(b) && (
                 <p>
                   {it.journey} · {routes.get(b)!.length} {it.cells}
@@ -482,19 +506,55 @@ export function App() {
         </div>
       </header>
       <Controls />
-      {!!risks && !tool && !s.panel && !s.selected && s.citizen === null && !s.removing && (
-        <button className="frame dangerNotice" onClick={() => toggle('town')}>
-          {emergencies ? it.alerts : it.risks} · {emergencies || risks}
-        </button>
-      )}
+      {!!risks &&
+        !s.commander &&
+        !tool &&
+        !s.panel &&
+        !s.selected &&
+        s.citizen === null &&
+        !s.removing && (
+          <button className="frame dangerNotice" onClick={() => toggle('town')}>
+            {emergencies ? it.alerts : it.risks} · {emergencies || risks}
+          </button>
+        )}
       <footer>
+        {s.commander && (
+          <div className="preview frame">
+            <div>
+              <strong>{it.regiment}</strong>
+              <small>
+                {!services(w).regiments.has(s.commander)
+                  ? it.needsWeapons
+                  : !point
+                    ? it.destination
+                    : commandRoute(s).length
+                      ? it.deploy
+                      : it.noPath}
+              </small>
+            </div>
+            <Button label={it.cancel} click={cancel}>
+              <X />
+            </Button>
+            <button
+              className="green"
+              disabled={!commandRoute(s).length}
+              aria-label={it.confirm}
+              onClick={confirmBuild}
+            >
+              <Check />
+            </button>
+          </div>
+        )}
         {s.removing && (
           <div className="preview frame">
             <div>
               <strong>
                 {it.remove}
                 {s.selected
-                  ? ' · ' + (s.selected.support === 'base' ? it.foundation : it[s.selected.kind])
+                  ? ' · ' +
+                    (s.selected.support === 'base'
+                      ? it.foundation
+                      : it[s.selected.span ? 'bridge' : s.selected.gate ? 'gate' : s.selected.kind])
                   : s.tree !== null
                     ? ' · ' + it.tree
                     : ''}
@@ -531,7 +591,7 @@ export function App() {
                   ? ' · ' + fresh?.length + ' ' + it.pieces
                   : ' · ' + (draft?.turn ?? s.turn) * 45 + '°'}
               </strong>
-              <Cost amount={draft ? price(draft) * (fresh?.length ?? 1) : specs[tool].cost} />
+              <Cost amount={draft ? price(draft) * (fresh?.length || 1) : specs[tool].cost} />
               <small className={issue ? 'bad' : ''}>
                 {issue
                   ? it[issue]
@@ -555,10 +615,12 @@ export function App() {
                           ? tool === 'baths'
                             ? it.bathPlan
                             : it.details[tool]
-                          : it.select}
+                          : tool === 'bridge' || tool === 'gate'
+                            ? it.details[tool]
+                            : it.select}
               </small>
             </div>
-            {(!route || route.length < 2) && (
+            {(tool === 'bridge' || !route || route.length < 2) && (
               <Button label={it.rotate} click={() => shortcut('r')}>
                 <RotateCw />
               </Button>
@@ -576,7 +638,7 @@ export function App() {
             </button>
           </div>
         )}
-        {!tool && !s.removing && (
+        {!s.commander && !tool && !s.removing && (
           <div className="tools">
             <button
               className="handle frame"
@@ -593,7 +655,7 @@ export function App() {
             </button>
           </div>
         )}
-        {s.open && !s.removing && !tool && (
+        {!s.commander && s.open && !s.removing && !tool && (
           <div className="catalog frame">
             <div className="categories" aria-label={it.catalog} role="group">
               {categoryNames.map((name) => (

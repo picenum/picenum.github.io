@@ -1,8 +1,9 @@
+import { gate, bridge, monuments } from './monuments'
 import { production } from './production'
 import { civicBuilding, residence, baths, warehouse, roof, room, door } from './architecture'
-import { type Building, size, specs, linear } from '../data/game'
+import { type Building, steps, size, specs, linear } from '../data/game'
 import { bounds, rules } from '../simulation/construction'
-import { hash, height } from '../world/terrain'
+import { hash, waterLevel, height } from '../world/terrain'
 import { joins } from '../simulation/roads'
 import { Kit } from './shapes'
 const timber = '#81502c',
@@ -35,6 +36,8 @@ export function model(k: Kit, b: Building, icon = false, level = 1) {
   k.at(icon ? 0 : x + w / 2, icon ? 0 : hi + 0.02, icon ? 0 : z + d / 2, (turn * Math.PI) / 4)
   const { w: a, d: l } = specs[kind]
   const depth = hi - lo + 0.09
+  if (kind === 'gate') return gate(k)
+  if (kind === 'bridge') return bridge(k, 3, 1)
   if (linear(kind)) {
     if (road) {
       k.box('#d9b786', 0, -depth / 2, 0, 0.68, depth, 1)
@@ -92,7 +95,7 @@ export function model(k: Kit, b: Building, icon = false, level = 1) {
   }
   if (!b.support) k.box('#b59a68', 0, -depth / 2, 0, a, depth, l)
   k.box('#cfb37a', 0, 0.006, 0, a - 0.05, 0.022, l - 0.05)
-  if (production(k, kind) || civicBuilding(k, kind)) return
+  if (monuments(k, kind, level) || production(k, kind) || civicBuilding(k, kind)) return
   if (kind === 'house') {
     residence(k, x, z, level)
     return
@@ -211,6 +214,7 @@ export function model(k: Kit, b: Building, icon = false, level = 1) {
 
 // Nodes use the same height for all branches, including bends and crossings.
 export function lineLevel(b: Building) {
+  if (b.span) return b.span.deck
   const x = b.x + 0.5,
     z = b.z + 0.5
   return (
@@ -227,6 +231,31 @@ export function fittings(k: Kit, list: Building[], fresh?: Set<Building>) {
     levels.set(b, y)
     if (fresh && !fresh.has(b)) continue
     k.owner = b
+    if (b.span) {
+      if (!b.span.index) {
+        const [dx, dz] = steps[b.turn],
+          n = (b.span.length - 1) / 2
+        const x = b.x + 0.5 + dx * n,
+          z = b.z + 0.5 + dz * n
+        k.at(x, y, z, (b.turn * Math.PI) / 4)
+        bridge(k, 2 * n * Math.hypot(dx, dz), y - waterLevel(x, z))
+      }
+      continue
+    }
+    if (b.gate) {
+      k.at(b.x + 0.5, y, b.z + 0.5, (b.turn * Math.PI) / 4)
+      gate(k)
+      const [dx, dz] = steps[(b.turn + 2) % 8]
+      for (const sign of [-1, 1]) {
+        if (
+          !list.some((a) => a.kind === 'wall' && a.x === b.x + sign * dx && a.z === b.z + sign * dz)
+        )
+          continue
+        const len = Math.hypot(dx, dz) - 0.5
+        k.box(stone, sign * (0.5 + len / 2), 0.34, 0, len, 1, 0.43)
+      }
+      continue
+    }
     if (!neighbors.length) {
       model(k, b)
       continue
@@ -246,6 +275,7 @@ export function fittings(k: Kit, list: Building[], fresh?: Set<Building>) {
   for (const [a, neighbors] of edges)
     for (const b of neighbors) {
       if (a.x > b.x || (a.x === b.x && a.z > b.z)) continue
+      if (a.span && a.span.id === b.span?.id) continue
       if (fresh && !fresh.has(a) && !fresh.has(b)) continue
       const dx = b.x - a.x,
         dz = b.z - a.z

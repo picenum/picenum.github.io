@@ -1,6 +1,41 @@
 import { balance, specs } from '../data/game'
 export const it = {
+  activities: {
+    patrol: 'Di ronda nel quartiere',
+    work: 'Al lavoro',
+    water: 'A prendere acqua al pozzo',
+    shopping: 'A fare provviste al mercato',
+    show: 'A vedere lo spettacolo',
+    prayer: 'In visita al luogo di culto',
+    meeting: 'Incontro in piazza',
+    home: 'Di ritorno a casa',
+  },
+  bakery: 'Forno',
+  press: 'Frantoio',
+  vineyard: 'Vigneto',
+  winery: 'Cantina',
+  sculptor: 'Scultore',
+  forum: 'Foro',
+  curia: 'Curia',
+  plaza: 'Piazza',
+  gate: 'Porta romana',
+  bridge: 'Ponte',
+  bread: 'Pane',
+  grapes: 'Uva',
+  wine: 'Vino',
+  oil: 'Olio',
+  statues: 'Statue',
+  badBridge: 'Tocca il fiume tra due rive libere di quota simile o ruota il ponte.',
+  badGate: 'Serve una strada rettilinea o un varco libero. Allinea la porta alla strada.',
+  regiment: 'Reggimento di 16 soldati',
+  march: 'Sposta il reggimento',
+  destination: 'Tocca la destinazione sulla mappa',
+  deploy: 'Conferma la marcia',
+  installed: 'Statua collocata',
+  bonus: 'Gettito aggiuntivo in città',
   categories: {
+    foodcraft: 'Alimenti',
+    publicWorks: 'Opere pubbliche',
     craft: 'Artigiani',
     safety: 'Sicurezza',
     settlement: 'Abitato',
@@ -305,6 +340,19 @@ export const it = {
   north: 'Nord',
   noGL: 'Attiva WebGL 2 per giocare.',
   details: {
+    bakery: 'Con 3 misure di grano produce 7 pani per il granaio. Il mercato distribuisce il pane.',
+    press: 'Da 3 misure di olive ricava 3 anfore di olio. Il mercato attinge al magazzino.',
+    vineyard: 'Invia 6 ceste d’uva al granaio per la cantina o gli scambi.',
+    winery: 'Da 3 ceste d’uva ricava 3 anfore di vino. Olio e vino migliorano la soddisfazione.',
+    sculptor: 'Ricava una statua da 4 blocchi di travertino e la consegna al magazzino.',
+    forum: 'Luogo di incontro e affari. Aumenta la soddisfazione entro 14 passi stradali.',
+    curia:
+      'Amministra le imposte entro 14 passi. Rende fino a un denaro in più ogni dieci abitanti.',
+    plaza:
+      'Rende più felici le famiglie vicine. Preleva una statua dal magazzino per abbellire la piazza.',
+    gate: 'Tocca un rettilineo o un varco tra le mura. La strada attraversa l’arco.',
+    bridge: 'Tocca il fiume tra due rive di quota simile. Ruota per cambiare asse.',
+
     orchard: 'Due addetti raccolgono 7 olive per il granaio.',
     pigsty: 'Alleva maiali. Trasforma 2 cereali in 6 razioni di carne suina nel granaio.',
     pit: 'Estrae 5 unità di argilla per il magazzino.',
@@ -316,7 +364,8 @@ export const it = {
     engineers:
       'Riparano le case entro 14 passi. Dal 70% di danni usano un blocco di travertino, se disponibile, per un ripristino immediato.',
     tower: 'Sulla strada, accanto a un muro, difende le case entro 7 celle.',
-    barracks: 'Tre addetti proteggono le case entro 16 passi. Consuma 2 armi a ogni incursione.',
+    barracks:
+      'Richiede 16 addetti e 2 armi per incursione. I soldati proteggono le case entro 16 celle dalla formazione.',
 
     school: 'Dà istruzione alle case entro 8 passi stradali.',
     library: 'Estende l’istruzione fino a 16 passi stradali. Può sostituire la scuola.',

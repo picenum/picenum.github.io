@@ -1,8 +1,9 @@
+import { formation, marchPath } from './march'
 import { expect, it } from 'vitest'
 import { balance, danger, empty, healthy, key, type Building, type Kind } from '../data/game'
 import { start, advance } from './world'
 import { economy, address } from './economy'
-import { residents, thought } from './citizens'
+import { activity, residents, thought } from './citizens'
 import { compatible } from '../persistence/save'
 
 function town(...kinds: Kind[]) {
@@ -88,4 +89,68 @@ it('gli ingegneri usano il travertino per consolidare subito i lotti più danneg
   advance(w, balance.stepMs)
   expect(w.conditions[id].wear).toBe(0)
   expect(w.inventory[key(1, -4)].stone).toBe(0)
+})
+
+it('il forno, il frantoio e la cantina trasformano le scorte prima della distribuzione', () => {
+  const { w } = town('bakery', 'orchard', 'press', 'vineyard', 'winery')
+  const market = w.buildings.find((b) => b.kind === 'market')!
+  market.paused = true
+  const r = economy(w)
+  expect(r.next).toMatchObject({ bread: 7, oil: 3, wine: 3, grapes: 3, olives: 4 })
+  market.paused = false
+  const served = economy(w)
+  expect(served.cellar.size).toBe(3)
+  expect(served.next.oil + served.next.wine).toBe(0)
+  expect(served.next.bread).toBeLessThan(7)
+})
+it('lo scultore rifornisce la piazza una volta, foro e curia raggiungono le abitazioni', () => {
+  const { w, stock, sites } = town('plaza', 'curia', 'forum', 'sculptor')
+  stock.stone = 8
+  const id = address(sites[0])
+  const r = economy(w)
+  expect(r.civicGroups.forum.size).toBeGreaterThan(0)
+  expect(r.bonus).toBeGreaterThan(0)
+  expect(w.monuments[id]).toBeUndefined()
+  expect(r.monuments[id]).toBe(true)
+  expect(r.next.statues).toBe(0)
+  advance(w, balance.stepMs)
+  expect(w.monuments[id]).toBe(true)
+  expect(economy(w).next.statues).toBe(1)
+})
+it('la caserma schiera sedici persone e la protezione segue la marcia', () => {
+  const {
+    w,
+    stock,
+    sites: [b],
+  } = town('barracks')
+  stock.weapons = 2
+  const r = economy(w)
+  const troops = residents(w).filter((p) => p.rank !== undefined)
+  expect(troops.map((p) => p.rank)).toEqual(Array.from({ length: 16 }, (_, i) => i))
+  const from = r.access(b)[0]
+  const path = marchPath(w, b, from, { x: 21, z: 0 })
+  expect(path.at(-1)).toEqual({ x: 21, z: 0 })
+  w.orders[address(b)] = { path, start: 0 }
+  expect(formation(w, b, from, 2).moving).toBe(true)
+  expect(economy(w, 0).guarded.size).toBe(4)
+  expect(economy(w, 30).guarded.size).toBe(0)
+  expect(compatible(structuredClone(w))).toBe(true)
+  stock.weapons = 0
+  expect(residents({ ...w }).some((p) => p.rank !== undefined)).toBe(false)
+})
+it('le ronde, il lavoro e le visite usano itinerari continui e tornano al punto di partenza', () => {
+  const { w } = town('odeon', 'watch', 'temple')
+  const people = residents(w)
+  const stops = people.flatMap((p) => p.legs.map((l) => l.purpose))
+  expect(new Set(stops)).toEqual(
+    new Set(['patrol', 'work', 'prayer', 'show', 'water', 'shopping', 'home']),
+  )
+  for (const p of people) {
+    let last = p.legs.at(-1)!.route.at(-1)
+    for (const leg of p.legs) {
+      expect(leg.route[0]).toBe(last)
+      last = leg.route.at(-1)
+    }
+    expect(activity(p, 0)?.a).toBe(activity(p, p.duration)?.a)
+  }
 })

@@ -71,12 +71,21 @@ Ogni abitazione accumula tre valori da 0 a 100. Dal 70 compare un avviso e da Ci
 
 Le carenze d’acqua e cibo aumentano le malattie. Una dieta varia, le terme e gli ambulatori riducono il rischio. Le case insalubri riducono la soddisfazione. Al massimo della malattia una casa collegata ospita al più quattro persone.
 
-Ogni 45 cicli una razzia sottrae fino a 12 denari per casa scoperta. Le torri con un addetto, collegate alla strada e adiacenti a un muro, sorvegliano sette celle. Una caserma attiva con tre addetti protegge entro 16 passi e consuma due armi dal magazzino durante l’incursione. La risoluzione è automatica.
+Ogni 45 cicli una razzia sottrae fino a 12 denari per casa scoperta. Le torri con un addetto, collegate alla strada e adiacenti a un muro, sorvegliano sette celle. Una caserma con 16 addetti e due armi schiera un reggimento in quattro file da quattro. La formazione si sposta anche fuori strada fino a 80 celle per ordine e protegge le case entro 16 celle dal suo centro. Consuma due armi a ogni incursione. La risoluzione è automatica.
 
 ## Filiere e abitanti
 
-Il granaio raccoglie cereali, olive e carne suina. L’oliveto produce sette razioni, il porcile converte due cereali in sei razioni di carne. Il mercato compone la razione con cibi diversi quando disponibili. La bottega può accompagnare i mobili con ceramiche o gioielli per aumentare la soddisfazione.
+Il granaio raccoglie cereali, pane, uva, olive e carne suina. L’oliveto produce sette razioni, il porcile converte due cereali in sei razioni di carne. Il mercato compone la razione con cibi diversi quando disponibili. La bottega può accompagnare i mobili con ceramiche o gioielli per aumentare la soddisfazione.
 
 L’argillaia produce cinque argille, la miniera quattro metalli. Il vasaio usa tre argille per quattro ceramiche, l’orafo tre metalli per due gioielli e l’armaiolo due metalli per due armi. Gli ordini di importazione precedono la produzione e le vendite seguono i consumi interni.
 
 Toccando una persona si vedono nome, eventuale impiego e un commento su ciò che succede in città. Il pulsante della scheda porta alla casa. Case e impieghi si riassegnano con i cambiamenti del quartiere.
+
+
+Il forno ricava sette pani da tre cereali, il vigneto produce sei ceste d’uva. Frantoio e cantina trasformano tre unità di olive o uva in tre anfore di olio o vino. Il mercato ritira un’anfora di ciascun tipo disponibile per casa nutrita. La presenza di almeno una delle due merci vale cinque punti di soddisfazione per famiglia.
+
+## Opere pubbliche e attraversamenti
+
+La curia aumenta il gettito fino al 10% della popolazione in denari, in proporzione alle case entro 14 passi. Il foro vale cinque punti di soddisfazione entro lo stesso raggio. Una piazza vale due punti entro sei passi, più quattro se decorata. Lo scultore trasforma quattro blocchi di travertino in una statua. Le piazze hanno precedenza sulle esportazioni. Le coperture dello stesso tipo non si sommano.
+
+La porta ad arco in travertino è una libera interpretazione ludica della Porta Romana. L’arco attraversa un rettilineo, con le mura ai lati. Il ponte cerca automaticamente due spalle asciutte a quota simile entro 13 celle di lunghezza. Si può ruotare l’asse di 45 gradi per volta. Le arcate sono una fino a cinque celle e due oltre questa lunghezza. Il prezzo è 14 denari per nodo, incluse le spalle. La pala rimuove tutto il ponte e ripristina le strade preesistenti.

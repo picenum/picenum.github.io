@@ -51,3 +51,15 @@ it('conserva le attività sospese e rifiuta una sospensione sulle abitazioni', a
   copy.buildings.find((b) => b.kind === 'house')!.paused = true
   expect(compatible(copy)).toBe(false)
 })
+it('integra le merci e gli ordini mancanti nelle città di formato 4', async () => {
+  const w = start()
+  w.format = 4
+  const stock = Object.values(w.inventory)[0]
+  Reflect.deleteProperty(stock, 'wine')
+  Reflect.deleteProperty(w.policy.orders, 'statues')
+  await slot(w)
+  const saved = (await slot())!
+  expect(compatible(saved)).toBe(true)
+  expect(Object.values(saved.inventory)[0].wine).toBe(0)
+  expect(saved.people).toBe(w.people)
+})

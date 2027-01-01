@@ -34,15 +34,27 @@ function obstructed(grid: Map<number, Building>, x: number, z: number, dx: numbe
     blocksCorner(b, x, z, dx, dz),
   )
 }
+export function interior(b: Building) {
+  return !!b.span && b.span.index > 0 && b.span.index < b.span.length - 1
+}
+function axial(b: Building | undefined, dir: number) {
+  return !b || !(b.gate || interior(b)) || b.turn % 4 === dir % 4
+}
 export function joins(list: Building[], occupied = occupancy(list)) {
   const edges = new Map<Building, Building[]>()
   for (const a of list) {
     if (!linear(a.kind)) continue
     const next: Building[] = []
-    for (const [dx, dz] of steps) {
+    for (const [dir, [dx, dz]] of steps.entries()) {
       const b = occupied.get(key(a.x + dx, a.z + dz))
-      if (!b || a.kind !== b.kind) continue
-      if (dx && dz && obstructed(occupied, a.x, a.z, dx, dz)) continue
+      if (!b || a.kind !== b.kind || !axial(a, dir) || !axial(b, dir)) continue
+      if (
+        !(a.span && b.span?.id === a.span.id) &&
+        dx &&
+        dz &&
+        obstructed(occupied, a.x, a.z, dx, dz)
+      )
+        continue
       next.push(b)
     }
     edges.set(a, next)
@@ -111,7 +123,11 @@ export function roadPlan(
       if (n.length + Math.max(Math.abs(x - end.x), Math.abs(z - end.z)) >= maxLength) continue
       const cost = n.cost + (dx && dz ? 14 : 10) + (n.dir >= 0 && n.dir !== dir ? 2 : 0)
       if (cost >= (best.get(id) ?? Infinity) || !open(x, z)) continue
+      const from = occupied.get(key(n.x, n.z)),
+        to = occupied.get(id)
+      if (!axial(from, dir) || !axial(to, dir)) continue
       if (
+        !(from?.span && to?.span?.id === from.span.id) &&
         dx &&
         dz &&
         (obstructed(occupied, n.x, n.z, dx, dz) || !terrainOpen(x, n.z) || !terrainOpen(n.x, z))

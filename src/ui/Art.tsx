@@ -1,4 +1,17 @@
-import { Bean, Ham, Amphora, Swords, Gem, Blocks, Anvil } from 'lucide-react'
+import {
+  Wheat as GrainIcon,
+  Grape,
+  Wine,
+  Droplet,
+  Landmark,
+  Bean,
+  Ham,
+  Amphora,
+  Swords,
+  Gem,
+  Blocks,
+  Anvil,
+} from 'lucide-react'
 export function Emblem() {
   return (
     <svg viewBox="0 0 60 60" width="48" height="48" fill="#eac279" aria-hidden="true">
@@ -66,6 +79,11 @@ function Wheat() {
   )
 }
 const symbols = {
+  bread: GrainIcon,
+  grapes: Grape,
+  wine: Wine,
+  oil: Droplet,
+  statues: Landmark,
   olives: Bean,
   pork: Ham,
   clay: Blocks,

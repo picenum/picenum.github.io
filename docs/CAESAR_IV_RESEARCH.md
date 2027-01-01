@@ -26,15 +26,17 @@ Le regole di servizi e quartieri sono un design originale di PICENUM. La ricerca
 
 ## Confronto del catalogo
 
-Il capitolo «Building Classes» della guida Prima (pp. 33–53) raggruppa le costruzioni per funzione. Per lo schermo piccolo PICENUM accorpa alcune famiglie in dieci categorie. L’elenco seguente distingue ciò che si può già costruire dalle possibilità ancora da valutare.
+Il capitolo «Building Classes» della guida Prima (pp. 33–53) raggruppa le costruzioni per funzione. Per lo schermo piccolo PICENUM accorpa alcune famiglie in dodici categorie. L’elenco seguente distingue ciò che si può già costruire dalle possibilità ancora da valutare.
 
 | Menu di PICENUM | Disponibile | Possibili sviluppi |
 |---|---|---|
-| Abitato | Casa, strada, mura | Ponti, piazze, giardini |
-| Agricoltura | Campo, fattoria, porcile, oliveto | Vigneti |
+| Abitato | Casa, strada, mura, porta, ponte | Giardini |
+| Agricoltura | Campo, fattoria, porcile, oliveto | Frutteti |
+| Alimenti | Vigneto, cantina, forno, frantoio | Altri trasformati |
+| Opere pubbliche | Curia, foro, piazza, scultore | Altri monumenti |
 | Industria | Taglialegna, cava, argillaia, miniera | Altre risorse |
 | Artigiani | Falegname, vasaio, armaiolo, orafo | Tessuti |
-| Sicurezza | Vigili, ingegneri, torre, caserma | Pattuglie |
+| Sicurezza | Vigili, ingegneri, torre, caserma, ronde e reggimenti | Postazioni di guardia |
 | Scambi | Mercato, bottega, magazzino, emporio, granaio | Mercati specializzati e rotte multiple |
 | Acqua e salute | Pozzo, terme, ambulatorio | Acquedotti, cisterne, fontane e ospedali |
 | Istruzione | Scuola, biblioteca | Distinguere i due livelli di istruzione |

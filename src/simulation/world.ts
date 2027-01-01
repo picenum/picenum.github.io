@@ -1,3 +1,4 @@
+import type { March } from './march'
 import { terrain } from '../world/terrain'
 import {
   type Condition,
@@ -33,7 +34,9 @@ export function start() {
   add('market', -2, -4)
   const inventory: Record<number, Inventory> = { [key(3, -2)]: { ...empty(), grain: 36 } }
   return {
-    format: 4,
+    format: 5,
+    orders: {} as Record<number, March>,
+    monuments: {} as Record<number, boolean>,
     cycle: 0,
     conditions: {} as Record<number, Condition>,
     lastLoss: 0,
@@ -59,7 +62,7 @@ export function advance(world: World, ms: number) {
   while (world.elapsed >= balance.stepMs) {
     changed = true
     world.elapsed -= balance.stepMs
-    const report = economy(world)
+    const report = economy(world, ((world.cycle + 1) * balance.stepMs) / 1000)
     const { inventory, stock, beds, food, houses, happiness, cuts } = report
     const cleared = { ...world.cleared }
     let replant = cuts.size > 0
@@ -72,6 +75,7 @@ export function advance(world: World, ms: number) {
     for (const id of cuts) cleared[id] = balance.regrow
     if (replant || Object.values(cleared).some((t) => t > 0)) world.cleared = cleared
     world.cycle++
+    world.monuments = report.monuments
     world.conditions = report.conditions
     if (report.raid) world.lastLoss = report.loss
     world.inventory = inventory

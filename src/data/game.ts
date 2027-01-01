@@ -10,6 +10,11 @@ export const goods = [
   'weapons',
   'jewels',
   'pottery',
+  'bread',
+  'grapes',
+  'oil',
+  'wine',
+  'statues',
   'furniture',
 ] as const
 export type Good = (typeof goods)[number]
@@ -25,10 +30,15 @@ export const empty = (): Inventory => ({
   weapons: 0,
   jewels: 0,
   pottery: 0,
+  bread: 0,
+  grapes: 0,
+  oil: 0,
+  wine: 0,
+  statues: 0,
   furniture: 0,
 })
-export const foods: Good[] = ['grain', 'olives', 'pork']
-export const storageFor = (g: Good) => (foods.includes(g) ? 'granary' : 'store')
+export const foods: Good[] = ['bread', 'grain', 'olives', 'pork']
+export const storageFor = (g: Good) => (foods.includes(g) || g === 'grapes' ? 'granary' : 'store')
 export const prices = {
   grain: { buy: 3, sell: 1, quota: 12 },
   wood: { buy: 4, sell: 2, quota: 6 },
@@ -40,6 +50,11 @@ export const prices = {
   weapons: { buy: 16, sell: 10, quota: 4 },
   jewels: { buy: 22, sell: 14, quota: 3 },
   pottery: { buy: 8, sell: 5, quota: 6 },
+  bread: { buy: 5, sell: 2, quota: 12 },
+  grapes: { buy: 4, sell: 2, quota: 8 },
+  oil: { buy: 9, sell: 5, quota: 6 },
+  wine: { buy: 11, sell: 7, quota: 5 },
+  statues: { buy: 30, sell: 18, quota: 2 },
   furniture: { buy: 10, sell: 7, quota: 4 },
 }
 export type Order = { mode: 'keep' | 'buy' | 'sell'; limit: number }
@@ -59,6 +74,11 @@ export function policy(): Policy {
       weapons: { mode: 'keep', limit: 6 },
       jewels: { mode: 'keep', limit: 6 },
       pottery: { mode: 'keep', limit: 6 },
+      bread: { mode: 'keep', limit: 4 },
+      grapes: { mode: 'keep', limit: 4 },
+      oil: { mode: 'keep', limit: 4 },
+      wine: { mode: 'keep', limit: 4 },
+      statues: { mode: 'keep', limit: 4 },
       furniture: { mode: 'keep', limit: 4 },
     },
   }
@@ -98,10 +118,22 @@ export const types = [
   'engineers',
   'tower',
   'barracks',
+  'bakery',
+  'press',
+  'vineyard',
+  'winery',
+  'sculptor',
+  'forum',
+  'curia',
+  'plaza',
+  'gate',
+  'bridge',
 ] as const
 export type Kind = (typeof types)[number]
 export const categories = {
-  settlement: ['house', 'road', 'wall'],
+  settlement: ['house', 'road', 'wall', 'gate', 'bridge'],
+  foodcraft: ['bakery', 'press', 'vineyard', 'winery'],
+  publicWorks: ['forum', 'curia', 'plaza', 'sculptor'],
   farming: ['farm', 'field', 'orchard', 'pigsty'],
   industry: ['forest', 'quarry', 'pit', 'mine'],
   craft: ['carpenter', 'smith', 'goldsmith', 'potter'],
@@ -127,6 +159,8 @@ export const civic = {
   odeon: 'odeon',
 } as const
 export type Building = {
+  gate?: boolean
+  span?: { id: number; index: number; length: number; deck: number; restore: boolean }
   paused?: boolean
   support?: 'base' | 'built'
   kind: Kind
@@ -140,6 +174,16 @@ function def(w: number, d: number, cost: number, jobs = 0, capacity = 0) {
 export const amenities = ['road', 'well', 'market', 'shop', 'baths'] as const
 export const bedsPerLevel = 4
 export const specs = {
+  bakery: def(2, 2, 48, 2),
+  press: def(2, 2, 60, 2),
+  vineyard: def(3, 2, 40, 2),
+  winery: def(2, 2, 70, 2),
+  sculptor: def(2, 2, 90, 2),
+  forum: def(4, 3, 155, 3, 14),
+  curia: def(3, 2, 120, 2, 14),
+  plaza: def(2, 2, 25, 0, 6),
+  gate: def(1, 1, 42),
+  bridge: def(1, 1, 14),
   orchard: def(3, 2, 38, 2),
   pigsty: def(2, 2, 45, 2),
   pit: def(2, 2, 35, 2),
@@ -150,7 +194,7 @@ export const specs = {
   watch: def(2, 2, 55, 2, 12),
   engineers: def(2, 2, 65, 2, 14),
   tower: def(1, 1, 40, 1, 7),
-  barracks: def(3, 2, 125, 3, 16),
+  barracks: def(3, 2, 125, 16, 16),
   school: def(2, 2, 60, 2, 8),
   library: def(3, 2, 125, 3, 16),
   clinic: def(2, 2, 75, 2, 11),
@@ -211,12 +255,17 @@ export const steps = [
 export const key = (x: number, z: number) => x * 1024 + z
 
 export const resources: Partial<Record<Kind, [Good, number]>> = {
+  vineyard: ['grapes', 6],
   orchard: ['olives', 7],
   pit: ['clay', 5],
   mine: ['metal', 4],
   quarry: ['stone', balance.yield.quarry],
 }
 export const recipes: Partial<Record<Kind, [Good, number, Good, number]>> = {
+  bakery: ['grain', 3, 'bread', 7],
+  press: ['olives', 3, 'oil', 3],
+  winery: ['grapes', 3, 'wine', 3],
+  sculptor: ['stone', 4, 'statues', 1],
   pigsty: ['grain', 2, 'pork', 6],
   smith: ['metal', 2, 'weapons', 2],
   goldsmith: ['metal', 3, 'jewels', 2],

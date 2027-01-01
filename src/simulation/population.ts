@@ -1,6 +1,6 @@
 import { center, key, specs, linear, type Building } from '../data/game'
 import { footprint } from './construction'
-import { joins, occupancy } from './roads'
+import { interior, joins, occupancy } from './roads'
 export function distance(a: Building, b: Building) {
   const u = center(a),
     v = center(b)
@@ -12,7 +12,7 @@ function entrances(b: Building, grid: Map<number, Building>) {
   for (let i = Math.floor(x - rx - 1); i <= x + rx + 1; i++)
     for (let j = Math.floor(z - rz - 1); j <= z + rz + 1; j++) {
       const road = grid.get(key(i, j))
-      if (road?.kind !== 'road') continue
+      if (road?.kind !== 'road' || interior(road) || road.gate) continue
       const dx = i + 0.5 - x,
         dz = j + 0.5 - z
       const a = Math.abs(dx * c - dz * s) - w / 2,
@@ -42,7 +42,7 @@ export function district(list: Building[], people: number) {
   const houses = list.filter((b) => b.kind === 'house'),
     wells = list.filter((b) => b.kind === 'well')
   const doors = new Map(list.filter((b) => !linear(b.kind)).map((b) => [b, entrances(b, grid)]))
-  const access = (b: Building) => doors.get(b) ?? []
+  const access = (b: Building) => (b.kind === 'road' ? [b] : (doors.get(b) ?? []))
   const network = flood(houses.flatMap(access), edges)
   const linked = new Set(
     list.filter((b) =>
