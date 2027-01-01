@@ -1,12 +1,45 @@
 export type Treasury = { gold: number }
-export const goods = ['grain', 'wood', 'stone', 'furniture'] as const
+export const goods = [
+  'grain',
+  'wood',
+  'stone',
+  'olives',
+  'pork',
+  'clay',
+  'metal',
+  'weapons',
+  'jewels',
+  'pottery',
+  'furniture',
+] as const
 export type Good = (typeof goods)[number]
 export type Inventory = Record<Good, number>
-export const empty = (): Inventory => ({ grain: 0, wood: 0, stone: 0, furniture: 0 })
+export const empty = (): Inventory => ({
+  grain: 0,
+  wood: 0,
+  stone: 0,
+  olives: 0,
+  pork: 0,
+  clay: 0,
+  metal: 0,
+  weapons: 0,
+  jewels: 0,
+  pottery: 0,
+  furniture: 0,
+})
+export const foods: Good[] = ['grain', 'olives', 'pork']
+export const storageFor = (g: Good) => (foods.includes(g) ? 'granary' : 'store')
 export const prices = {
   grain: { buy: 3, sell: 1, quota: 12 },
   wood: { buy: 4, sell: 2, quota: 6 },
   stone: { buy: 5, sell: 3, quota: 4 },
+  olives: { buy: 4, sell: 2, quota: 10 },
+  pork: { buy: 5, sell: 3, quota: 8 },
+  clay: { buy: 3, sell: 1, quota: 8 },
+  metal: { buy: 7, sell: 4, quota: 6 },
+  weapons: { buy: 16, sell: 10, quota: 4 },
+  jewels: { buy: 22, sell: 14, quota: 3 },
+  pottery: { buy: 8, sell: 5, quota: 6 },
   furniture: { buy: 10, sell: 7, quota: 4 },
 }
 export type Order = { mode: 'keep' | 'buy' | 'sell'; limit: number }
@@ -19,6 +52,13 @@ export function policy(): Policy {
       grain: { mode: 'keep', limit: 32 },
       wood: { mode: 'keep', limit: 12 },
       stone: { mode: 'keep', limit: 8 },
+      olives: { mode: 'keep', limit: 6 },
+      pork: { mode: 'keep', limit: 6 },
+      clay: { mode: 'keep', limit: 6 },
+      metal: { mode: 'keep', limit: 6 },
+      weapons: { mode: 'keep', limit: 6 },
+      jewels: { mode: 'keep', limit: 6 },
+      pottery: { mode: 'keep', limit: 6 },
       furniture: { mode: 'keep', limit: 4 },
     },
   }
@@ -39,8 +79,53 @@ export const types = [
   'shop',
   'depot',
   'baths',
+  'school',
+  'library',
+  'clinic',
+  'shrine',
+  'temple',
+  'actors',
+  'theater',
+  'odeon',
+  'orchard',
+  'pigsty',
+  'pit',
+  'mine',
+  'smith',
+  'goldsmith',
+  'potter',
+  'watch',
+  'engineers',
+  'tower',
+  'barracks',
 ] as const
 export type Kind = (typeof types)[number]
+export const categories = {
+  settlement: ['house', 'road', 'wall'],
+  farming: ['farm', 'field', 'orchard', 'pigsty'],
+  industry: ['forest', 'quarry', 'pit', 'mine'],
+  craft: ['carpenter', 'smith', 'goldsmith', 'potter'],
+  safety: ['watch', 'engineers', 'tower', 'barracks'],
+  trading: ['market', 'shop', 'store', 'depot', 'granary'],
+  health: ['well', 'baths', 'clinic'],
+  education: ['school', 'library'],
+  worship: ['shrine', 'temple'],
+  shows: ['actors', 'theater', 'odeon'],
+} satisfies Record<string, Kind[]>
+export type Category = keyof typeof categories
+export const categoryNames = Object.keys(categories) as Category[]
+export const categoryFor = (kind: Kind) =>
+  categoryNames.find((c) => categories[c].some((k) => k === kind))!
+export const cultureServices = ['school', 'clinic', 'shrine', 'odeon'] as const
+export const civic = {
+  school: 'school',
+  library: 'school',
+  clinic: 'clinic',
+  shrine: 'shrine',
+  temple: 'shrine',
+  theater: 'odeon',
+  odeon: 'odeon',
+} as const
 export type Building = {
   paused?: boolean
   support?: 'base' | 'built'
@@ -55,10 +140,29 @@ function def(w: number, d: number, cost: number, jobs = 0, capacity = 0) {
 export const amenities = ['road', 'well', 'market', 'shop', 'baths'] as const
 export const bedsPerLevel = 4
 export const specs = {
+  orchard: def(3, 2, 38, 2),
+  pigsty: def(2, 2, 45, 2),
+  pit: def(2, 2, 35, 2),
+  mine: def(2, 2, 60, 3),
+  smith: def(2, 2, 85, 2),
+  goldsmith: def(2, 2, 110, 2),
+  potter: def(2, 2, 55, 2),
+  watch: def(2, 2, 55, 2, 12),
+  engineers: def(2, 2, 65, 2, 14),
+  tower: def(1, 1, 40, 1, 7),
+  barracks: def(3, 2, 125, 3, 16),
+  school: def(2, 2, 60, 2, 8),
+  library: def(3, 2, 125, 3, 16),
+  clinic: def(2, 2, 75, 2, 11),
+  shrine: def(1, 1, 25, 0, 5),
+  temple: def(3, 3, 145, 2, 16),
+  actors: def(2, 2, 65, 2, 10),
+  theater: def(4, 4, 180, 3, 22),
+  odeon: def(2, 2, 85, 2, 7),
   wall: def(1, 1, 6),
   market: def(2, 2, 55, 2, 14),
   road: def(1, 1, 2),
-  house: def(2, 2, 30, 0, bedsPerLevel * amenities.length),
+  house: def(2, 2, 30, 0, bedsPerLevel * (amenities.length + 1)),
   farm: def(3, 2, 45, 3),
   field: def(3, 2, 12, 1),
   forest: def(2, 2, 25, 2, 10),
@@ -80,6 +184,7 @@ export const balance = {
   bathHomes: 6,
   bathFuel: 2,
   bathMood: 10,
+  showMood: 8,
   stepMs: 8000,
   regrow: 30,
 }
@@ -104,3 +209,19 @@ export const steps = [
   [-1, 1],
 ]
 export const key = (x: number, z: number) => x * 1024 + z
+
+export const resources: Partial<Record<Kind, [Good, number]>> = {
+  orchard: ['olives', 7],
+  pit: ['clay', 5],
+  mine: ['metal', 4],
+  quarry: ['stone', balance.yield.quarry],
+}
+export const recipes: Partial<Record<Kind, [Good, number, Good, number]>> = {
+  pigsty: ['grain', 2, 'pork', 6],
+  smith: ['metal', 2, 'weapons', 2],
+  goldsmith: ['metal', 3, 'jewels', 2],
+  potter: ['clay', 3, 'pottery', 4],
+}
+export const danger = { raidPeriod: 45, repair: 22, limit: 100 }
+export type Condition = { fire: number; wear: number; illness: number }
+export const healthy = (): Condition => ({ fire: 0, wear: 0, illness: 0 })

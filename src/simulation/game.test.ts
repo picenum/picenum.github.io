@@ -365,3 +365,42 @@ it('ripartisce le case fra impianti rispettando il limite e senza duplicare gli 
   expect(second.customers.get(other)).toHaveLength(1)
   expect(second.next.wood).toBe(0)
 })
+
+it('il teatro richiede attori attivi raggiungibili e l’odeon può sostituirlo', () => {
+  const w = start()
+  w.people = 40
+  const theater: Building = { ...house, kind: 'theater', x: 1, z: 3 }
+  const actors: Building = { ...house, kind: 'actors', x: -2, z: 3 }
+  w.buildings.push(theater)
+  expect(economy(w).blocked.get(theater)).toBe('needsActors')
+  w.buildings.push(actors)
+  const report = economy(w)
+  expect(report.performances.get(theater)?.length).toBeGreaterThan(0)
+  expect(report.culture.odeon.size).toBe(4)
+  actors.paused = true
+  expect(economy(w).culture.odeon.size).toBe(0)
+  w.buildings.push({ ...house, kind: 'odeon', x: 1, z: -4 })
+  expect(economy(w).culture.odeon.size).toBe(4)
+})
+
+it('solo le domus raggiunte da tutti i servizi culturali diventano ville', () => {
+  const { town } = bathDistrict()
+  town.people = 48
+  for (let z = 5; z <= 10; z++) town.buildings.push({ ...house, kind: 'road', z })
+  town.buildings.push(
+    { ...house, kind: 'library', x: 1, z: 3 },
+    { ...house, kind: 'clinic', x: 1, z: 5 },
+    { ...house, kind: 'temple', x: -3, z: 6 },
+  )
+  expect(economy(town).cultureScore).toBe(0)
+  expect(economy(town).beds).toBe(80)
+  const odeon: Building = { ...house, kind: 'odeon', x: 1, z: 7 }
+  town.buildings.push(odeon)
+  const r = economy(town)
+  expect(r.culture.odeon.size).toBeGreaterThan(0)
+  expect(r.culture.odeon.size).toBeLessThan(4)
+  expect(r.beds).toBe(80 + 4 * r.culture.odeon.size)
+  expect(r.cultureScore).toBe(r.culture.odeon.size * 25)
+  town.buildings = town.buildings.filter((b) => b.kind !== 'road' || b.z !== 6)
+  expect(economy(town).beds).toBe(80)
+})

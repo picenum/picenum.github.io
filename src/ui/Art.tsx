@@ -1,3 +1,4 @@
+import { Bean, Ham, Amphora, Swords, Gem, Blocks, Anvil } from 'lucide-react'
 export function Emblem() {
   return (
     <svg viewBox="0 0 60 60" width="48" height="48" fill="#eac279" aria-hidden="true">
@@ -64,7 +65,18 @@ function Wheat() {
     </>
   )
 }
+const symbols = {
+  olives: Bean,
+  pork: Ham,
+  clay: Blocks,
+  metal: Anvil,
+  weapons: Swords,
+  jewels: Gem,
+  pottery: Amphora,
+}
 export function Icon({ id }: { id: string }) {
+  const Mark = symbols[id as keyof typeof symbols]
+  if (Mark) return <Mark className="resource" color="#f0c687" />
   return (
     <svg className="resource" viewBox="0 0 34 34" aria-hidden="true">
       {id === 'gold' ? (

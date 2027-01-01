@@ -1,5 +1,6 @@
-import { goods, prices, type Order } from '../data/game'
+import { key, storageFor, danger, cultureServices, goods, prices, type Order } from '../data/game'
 import { services } from '../simulation/services'
+import { view } from '../input/camera'
 import { updatePolicy, useGame, set } from './store'
 import { it } from './it'
 import { Icon } from './Art'
@@ -12,15 +13,21 @@ export function Advisor() {
   const r = services(w)
   const { policy } = w
   const { orders } = policy
+  const risks = r.houses.filter(
+    (h) =>
+      !r.emergencies.has(h) && Math.max(...Object.values(w.conditions[key(h.x, h.z)] ?? {})) >= 70,
+  )
   const income = r.stock.gold - w.stock.gold
   const advice =
-    !r.active.size || (!r.growers.size && !r.trade.grain && !r.total.grain)
+    !r.active.size ||
+    (!r.food.size && !r.growers.size && !r.total.grain && !r.total.pork && !r.total.olives)
       ? it.noField
       : ![...r.active].some((b) => b.kind === 'granary')
         ? it.noGranary
         : ![...r.active].some((b) => b.kind === 'market')
           ? it.noMarket
-          : r.next.grain < r.total.grain
+          : r.next.grain + r.next.olives + r.next.pork <
+              r.total.grain + r.total.olives + r.total.pork
             ? it.deficit
             : r.food.size < r.houses.length
               ? it.noServing
@@ -46,6 +53,7 @@ export function Advisor() {
             [
               ['taxes', r.taxes],
               ['wages', -r.paid],
+              ['loss', -r.loss],
               ['sales', r.sales],
               ['purchases', -r.purchases],
               ['net', income],
@@ -96,6 +104,37 @@ export function Advisor() {
             {it.happiness}
             <b>{r.happiness}%</b>
           </div>
+          <h3>{it.safety}</h3>
+          {r.emergencies.size > 0 && (
+            <strong className="bad">
+              {it.alerts} · {r.emergencies.size}
+            </strong>
+          )}
+          {[...r.emergencies, ...risks.map((h) => [h, null] as const)].map(([h, issue]) => (
+            <button
+              className="action"
+              key={h.x + ',' + h.z}
+              onClick={() => {
+                view.target.set(h.x + 1, 0, h.z + 1)
+                view.radius = 13
+                view.dirty = true
+                set({ selected: h, panel: null })
+              }}
+            >
+              {issue ? it.crisis[issue] : it.risks} · {it.visit}
+            </button>
+          ))}
+          <p>
+            {it.defense} · {r.guarded.size}/{r.houses.length} · {it.raid}{' '}
+            {danger.raidPeriod - (w.cycle % danger.raidPeriod)}
+          </p>
+          <small>
+            {it.loss} · {w.lastLoss} {it.gold}
+          </small>
+          <p>
+            {it.watch} {r.safe.size} · {it.engineers} {r.maintained.size} · {it.unwell} {r.sick}
+          </p>
+          <small>{it.prevention}</small>
           <h3>{it.services}</h3>
           {(
             [
@@ -113,6 +152,18 @@ export function Advisor() {
               </b>
             </div>
           ))}
+          <h3>
+            {it.culture} · {r.cultureScore}%
+          </h3>
+          {cultureServices.map((k) => (
+            <div key={k} className="row">
+              {it.cultureNeeds[k]}
+              <b>
+                {r.culture[k].size} / {r.houses.length}
+              </b>
+            </div>
+          ))}
+          <small>{it.cultureHelp}</small>
           <small className={advice === it.supplied ? '' : 'bad'}>{advice}</small>
           <p>{it.economyHelp}</p>
         </>
@@ -175,7 +226,7 @@ export function Advisor() {
                   <small>
                     {r.available.has(g)
                       ? it.forecast + ' · ' + signed(r.trade[g])
-                      : g === 'grain'
+                      : storageFor(g) === 'granary'
                         ? it.noGranaryRoute
                         : it.noStoreRoute}
                   </small>

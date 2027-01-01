@@ -1,6 +1,15 @@
 import {
   balance,
+  foods,
+  storageFor,
+  resources,
+  recipes,
+  danger,
+  healthy,
+  type Condition,
   amenities,
+  civic,
+  cultureServices,
   bedsPerLevel,
   center,
   empty,
@@ -13,13 +22,15 @@ import {
   type Inventory,
 } from '../data/game'
 import { woods } from '../world/forest'
-import { district } from './population'
+import { district, distance } from './population'
 import type { World } from './world'
 
 export const address = (b: Building) => key(b.x, b.z)
 export const space = (b: Building, items: Inventory) =>
   specs[b.kind].capacity - goods.reduce((sum, g) => sum + items[g], 0)
 type Problem =
+  | 'needsWeapons'
+  | 'needsActors'
   | 'needsWell'
   | 'needsFuel'
   | 'noStorage'
@@ -28,7 +39,6 @@ type Problem =
   | 'needsWood'
   | 'noSupply'
   | 'noHomes'
-const kindFor = (g: Good) => (g === 'grain' ? 'granary' : 'store')
 
 // Project one complete settlement without mutating the city. The same projection
 // drives the advisor, route animations and the next committed simulation step.
@@ -62,7 +72,7 @@ export function economy(w: World) {
 
   const accessible = (b: Building, g: Good) =>
     open
-      .filter((d) => d.kind === kindFor(g) && Number.isFinite(path(b, d).steps))
+      .filter((d) => d.kind === storageFor(g) && Number.isFinite(path(b, d).steps))
       .sort((a, c) => path(b, a).steps - path(b, c).steps)
   const taxes = Math.floor(w.people * [0.15, 0.25, 0.38][w.policy.tax])
   const jobs = [...active].reduce((n, b) => n + specs[b.kind].jobs, 0)
@@ -125,7 +135,8 @@ export function economy(w: World) {
   }
   for (const farm of net.growers.values()) output(farm, 'grain', balance.yield.field)
   for (const b of active) {
-    if (b.kind === 'quarry') output(b, 'stone', balance.yield.quarry)
+    const resource = resources[b.kind]
+    if (resource) output(b, ...resource)
     if (b.kind !== 'forest') continue
     const c = center(b),
       r = specs.forest.capacity
@@ -157,6 +168,21 @@ export function economy(w: World) {
       if (!output(b, 'furniture', balance.yield.carpenter))
         contents(source).wood += balance.woodPerBatch
     }
+  for (const b of active) {
+    const recipe = recipes[b.kind]
+    if (!recipe) continue
+    const [input, amount, product, count] = recipe
+    const stores = accessible(b, input)
+    const source = stores.find((d) => contents(d)[input] >= amount)
+    if (!source) {
+      blocked.set(b, stores.length ? 'noSupply' : 'noStorage')
+      continue
+    }
+    contents(source)[input] -= amount
+    if (!output(b, product, count)) contents(source)[input] += amount
+  }
+  const varied = new Set<Building>(),
+    luxury = new Set<Building>()
   const food = new Set<Building>(),
     furnished = new Set<Building>()
   const rations = Math.max(
@@ -182,9 +208,30 @@ export function economy(w: World) {
         const homes = closestHomes(b, provided, balance.marketHomes)
         const servedHomes: Building[] = []
         for (const h of homes) {
-          const source = stores.find((d) => contents(d)[g] >= need)
-          if (!source) break
-          contents(source)[g] -= need
+          const options: Good[] = kind === 'market' ? foods : ['furniture']
+          const stock = options
+            .flatMap((item) => stores.map((d) => ({ d, item })))
+            .filter(({ d, item }) => contents(d)[item] > 0)
+          if (stock.reduce((sum, { d, item }) => sum + contents(d)[item], 0) < need) break
+          const source = stock[0].d
+          const diet = new Set<Good>()
+          for (let i = 0; i < need; i++) {
+            const pick =
+              stock.find(({ d, item }) => contents(d)[item] > 0 && !diet.has(item)) ??
+              stock.find(({ d, item }) => contents(d)[item] > 0)!
+            contents(pick.d)[pick.item]--
+            diet.add(pick.item)
+          }
+          if (diet.size > 1) varied.add(h)
+          if (kind === 'shop')
+            for (const item of ['pottery', 'jewels'] as const) {
+              const d = stores.find((d) => contents(d)[item] > 0)
+              if (d) {
+                contents(d)[item]--
+                luxury.add(h)
+                break
+              }
+            }
           if (!routes.has(b)) routes.set(b, path(b, source, true).route)
           servedHomes.push(h)
           provided.add(h)
@@ -211,13 +258,135 @@ export function economy(w: World) {
       for (const h of homes) bathed.add(h)
     }
   }
+  const raid = (w.cycle + 1) % danger.raidPeriod === 0
+  const guarded = new Set<Building>(),
+    safe = new Set<Building>(),
+    maintained = new Set<Building>()
+  const restored = new Set<Building>()
+  const walls = operating.filter((b) => b.kind === 'wall')
+  for (const b of active) {
+    if (!['tower', 'watch', 'engineers', 'barracks'].includes(b.kind)) continue
+    const radius = specs[b.kind].capacity
+    const homes = houses.filter((h) =>
+      b.kind === 'tower'
+        ? distance(b, h) <= radius && walls.some((m) => distance(m, b) <= 1.6)
+        : path(b, h).steps <= radius,
+    )
+    if (!homes.length) {
+      blocked.set(b, 'noHomes')
+      continue
+    }
+    if (b.kind === 'engineers') {
+      const damaged = homes.filter((h) => w.conditions[address(h)]?.wear >= 70 && !restored.has(h))
+      if (damaged.length) {
+        const source = accessible(b, 'stone').find((d) => contents(d).stone > 0)
+        if (source) {
+          routes.set(b, path(b, source, true).route)
+          for (const h of damaged) {
+            if (!contents(source).stone) break
+            contents(source).stone--
+            restored.add(h)
+          }
+        }
+      }
+    }
+    if (b.kind === 'barracks') {
+      const source = accessible(b, 'weapons').find((d) => contents(d).weapons >= 2)
+      if (!source) {
+        blocked.set(b, 'needsWeapons')
+        continue
+      }
+      if (raid) contents(source).weapons -= 2
+      routes.set(b, path(b, source, true).route)
+    }
+    const group = b.kind === 'watch' ? safe : b.kind === 'engineers' ? maintained : guarded
+    customers.set(b, homes)
+    for (const h of homes) group.add(h)
+  }
+  const loss = raid ? Math.min(stock.gold, 12 * (houses.length - guarded.size)) : 0
+  stock.gold -= loss
   exchange('sell')
   for (const g of goods) next[g] = depots.reduce((sum, b) => sum + contents(b)[g], 0)
+  const culture = {
+    school: new Set<Building>(),
+    clinic: new Set<Building>(),
+    shrine: new Set<Building>(),
+    odeon: new Set<Building>(),
+  }
+  const troupes = [...active].filter((b) => b.kind === 'actors')
+  const performances = new Map<Building, Building[]>()
+  for (const b of active) {
+    if (!(b.kind in civic)) continue
+    if (b.kind === 'theater') {
+      const troupe = troupes
+        .filter((t) => path(t, b).steps <= specs.actors.capacity)
+        .sort((a, c) => path(a, b).steps - path(c, b).steps)[0]
+      if (!troupe) {
+        blocked.set(b, 'needsActors')
+        continue
+      }
+      performances.set(b, path(troupe, b, true).route)
+    }
+    const group = culture[civic[b.kind as keyof typeof civic]]
+    const nearby = houses.filter((h) => path(b, h).steps <= specs[b.kind].capacity)
+    customers.set(b, nearby)
+    if (!nearby.length) blocked.set(b, 'noHomes')
+    for (const h of nearby) group.add(h)
+  }
+  const cultureScore = houses.length
+    ? Math.floor((100 * Math.min(...cultureServices.map((k) => culture[k].size))) / houses.length)
+    : 0
+  const conditions: Record<number, Condition> = {}
+  const emergencies = new Map<Building, keyof Condition>()
+  const fires = houses.filter((h) => w.conditions[address(h)]?.fire === 100)
+  let sick = 0
+  for (const h of houses) {
+    const id = address(h),
+      old = w.conditions[id] ?? healthy()
+    const change = (v: number, delta: number) => Math.max(0, Math.min(danger.limit, v + delta))
+    const offset = Math.abs(id * 13) % 31
+    const burning = fires.some((other) => other !== h && distance(h, other) < 3.2)
+    const fire = change(
+      old.fire,
+      safe.has(h) ? -35 : burning ? 15 : w.cycle < offset ? 0 : served.has(h) ? 2 : 4,
+    )
+    const wear = change(
+      old.wear,
+      restored.has(h)
+        ? -100
+        : maintained.has(h)
+          ? -30
+          : w.cycle < 30 - offset
+            ? 0
+            : h.support
+              ? 3
+              : 1,
+    )
+    const illness = change(
+      old.illness,
+      culture.clinic.has(h)
+        ? -35
+        : (served.has(h) ? 0 : 6) +
+            (food.has(h) ? 0 : 6) +
+            (bathed.has(h) ? -4 : 1) -
+            (varied.has(h) ? 3 : 0),
+    )
+    conditions[id] = { fire, wear, illness }
+    if (illness >= 70) sick++
+    if (old.wear === 100) emergencies.set(h, 'wear')
+    else if (old.fire === 100) emergencies.set(h, 'fire')
+    else if (old.illness === 100) emergencies.set(h, 'illness')
+  }
   const levels = new Map<Building, number>()
   const providers = { road: linked, well: served, market: food, shop: furnished, baths: bathed }
   for (const h of houses) {
+    if (emergencies.has(h)) {
+      levels.set(h, emergencies.get(h) === 'illness' && linked.has(h) ? 1 : 0)
+      continue
+    }
     const missing = amenities.findIndex((kind) => !providers[kind].has(h))
-    levels.set(h, missing < 0 ? amenities.length : missing)
+    const complete = cultureServices.every((k) => culture[k].has(h))
+    levels.set(h, missing < 0 ? amenities.length + Number(complete) : missing)
   }
   const beds = [...levels.values()].reduce((sum, l) => sum + bedsPerLevel * l, 0)
   const coverage = {
@@ -232,7 +401,11 @@ export function economy(w: World) {
       20 * coverage.water +
       40 * coverage.food +
       20 * coverage.furniture +
-      balance.bathMood * coverage.baths) /
+      balance.bathMood * coverage.baths +
+      balance.showMood * culture.odeon.size +
+      6 * luxury.size +
+      4 * varied.size -
+      18 * sick) /
     Math.max(1, houses.length)
   const happiness = houses.length
     ? Math.max(
@@ -247,6 +420,16 @@ export function economy(w: World) {
     : 0
   return {
     ...net,
+    conditions,
+    emergencies,
+    guarded,
+    maintained,
+    safe,
+    raid,
+    loss,
+    varied,
+    luxury,
+    sick,
     inventory,
     stock,
     total,
@@ -267,6 +450,9 @@ export function economy(w: World) {
     furnished,
     bathed,
     providers,
+    culture,
+    cultureScore,
+    performances,
     levels,
     beds,
     happiness,

@@ -18,8 +18,27 @@ La guida permette di verificare le relazioni principali tra case, servizi, strad
 | Camera diagonale libera e 3D | Camera prospettica ruotabile e zoomabile, terreno con quote. | Mantenere leggibilità e prestazioni su touch. |
 | Strade e lotti anche a 45° | Otto orientamenti, lotti ruotati e raccordi per le strade e le mura. | Verificare in partita le intersezioni complesse. |
 | Gestione di cittadini ed economia | Lavoro, filiera campo–fattoria–granaio–mercato, percorsi stradali e capienza delle case. | Inventari locali, legname, mobili e distribuzione tramite bottega. |
-| Soddisfazione e sicurezza | I servizi, le imposte e i salari influiscono sulle migrazioni. | La sicurezza resta fuori ambito. |
+| Soddisfazione e sicurezza | I servizi, le imposte e i salari influiscono sulle migrazioni. | I presidi mitigano incendi, crolli e razzie. |
 | Commercio | L’emporio scambia con la costa secondo prezzi, limiti e riserve per merce. | Verificare il bilanciamento su città estese. |
 | Scala e stile visivo | Mappa costruibile 300 × 300 celle, 10 m nominali per cella, con sfondo DEM fino a 6,5 km dal centro, su DEM locale. Modelli originali stilizzati. | Verificare proporzioni tramite fonti con scala nota. Evitare asset e architetture imperiali fuori contesto. |
 
 Le regole di servizi e quartieri sono un design originale di PICENUM. La ricerca geografica e archeologica su Asculum prevale sulle convenzioni del gioco di riferimento.
+
+## Confronto del catalogo
+
+Il capitolo «Building Classes» della guida Prima (pp. 33–53) raggruppa le costruzioni per funzione. Per lo schermo piccolo PICENUM accorpa alcune famiglie in dieci categorie. L’elenco seguente distingue ciò che si può già costruire dalle possibilità ancora da valutare.
+
+| Menu di PICENUM | Disponibile | Possibili sviluppi |
+|---|---|---|
+| Abitato | Casa, strada, mura | Ponti, piazze, giardini |
+| Agricoltura | Campo, fattoria, porcile, oliveto | Vigneti |
+| Industria | Taglialegna, cava, argillaia, miniera | Altre risorse |
+| Artigiani | Falegname, vasaio, armaiolo, orafo | Tessuti |
+| Sicurezza | Vigili, ingegneri, torre, caserma | Pattuglie |
+| Scambi | Mercato, bottega, magazzino, emporio, granaio | Mercati specializzati e rotte multiple |
+| Acqua e salute | Pozzo, terme, ambulatorio | Acquedotti, cisterne, fontane e ospedali |
+| Istruzione | Scuola, biblioteca | Distinguere i due livelli di istruzione |
+| Culto | Sacello, tempio | Culti locali documentati |
+| Spettacoli | Attori, teatro, odeon | Altri luoghi di spettacolo |
+
+Le sezioni «Guilds», «Medical Buildings» e «Culture In-Depth» motivano la dipendenza del teatro dagli attori, la distinzione tra igiene e cure e l’attenzione al servizio meno diffuso. Raggi, costi, capienza della villa e calcolo della copertura sono scelte di PICENUM. La difesa di PICENUM è limitata alla protezione dei quartieri dalle razzie.

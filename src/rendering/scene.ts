@@ -1,3 +1,4 @@
+import { crowd } from './crowd'
 import * as T from 'three'
 import { faceTrees, treeMaterial, treeAt } from './trees'
 import { landscape, vegetation } from './landscape'
@@ -6,7 +7,7 @@ import { model, fittings, lineLevel } from './buildings'
 import { view } from '../input/camera'
 import { input } from '../input/events'
 import { plan, get, pick, set, shortcut, useGame } from '../ui/store'
-import { size, specs, types, linear, balance, type Building } from '../data/game'
+import { civic, size, specs, types, linear, balance, type Building } from '../data/game'
 import { cell, height, waterLevel, limit } from '../world/terrain'
 import { bounds } from '../simulation/construction'
 import { services } from '../simulation/services'
@@ -40,11 +41,13 @@ function icons(renderer: T.WebGLRenderer) {
           ? 0.78
           : kind === 'field'
             ? 0.53
-            : kind === 'baths'
-              ? 0.39
-              : kind === 'farm'
-                ? 0.47
-                : 0.51
+            : kind === 'theater'
+              ? 0.3
+              : kind === 'baths' || kind === 'temple'
+                ? 0.39
+                : kind === 'farm'
+                  ? 0.47
+                  : 0.51
     camera.updateProjectionMatrix()
     renderer.render(scene, camera)
     dispose(group)
@@ -107,6 +110,8 @@ export function mount(canvas: HTMLCanvasElement) {
   }
   function signature(levels: Map<Building, number>, routes: Map<Building, Building[]>) {
     return (
+      [...services(get().world).emergencies].map(([h, e]) => h.x + '_' + h.z + e).join(',') +
+      '|' +
       [...levels.values()].join(',') +
       '|' +
       [...routes]
@@ -148,6 +153,8 @@ export function mount(canvas: HTMLCanvasElement) {
       })
     }
   }
+  let walkers = crowd(get().world)
+  scene.add(walkers.mesh)
   function build(replant = true) {
     dispose(town)
     const k = new Kit()
@@ -158,7 +165,39 @@ export function mount(canvas: HTMLCanvasElement) {
     world.buildings.forEach((b) => {
       if (linear(b.kind)) return
       k.owner = b
+      const issue = services(world).emergencies.get(b)
+      if (issue === 'wear') {
+        k.at(b.x + 1, bounds(b).hi + 0.06, b.z + 1, (b.turn * Math.PI) / 4)
+        k.box('#725948', 0, 0, 0, 1.9, 0.13, 1.9)
+        for (let i = 0; i < 12; i++)
+          k.box(
+            i % 2 ? '#b89670' : '#864431',
+            Math.sin(i) * 0.59,
+            0.18 + i * 0.018,
+            Math.cos(i) * 0.58,
+            0.53,
+            0.27,
+            0.39,
+            i,
+            i * 0.31,
+          )
+        return
+      }
       model(k, b, false, b.kind === 'baths' ? Number(routes.has(b)) : (levels.get(b) ?? 1))
+      if (issue === 'fire') {
+        for (let i = 0; i < 6; i++)
+          k.cone(
+            i % 2 ? '#ffb521' : '#ec4816',
+            Math.cos(i) * 0.35,
+            0.93,
+            Math.sin(i) * 0.35,
+            0.44,
+            1.25 + i * 0.12,
+            0.44,
+          )
+        for (let i = 0; i < 4; i++)
+          k.rock('#544d46', i * 0.16, 1.92 + i * 0.31, 0, 0.49 + i * 0.09, 0.53, 0.47)
+      }
     })
     k.owner = undefined
     fittings(k, world.buildings)
@@ -208,13 +247,15 @@ export function mount(canvas: HTMLCanvasElement) {
     dispose(highlights)
     if (
       !b ||
-      !['market', 'shop', 'baths', 'farm', 'forest', 'quarry', 'carpenter'].includes(b.kind)
+      (!(b.kind in civic) &&
+        !services(get().world).customers.has(b) &&
+        !services(get().world).routes.has(b))
     )
       return
     const w = get().world
-    const { routes, customers } = services(w)
+    const { routes, customers, performances } = services(w)
     const k = new Kit()
-    for (const r of routes.get(b) ?? []) {
+    for (const r of routes.get(b) ?? performances.get(b) ?? []) {
       k.at(r.x + 0.5, lineLevel(r) + 0.09, r.z + 0.5)
       k.log('#ffda50', 0, 0, 0, 0.4, 0.04, 0.4)
     }
@@ -305,6 +346,13 @@ export function mount(canvas: HTMLCanvasElement) {
       )
       if (tap && !get().tool) {
         const hit = ray.intersectObject(town)[0]
+        if (!get().removing && !get().panel) {
+          const citizen = walkers.pick(ray.ray, hit?.distance ?? Infinity)
+          if (citizen !== undefined) {
+            set({ citizen, selected: null })
+            return
+          }
+        }
         if (get().removing) {
           const tree = ray.intersectObject(trees).find((h) => treeAt(h) !== undefined)
           if (tree && (!hit || tree.distance < hit.distance)) {
@@ -337,6 +385,13 @@ export function mount(canvas: HTMLCanvasElement) {
     last = performance.now(),
     center = ''
   useGame.subscribe((s, old) => {
+    if (s.world !== old.world) {
+      scene.remove(walkers.mesh)
+      walkers.mesh.dispose()
+      walkers = crowd(s.world)
+      scene.add(walkers.mesh)
+      redraw = true
+    }
     if (s.quality !== old.quality || s.shadows !== old.shadows) {
       resize()
       plant()
@@ -381,7 +436,7 @@ export function mount(canvas: HTMLCanvasElement) {
     requestAnimationFrame(frame)
     view.move(Math.min(0.06, (now - last) / 1000))
     last = now
-    if (carts.length) {
+    if (carts.length || walkers.mesh.count) {
       const { world, panel } = get()
       const t = world.elapsed / balance.stepMs
       for (const { mesh, path } of carts) {
@@ -390,7 +445,10 @@ export function mount(canvas: HTMLCanvasElement) {
         mesh.position.lerpVectors(path[i], path[i + 1], u - i)
         mesh.rotation.y = Math.atan2(path[i + 1].x - path[i].x, path[i + 1].z - path[i].z)
       }
-      if (panel !== 'menu' && t !== lastCartTime) redraw = true
+      if (panel !== 'menu' && t !== lastCartTime) {
+        walkers.move(((world.cycle + t) * balance.stepMs) / 1000)
+        redraw = true
+      }
       lastCartTime = t
     }
     if (!view.dirty && !redraw) return

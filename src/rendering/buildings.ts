@@ -1,4 +1,5 @@
-import { residence, baths, warehouse, roof, room, door } from './architecture'
+import { production } from './production'
+import { civicBuilding, residence, baths, warehouse, roof, room, door } from './architecture'
 import { type Building, size, specs, linear } from '../data/game'
 import { bounds, rules } from '../simulation/construction'
 import { hash, height } from '../world/terrain'
@@ -91,6 +92,7 @@ export function model(k: Kit, b: Building, icon = false, level = 1) {
   }
   if (!b.support) k.box('#b59a68', 0, -depth / 2, 0, a, depth, l)
   k.box('#cfb37a', 0, 0.006, 0, a - 0.05, 0.022, l - 0.05)
+  if (production(k, kind) || civicBuilding(k, kind)) return
   if (kind === 'house') {
     residence(k, x, z, level)
     return

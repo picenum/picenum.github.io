@@ -21,9 +21,9 @@ La funzione economy elabora un ciclo su una copia delle scorte. Le previsioni di
 
 La camera prospettica e il rendering usano requestAnimationFrame. Un fotogramma viene disegnato solo se cambia vista o scena. Il puntatore sul terreno segue un raggio con raffinamento dell'intersezione sul campo di altezze. Per l'ispezione viene prima interrogata la geometria costruita. Uno spostamento di almeno 6 pixel CSS o un secondo puntatore escludono la selezione. L'anteprima non applica costi. La conferma rivalida le celle prima della modifica.
 
-Il formato 3 salva identificazione del terreno, accumulatore, abitanti, denari, edifici, inventari dei depositi, politica fiscale, ordini di scambio e alberi rimossi. Si verificano formato e versione geografica al caricamento. Non ci sono migrazioni. La vista, la selezione degli strumenti e le preferenze grafiche sono locali alla sessione. Nuova partita conserva il salvataggio manuale.
+Il formato 4 salva ciclo, rischi per abitazione, ultima perdita per incursione, identificazione del terreno, accumulatore, abitanti, denari, edifici, inventari dei depositi, politica fiscale, ordini di scambio e alberi rimossi. Si verificano formato e versione geografica al caricamento. Non ci sono migrazioni. La vista, la selezione degli strumenti e le preferenze grafiche sono locali alla sessione. Nuova partita conserva il salvataggio manuale.
 
-L’attributo opzionale `paused` indica la sospensione di un’attività con addetti. Il formato resta 3 e l’assenza del campo equivale all’apertura dell’attività. Il livello abitativo e lo stato delle terme si ricalcolano dai servizi. La sequenza `amenities` in `src/data/game.ts` guida simulazione e scheda delle case.
+L’attributo opzionale `paused` indica la sospensione di un’attività con addetti. Il formato è 4 e l’assenza del campo equivale all’apertura dell’attività. Il livello abitativo e lo stato delle terme si ricalcolano dai servizi. La sequenza `amenities` in `src/data/game.ts` guida simulazione e scheda delle case.
 
 ## Grafica e prestazioni
 
@@ -37,7 +37,7 @@ Il grafo dei raccordi guida rendering e trasporti. La ricerca A* crea il percors
 
 ### Prova locale
 
-Prova con build statica in Chromium headless, SwiftShader e Playwright. Desktop 1440×900, tablet 768×1024, telefono 320×640, 390×844 e 844×390. Controllati ingombri dei comandi principali e immagini. Lo script verifica tra l'altro rifiuto di un lotto occupato, costo di una strada, demolizione, salvataggio e ripristino in IndexedDB, cambi di qualità, pinch, trascinamento, rotazione dell'anteprima, annullamento, ripristino degli ordini commerciali, riepilogo dei servizi, abbattimento di un albero e costruzione in due fasi sul colle, scelta della bottega dalla scheda di una casa, posa e sospensione delle terme. Il test sospende l’intervallo della simulazione per isolare gli addebiti delle costruzioni.
+Prova con build statica in Chromium headless, SwiftShader e Playwright. Desktop 1440×900, tablet 768×1024, telefono 320×640, 390×844 e 844×390. Controllati ingombri dei comandi principali e immagini. Lo script verifica tra l'altro rifiuto di un lotto occupato, costo di una strada, demolizione, salvataggio e ripristino in IndexedDB, cambi di qualità, pinch, trascinamento, rotazione dell'anteprima, annullamento, ripristino degli ordini commerciali, riepilogo dei servizi, abbattimento di un albero e selezione di vigili e vasaio, scelta della bottega dalla scheda di una casa, posa e sospensione delle terme. Il test sospende l’intervallo della simulazione per isolare gli addebiti delle costruzioni.
 
 La rotazione con E per circa 1,8 s misura la frequenza dei callback requestAnimationFrame in emulazione software con DPR 1. La fluidità su GPU fisica e il comportamento con touch e DPR nativi restano da misurare. Vite segnala dimensione del chunk e direttive use client di Lucide.
 
@@ -48,3 +48,6 @@ I gesti a due dita ora applicano zoom, rotazione e traslazione del centro. Il pr
 ## Estensione geografica
 
 La griglia logica copre 300 × 300 celle. Il rendering usa due livelli DEM, uno di 3 km e uno di 13 km, interpolati presso il margine. La vegetazione è più concentrata intorno al villaggio, decresce nella fascia esterna e usa istanze raggruppate. Il colore delle scarpate viene applicato attraverso una maschera delle pendenze filtrata in base alla distanza.
+
+
+I pedoni condividono una mesh istanziata. Il tempo della simulazione determina il passo e la posizione lungo il percorso stradale. Il nome deriva dall’indice del residente, la casa e la destinazione dalla rete disponibile. Il tocco seleziona il pedone più vicino al raggio a meno che un edificio lo nasconda. Le opinioni leggono lo stesso rapporto economico della scheda Città. Gli otto elementi per pedone incidono per 96 triangoli a persona, 1.536 nel villaggio iniziale.

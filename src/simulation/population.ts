@@ -93,7 +93,7 @@ export function district(list: Building[], people: number) {
         route.push(road)
     return { steps: closest ? paths.get(closest)!.depth : Infinity, route }
   }
-  return { linked, active, free, served, houses, growers, path, grid, hasWater }
+  return { linked, active, free, served, houses, growers, path, grid, hasWater, access }
 }
 export function grow(people: number, beds: number, fed: boolean, happiness: number) {
   if (people > beds) return Math.max(0, people - 1)

@@ -1,6 +1,17 @@
 import { create } from 'zustand'
 import { type World, start, advance, clearLots } from '../simulation/world'
-import { specs, type Building, type Kind, types, linear, key, type Policy } from '../data/game'
+import {
+  danger,
+  categoryFor,
+  type Category,
+  specs,
+  type Building,
+  type Kind,
+  types,
+  linear,
+  key,
+  type Policy,
+} from '../data/game'
 import { covers, place, validate, proposal } from '../simulation/construction'
 import { woods } from '../world/forest'
 import { address } from '../simulation/economy'
@@ -12,6 +23,7 @@ import { frontage, roadPlan, placeRoads, roadIssue } from '../simulation/roads'
 export type Quality = 'auto' | 'low' | 'medium' | 'high'
 type State = {
   world: World
+  citizen: number | null
   tree: number | null
   tool: Kind | null
   removing: boolean
@@ -21,6 +33,7 @@ type State = {
   hover: Point | null
   selected: Building | null
   panel: 'menu' | 'budget' | 'town' | 'trade' | null
+  category: Category
   open: boolean
   quality: Quality
   shadows: boolean
@@ -28,6 +41,7 @@ type State = {
   icons: string[]
 }
 const clear = {
+  citizen: null,
   removing: false,
   tree: null,
   tool: null,
@@ -40,6 +54,7 @@ const clear = {
 }
 export const useGame = create<State>(() => ({
   ...clear,
+  category: 'settlement',
   world: start(),
 
   open: true,
@@ -58,11 +73,16 @@ export function notify(message: string) {
 }
 export const cancel = () => set(clear)
 export function choose(tool: Kind) {
-  set({ ...clear, open: true, tool: get().tool === tool ? null : tool })
+  set({
+    ...clear,
+    category: categoryFor(tool),
+    open: true,
+    tool: get().tool === tool ? null : tool,
+  })
 }
 export function pick(p: Point, tap: boolean, hit?: Building, treeHit?: number) {
   const s = get()
-  if (s.panel) {
+  if (s.panel || s.citizen !== null) {
     if (tap) cancel()
     return
   }
@@ -128,7 +148,14 @@ export function resumeConstruction() {
   const { selected } = get()
   if (selected?.support !== 'base') return
   const { kind, x, z, turn } = selected
-  set({ ...clear, tool: kind, point: { x, z }, turn, manualTurn: true })
+  set({
+    ...clear,
+    category: categoryFor(kind),
+    tool: kind,
+    point: { x, z },
+    turn,
+    manualTurn: true,
+  })
 }
 export function toggleRemoval() {
   set({ ...clear, removing: !get().removing })
@@ -141,6 +168,8 @@ export function demolish() {
   }
   if (!selected || (!removing && !confirm(it.destroy))) return
   const inventory = { ...world.inventory }
+  const conditions = { ...world.conditions }
+  delete conditions[address(selected)]
   delete inventory[address(selected)]
   set({
     ...clear,
@@ -148,6 +177,7 @@ export function demolish() {
     world: {
       ...world,
       inventory,
+      conditions,
       buildings:
         selected.support === 'built'
           ? world.buildings.map((b) =>
@@ -156,6 +186,13 @@ export function demolish() {
           : world.buildings.filter((b) => b !== selected),
     },
   })
+}
+export function intervene() {
+  const { world, selected } = get()
+  if (selected?.kind !== 'house' || world.stock.gold < danger.repair) return
+  const conditions = { ...world.conditions }
+  delete conditions[address(selected)]
+  set({ world: { ...world, conditions, stock: { gold: world.stock.gold - danger.repair } } })
 }
 export function toggleWork() {
   const { world, selected } = get()

@@ -682,3 +682,114 @@ output {
   color: #c8e6ab;
   background: #35533180;
 }
+
+.catalog {
+  max-width: 96vw;
+  overflow: hidden;
+}
+.categories {
+  display: grid;
+  grid-template-columns: repeat(5, auto);
+  gap: 3px;
+  padding: 5px;
+  border-bottom: 1px solid #ba915a66;
+}
+.categories button {
+  font-size: 14px;
+  padding: 0 12px;
+  min-height: 39px;
+  border-radius: 6px;
+  color: #e5cb9e;
+}
+.categories button[aria-pressed='true'] {
+  background: linear-gradient(#ffdf9a, #ce9652);
+  color: #322215;
+}
+.catalog nav {
+  justify-content: safe center;
+}
+.catalog .tile {
+  flex-basis: clamp(84px, 10vw, 112px);
+}
+@media (max-width: 900px) {
+  .categories {
+    grid-template-columns: repeat(5, 1fr);
+  }
+  .categories button {
+    font-size: 13px;
+    padding: 0 5px;
+  }
+  .catalog {
+    width: min(96vw, 490px);
+  }
+  .catalog .tile {
+    flex-basis: calc((100% - 21px) / 4);
+  }
+}
+@media (max-width: 400px) {
+  .categories button {
+    font-size: 12px;
+    padding: 0 1px;
+  }
+  .catalog .tile span {
+    font-size: 11px;
+  }
+}
+@media (max-height: 520px) {
+  .categories {
+    display: flex;
+    overflow-x: auto;
+    scrollbar-width: none;
+  }
+  .categories button {
+    flex: none;
+    padding: 0 10px;
+  }
+  .catalog {
+    width: 80vw;
+  }
+}
+
+@media (max-width: 500px) {
+  .categories {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+  }
+  .categories button {
+    flex: 1 0 17%;
+    font-size: 11px;
+    min-height: 36px;
+  }
+  .catalog nav {
+    gap: 3px;
+    padding: 4px;
+  }
+  .catalog .tile {
+    flex-basis: calc((100% - 9px) / 4);
+  }
+  .catalog nav:has(.tile:nth-child(5)) .tile {
+    flex-basis: calc((100% - 12px) / 5);
+  }
+  .catalog nav:has(.tile:nth-child(5)) span {
+    font-size: 10px;
+  }
+}
+@media (min-width: 1100px) {
+  .categories {
+    grid-template-columns: repeat(10, auto);
+  }
+}
+.citizen {
+  border-left: 3px solid var(--gold);
+  padding-left: 12px;
+  font-style: italic;
+}
+.dangerNotice {
+  position: fixed;
+  top: 76px;
+  left: 12px;
+  color: #ffbb98;
+  padding: 10px;
+  background: #783622;
+}

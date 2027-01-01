@@ -1,3 +1,4 @@
+import { residents, thought } from '../simulation/citizens'
 import { useEffect, useRef, type ReactNode } from 'react'
 import {
   Settings,
@@ -20,7 +21,22 @@ import {
 import { price } from '../simulation/construction'
 import { mount } from '../rendering/scene'
 import { view } from '../input/camera'
-import { amenities, bedsPerLevel, balance, linear, goods, empty, specs, types } from '../data/game'
+import {
+  danger,
+  storageFor,
+  categories,
+  categoryNames,
+  civic,
+  cultureServices,
+  amenities,
+  bedsPerLevel,
+  balance,
+  linear,
+  goods,
+  empty,
+  specs,
+  types,
+} from '../data/game'
 import { terrain } from '../world/terrain'
 import { Advisor } from './Advisor'
 import { address } from '../simulation/economy'
@@ -37,6 +53,7 @@ import {
   demolish,
   plan,
   toggleRemoval,
+  intervene,
   toggleWork,
   clock,
   type Quality,
@@ -139,12 +156,55 @@ function Controls() {
 function Panel() {
   const s = useGame(),
     { world: w, panel, selected: b } = s
+  if (s.citizen !== null) {
+    const person = residents(w)[s.citizen]
+    const id = s.citizen
+    const name =
+      it.names[id % it.names.length] +
+      ' ' +
+      it.families[Math.floor(id / it.names.length) % it.families.length]
+    const suffix = Math.floor(id / (it.names.length * it.families.length))
+    return (
+      <section className="panel frame">
+        <div className="heading">
+          <h2>
+            {name}
+            {suffix ? ' ' + (suffix + 1) : ''}
+          </h2>
+          <Button label={it.close} click={cancel}>
+            <X />
+          </Button>
+        </div>
+        {person && (
+          <>
+            <small>{person.job ? it.workAt + ' · ' + it[person.job.kind] : it.resident}</small>
+            <p className="citizen">«{it.thoughts[thought(w, id, person.home)]}»</p>
+            <button
+              className="action"
+              onClick={() => {
+                view.target.set(person.home.x + 1, 0, person.home.z + 1)
+                view.radius = 10
+                view.dirty = true
+                set({ selected: person.home, citizen: null })
+              }}
+            >
+              {it.visit}
+            </button>
+          </>
+        )}
+      </section>
+    )
+  }
   if ((!panel && !b) || s.removing) return null
 
   const service = services(w)
   const { linked, active, routes } = service
   const level = b ? (service.levels.get(b) ?? 0) : 0
-  const next = amenities[level]
+  const condition = b ? w.conditions[address(b)] : undefined
+  const next =
+    level < amenities.length
+      ? amenities[level]
+      : cultureServices.find((k) => b && !service.culture[k].has(b))
   const items = b ? (w.inventory[address(b)] ?? empty()) : empty()
   const issue = b ? service.blocked.get(b) : null
   return (
@@ -197,6 +257,19 @@ function Panel() {
                     ` · ${it.jobs} ${active.has(b) ? specs[b.kind].jobs : 0}/${specs[b.kind].jobs}`}
                 </p>
               )}
+              {(b.kind in civic ||
+                ['watch', 'engineers', 'tower', 'barracks'].includes(b.kind)) && (
+                <p>
+                  {it.reached} · {service.customers.get(b)?.length ?? 0}
+                </p>
+              )}
+              {service.performances.has(b) && <p>{it.onStage}</p>}
+              {issue === 'needsActors' && (
+                <button className="action" onClick={() => choose('actors')}>
+                  {it.build} · {it.actors}
+                  <Cost amount={specs.actors.cost} />
+                </button>
+              )}
               {issue && <p className="bad">{it[issue]}</p>}
               {(b.kind === 'granary' || b.kind === 'store') && (
                 <>
@@ -205,7 +278,7 @@ function Panel() {
                     {specs[b.kind].capacity}
                   </h3>
                   {goods
-                    .filter((g) => (b.kind === 'granary') === (g === 'grain'))
+                    .filter((g) => b.kind === storageFor(g))
                     .map((g) => (
                       <div className="row" key={g}>
                         <Icon id={g} />
@@ -239,9 +312,36 @@ function Panel() {
               )}
               {b.kind === 'house' && (
                 <>
-                  <h3>{it.homeNames[level]}</h3>
+                  <h3>
+                    {service.emergencies.has(b)
+                      ? it.crisis[service.emergencies.get(b)!]
+                      : it.homeNames[level]}
+                  </h3>
+                  <small>
+                    {it.fire} {condition?.fire ?? 0}% · {it.wear} {condition?.wear ?? 0}% ·{' '}
+                    {it.illness} {condition?.illness ?? 0}%
+                  </small>
+                  <small>
+                    {it.protectedBy}{' '}
+                    {[
+                      service.safe.has(b) && it.watch,
+                      service.maintained.has(b) && it.engineers,
+                      service.guarded.has(b) && it.defense,
+                    ]
+                      .filter(Boolean)
+                      .join(' · ') || it.none}
+                  </small>
+                  {condition && Math.max(...Object.values(condition)) > 0 && (
+                    <button
+                      className="action"
+                      disabled={w.stock.gold < danger.repair}
+                      onClick={intervene}
+                    >
+                      {it.intervene} <Cost amount={danger.repair} />
+                    </button>
+                  )}
                   <div className="row total">
-                    {it.level} {level}/{amenities.length}{' '}
+                    {it.level} {level}/{amenities.length + 1}{' '}
                     <b>
                       {level * bedsPerLevel} {it.beds.toLowerCase()}
                     </b>
@@ -253,8 +353,16 @@ function Panel() {
                         {it.needs[i]}
                       </span>
                     ))}
+                    {cultureServices.map((k) => (
+                      <span key={k} className={service.culture[k].has(b) ? 'ready' : ''}>
+                        {service.culture[k].has(b) ? <Check /> : <X />}
+                        {it.cultureNeeds[k]}
+                      </span>
+                    ))}
                   </div>
-                  {next ? (
+                  {service.emergencies.has(b) ? (
+                    <small>{it.recover}</small>
+                  ) : next ? (
                     <>
                       <h3>{it.nextLevel}</h3>
                       <small>{it.nextSteps[level]}</small>
@@ -301,18 +409,6 @@ function Panel() {
               onChange={(e) => set({ shadows: e.target.checked })}
             />
           </label>
-          <button
-            className="action"
-            onClick={() => {
-              cancel()
-              view.target.set(-44, 0, 39)
-              view.angle = 0.34
-              view.radius = 56
-              view.dirty = true
-            }}
-          >
-            {it.hill}
-          </button>
           <h3>{it.help}</h3>
           <p>{it.instructions}</p>
           <p>{it.guide}</p>
@@ -348,6 +444,10 @@ export function App() {
     clock()
   }, [])
   const { b: draft, route, fresh, issue } = plan(s)
+  const emergencies = services(w).emergencies.size
+  const risks = Object.values(w.conditions).filter(
+    (c) => Math.max(c.wear, c.illness, c.fire) >= 70,
+  ).length
   function toggle(panel: 'menu' | 'budget' | 'town') {
     cancel()
     set({ panel: s.panel === panel ? null : panel })
@@ -382,6 +482,11 @@ export function App() {
         </div>
       </header>
       <Controls />
+      {!!risks && !tool && !s.panel && !s.selected && s.citizen === null && !s.removing && (
+        <button className="frame dangerNotice" onClick={() => toggle('town')}>
+          {emergencies ? it.alerts : it.risks} · {emergencies || risks}
+        </button>
+      )}
       <footer>
         {s.removing && (
           <div className="preview frame">
@@ -488,15 +593,24 @@ export function App() {
             </button>
           </div>
         )}
-        {s.open && !s.removing && (
-          <nav className="frame">
-            {[...types]
-              .sort(
-                (a, b) =>
-                  Number(b === 'wall' || b === 'road' || b === 'market') -
-                  Number(a === 'wall' || a === 'road' || a === 'market'),
-              )
-              .map((k) => (
+        {s.open && !s.removing && !tool && (
+          <div className="catalog frame">
+            <div className="categories" aria-label={it.catalog} role="group">
+              {categoryNames.map((name) => (
+                <button
+                  key={name}
+                  aria-pressed={name === s.category}
+                  onClick={() => {
+                    cancel()
+                    set({ category: name })
+                  }}
+                >
+                  {it.categories[name]}
+                </button>
+              ))}
+            </div>
+            <nav key={s.category} aria-label={it.categories[s.category]}>
+              {categories[s.category].map((k) => (
                 <button
                   key={k}
                   className="tile"
@@ -510,7 +624,8 @@ export function App() {
                   <span>{it[k]}</span>
                 </button>
               ))}
-          </nav>
+            </nav>
+          </div>
         )}
       </footer>
       <Panel />

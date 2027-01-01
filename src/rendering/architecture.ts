@@ -60,33 +60,30 @@ function basin(k: Kit, x: number, z: number, w: number, d: number, full: boolean
 }
 export function residence(k: Kit, x: number, z: number, level: number) {
   const variation = Math.floor(hash(x + 12, z + 11) * 3)
+  if (level < 2) return cottage(k, variation)
   const paint = ['#fae3ba', '#e3c18d', '#ffefcc'][variation]
   const tile = ['#ce6741', '#ac4932', '#d2764c'][variation]
   const band = ['#a34830', '#854330', '#a95f35'][variation]
   const upper = level === 4,
     atrium = level >= 5
-  const w = level < 2 ? 1.12 : level === 2 ? 1.35 : 1.68
+  const w = level === 2 ? 1.35 : 1.68
   const h = upper ? 1.16 : 0.69,
     d = atrium ? 0.6 : 1.02
   const back = atrium ? -0.54 : -0.245,
     front = back + d / 2
   k.plaster(stone, 0, 0.028, 0, 1.94, 0.023, 1.94)
-  room(k, 0, back, w, h, d, level < 2 ? '#c39d71' : paint, level < 2 ? wood : band)
-  roof(k, 0, h, back, w + 0.16, d + 0.16, level < 2 ? '#b68a50' : tile)
+  room(k, 0, back, w, h, d, paint, band)
+  if (level !== 6) roof(k, 0, h, back, w + 0.16, d + 0.16, tile)
   door(k, 0, front)
   for (const s of [-1, 1]) {
     const u = s * w * 0.31
     k.box(dark, u, 0.418, front, 0.15, 0.185, 0.036)
     k.box(wood, u, 0.321, front + 0.023, 0.198, 0.029, 0.058)
     k.box(dark, (s * w) / 2, 0.431, back, 0.028, 0.17, 0.23)
-    if (level >= 2) {
+    {
       k.box(dark, u, 0.462, back - d / 2, 0.206, 0.143, 0.032)
       k.box(wood, u, 0.462, back - d / 2 - 0.017, 0.018, 0.15, 0.022)
       k.box(stone, u, 0.369, back - d / 2 - 0.019, 0.25, 0.034, 0.063)
-    }
-    if (level < 2) {
-      k.box(wood, s * (w / 2 - 0.047), 0.364, front, 0.061, 0.64, 0.066)
-      k.box(wood, s * (w / 2 - 0.047), 0.364, back - d / 2, 0.061, 0.64, 0.066)
     }
     if (upper) {
       k.box(wood, (s * w) / 2, 0.881, back, 0.032, 0.23, 0.22)
@@ -107,6 +104,12 @@ export function residence(k: Kit, x: number, z: number, level: number) {
       roof(k, s * 0.682, 0.54, 0.235, 1.24, 0.46, tile, Math.PI / 2)
       for (const v of [-0.07, 0.29, 0.65]) column(k, s * 0.45, v, 0.53)
     }
+    if (level === 6) {
+      k.plaster(paint, 0, 0.95, back, 1.68, 0.61, d)
+      for (const u of [-0.55, 0, 0.55]) k.box(dark, u, 1.01, front, 0.171, 0.215, 0.036)
+      roof(k, 0, 1.266, back, 1.86, d + 0.2, tile)
+      for (const u of [-0.34, 0, 0.34]) column(k, u, -0.109, 0.63)
+    }
     basin(k, 0, 0.207, 0.47, 0.54, true)
     for (const u of [-0.45, -0.2, 0.2, 0.45]) column(k, u, 0.75, 0.48)
     roof(k, 0, 0.48, 0.746, 1.13, 0.36, tile)
@@ -117,10 +120,6 @@ export function residence(k: Kit, x: number, z: number, level: number) {
     k.plaster('#bca889', 0, 0.064, 0.535, 1.66, 0.081, 0.692)
   } else {
     k.box('#c3aa86', 0, 0.052, 0.64, 0.4, 0.03, 0.66)
-    for (const s of [-1, 1]) {
-      k.box('#98794c', s * 0.56, 0.11, 0.62, 0.42, 0.14, 0.38)
-      k.rock('#728040', s * 0.56, 0.22, 0.62, 0.42, 0.32, 0.39)
-    }
   }
 }
 
@@ -164,4 +163,112 @@ export function warehouse(k: Kit, granary: boolean) {
       for (const x of [0.42, 0.674]) k.rock('#d5b472', s * x, 0.182, 0.64, 0.275, 0.36, 0.29)
     } else k.box('#946539', s * 0.586, 0.236, 0.654, 0.38, 0.431, 0.372)
   }
+}
+
+function cottage(k: Kit, variation: number) {
+  const earth = ['#b5946b', '#c4a47b', '#bb986a'][variation]
+  k.box('#997950', 0, 0.02, 0, 1.94, 0.018, 1.94)
+  k.box('#807058', 0, 0.094, -0.16, 1.22, 0.14, 0.98)
+  k.plaster(earth, 0, 0.345, -0.16, 1.16, 0.48, 0.92)
+  for (const s of [-1, 1]) {
+    for (const z of [-0.61, 0.294]) k.box(wood, s * 0.564, 0.37, z, 0.062, 0.53, 0.058)
+    k.box(wood, s * 0.145, 0.292, 0.31, 0.045, 0.495, 0.055)
+    k.wheat('#b3975c', 0, 0.717, -0.16 + s * 0.289, 1.46, 0.118, 0.734, 0, s * 0.607)
+  }
+  for (let i = 0; i < 5; i++)
+    k.plaster(earth, 0, 0.61 + i * 0.065, -0.16, 1.15, 0.073, 0.865 - i * 0.161)
+  k.log('#806139', 0, 0.943, -0.16, 0.095, 1.5, 0.095, 0, 0, Math.PI / 2)
+  k.box(dark, 0, 0.287, 0.31, 0.25, 0.46, 0.032)
+  k.box(wood, 0, 0.537, 0.33, 0.37, 0.054, 0.069)
+  k.box('#c3a576', 0, 0.038, 0.637, 0.333, 0.019, 0.642)
+  for (let i = 0; i < 3; i++)
+    k.log('#805536', -0.44, 0.09 + i * 0.074, 0.443, 0.085, 0.327, 0.085, 0, 0, Math.PI / 2)
+}
+
+export function civicBuilding(k: Kit, kind: import('../data/game').Kind) {
+  if (kind === 'shrine') {
+    k.box(stone, 0, 0.087, 0, 0.82, 0.15, 0.84)
+    k.plaster(lime, 0, 0.443, -0.22, 0.59, 0.62, 0.14)
+    for (const side of [-1, 1]) column(k, side * 0.267, 0.222, 0.731)
+    k.box(red, 0, 0.266, 0, 0.32, 0.21, 0.26)
+    k.log('#d79e49', 0, 0.466, 0, 0.113, 0.225, 0.113)
+    k.rock('#ecc785', 0, 0.62, 0, 0.118, 0.14, 0.118)
+    roof(k, 0, 0.754, 0, 0.8, 0.81, clay)
+  } else if (kind === 'temple') {
+    for (let i = 0; i < 4; i++)
+      k.box(
+        i % 2 ? lime : stone,
+        0,
+        0.062 + i * 0.085,
+        -i * 0.065,
+        2.7 - i * 0.14,
+        0.096,
+        2.81 - i * 0.14,
+      )
+    k.plaster(lime, 0, 0.88, -0.515, 1.68, 1.09, 1.23)
+    k.box(wood, 0, 0.78, 0.112, 0.552, 0.9, 0.049)
+    for (const x of [-1, -0.6, -0.2, 0.2, 0.6, 1]) k.log(lime, x, 0.888, 0.792, 0.143, 1.121, 0.143)
+    for (const x of [-1, 1])
+      for (const z of [-1, -0.55, -0.1, 0.35]) k.log(lime, x, 0.888, z, 0.143, 1.121, 0.143)
+    k.box(red, 0, 1.444, -0.107, 2.22, 0.139, 2.11)
+    roof(k, 0, 1.539, -0.107, 2.47, 2.36, clay)
+  } else if (kind === 'theater' || kind === 'odeon') {
+    const scale = kind === 'theater' ? 1 : 0.49
+    const rows = kind === 'theater' ? 6 : 4
+    for (let r = 0; r < rows; r++) {
+      const radius = (0.61 + (1.12 * r) / (rows - 1)) * scale
+      const h = (0.18 + r * 0.151) * scale
+      for (let i = -6; i <= 6; i++) {
+        const a = (i * Math.PI) / 13
+        k.box(
+          r % 2 ? lime : stone,
+          radius * Math.sin(a),
+          h / 2,
+          -0.49 * scale + radius * Math.cos(a),
+          radius * 0.255,
+          h,
+          scale * (rows === 6 ? 0.235 : 0.38),
+          a,
+        )
+      }
+    }
+    k.box(wood, 0, 0.117 * scale, -0.772 * scale, 3.55 * scale, 0.23 * scale, 0.69 * scale)
+    k.plaster(red, 0, 0.621 * scale, -1.23 * scale, 3.52 * scale, 1.23 * scale, 0.277 * scale)
+    for (let i = -2; i <= 2; i++)
+      k.log(
+        lime,
+        i * 0.766 * scale,
+        0.76 * scale,
+        -1.016 * scale,
+        0.135 * scale,
+        1.11 * scale,
+        0.135 * scale,
+      )
+    roof(k, 0, 1.31 * scale, -1.216 * scale, 3.69 * scale, 0.84 * scale, clay)
+  } else if (kind === 'school' || kind === 'library' || kind === 'clinic' || kind === 'actors') {
+    const w = kind === 'library' ? 2.54 : 1.59
+    const trim = { school: '#916331', library: '#883b2e', clinic: '#467567', actors: '#7c3753' }[
+      kind
+    ]
+    room(k, 0, -0.351, w, 0.841, 0.921, lime, trim)
+    roof(k, 0, 0.841, -0.351, w + 0.211, 1.116, clay)
+    door(k, 0, 0.11)
+    for (const side of [-1, 1]) {
+      k.box(dark, w * side * 0.32, 0.487, 0.123, 0.227, 0.247, 0.035)
+      if (kind === 'school')
+        for (let i = 0; i < 3; i++)
+          k.box(wood, side * 0.46, 0.137, 0.326 + i * 0.242, 0.53, 0.21, 0.118)
+      if (kind === 'clinic') {
+        k.box(wood, side * 0.647, 0.132, 0.565, 0.365, 0.22, 0.661)
+        for (let i = 0; i < 3; i++)
+          k.rock('#637c45', side * 0.647, 0.266, 0.347 + i * 0.207, 0.315, 0.23, 0.26)
+      }
+      if (kind === 'actors') k.box(trim, side * 0.514, 0.521, 0.516, 0.371, 0.821, 0.052)
+    }
+    if (kind === 'library' || kind === 'actors') {
+      for (let i = -2; i <= 2; i++) column(k, i * w * 0.224, 0.69, 0.691)
+      roof(k, 0, 0.711, 0.491, w + 0.11, 0.74, kind === 'actors' ? trim : clay)
+    }
+  } else return false
+  return true
 }

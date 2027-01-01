@@ -1,0 +1,134 @@
+import type { Kind } from '../data/game'
+import { room, door, roof } from './architecture'
+import type { Kit } from './shapes'
+const wood = '#764628',
+  stone = '#c8ad87',
+  red = '#a83721'
+function flag(k: Kit, x: number, z: number) {
+  k.log(wood, x, 0.94, z, 0.05, 1.88, 0.05)
+  k.box(red, x - 0.174, 1.57, z, 0.346, 0.434, 0.02)
+  k.box('#f9c95b', x - 0.172, 1.56, z, 0.14, 0.14, 0.035, 0, 0, 0.785)
+}
+export function production(k: Kit, kind: Kind) {
+  if (kind === 'orchard') {
+    k.box('#887647', 0, 0.038, 0, 2.95, 0.064, 1.98)
+    for (const x of [-0.97, 0, 0.97])
+      for (const z of [-0.46, 0.46]) {
+        k.log(wood, x, 0.353, z, 0.183, 0.66, 0.17, 0, 0, 0.13)
+        for (let i = 0; i < 5; i++)
+          k.rock(
+            ['#738049', '#809353', '#57693d'][i % 3],
+            x + 0.214 * Math.cos(i * 1.6),
+            0.744 + i * 0.037,
+            z + 0.193 * Math.sin(i * 1.6),
+            0.58,
+            0.55,
+            0.533,
+          )
+      }
+  } else if (kind === 'pigsty') {
+    k.box('#835939', 0, 0.036, 0, 1.94, 0.063, 1.93)
+    for (const s of [-1, 1]) {
+      for (const y of [0.155, 0.339]) k.box(wood, s * 0.9, y, 0, 0.05, 0.059, 1.8)
+      for (const z of [-0.88, 0, 0.88]) k.box(wood, s * 0.9, 0.239, z, 0.074, 0.46, 0.076)
+    }
+    roof(k, 0, 0.5, -0.563, 1.87, 0.751, '#9b7846')
+    for (let i = 0; i < 4; i++) {
+      const x = i * 0.413 - 0.61,
+        z = i % 2 ? 0.46 : 0.048
+      k.rock('#c78471', x, 0.221, z, 0.318, 0.288, 0.475)
+      k.rock('#c67d67', x, 0.216, z + 0.208, 0.25, 0.23, 0.232)
+      k.log('#f0b4a1', x, 0.183, z + 0.327, 0.12, 0.068, 0.103, 0, Math.PI / 2)
+      for (const s of [-1, 1]) {
+        k.cone('#844a3a', x + s * 0.077, 0.35, z + 0.227, 0.079, 0.12, 0.095)
+        for (const v of [-1, 1])
+          k.box('#804833', x + s * 0.083, 0.102, z + v * 0.132, 0.055, 0.118, 0.053)
+      }
+    }
+  } else if (kind === 'mine' || kind === 'pit') {
+    const iron = kind === 'mine'
+    for (let i = 0; i < 4; i++)
+      k.log(
+        iron ? '#73665b' : '#b46339',
+        0,
+        0.055 + i * 0.061,
+        -0.013,
+        1.98 - i * 0.32,
+        0.076,
+        1.98 - i * 0.32,
+      )
+    k.log(iron ? '#312922' : '#975032', 0, 0.285, 0, 0.88, 0.036, 0.86)
+    for (const s of [-1, 1]) k.box(wood, s * 0.43, 0.574, 0, 0.089, 1.038, 0.106)
+    k.log(wood, 0, 1.06, 0, 0.121, 1.226, 0.121, 0, 0, Math.PI / 2)
+    k.log('#d3b479', 0, 0.812, 0, 0.022, 0.48, 0.022)
+    k.log('#593a28', 0, 0.549, 0, 0.24, 0.239, 0.24)
+    for (let i = 0; i < 6; i++)
+      k.rock(
+        iron ? '#484950' : '#ce8055',
+        (i % 3) * 0.361 - 0.63,
+        0.174,
+        0.541 + 0.146 * Math.sin(i),
+        0.371,
+        0.265,
+        0.359,
+        i,
+      )
+  } else if (kind === 'tower') {
+    k.plaster(stone, 0, 0.767, 0, 0.703, 1.53, 0.703)
+    k.box(wood, 0, 1.32, 0, 0.91, 0.162, 0.91)
+    for (const s of [-1, 1])
+      for (const t of [-1, 1]) k.box(wood, s * 0.362, 1.601, t * 0.362, 0.073, 0.572, 0.073)
+    roof(k, 0, 1.879, 0, 0.985, 0.985, red)
+    k.box('#38271c', 0, 1, 0.352, 0.089, 0.29, 0.03)
+  } else if (['barracks', 'watch', 'engineers', 'potter', 'smith', 'goldsmith'].includes(kind)) {
+    const width = kind === 'barracks' ? 2.51 : 1.55
+    const paint =
+      kind === 'watch'
+        ? red
+        : kind === 'goldsmith'
+          ? '#d09826'
+          : kind === 'engineers'
+            ? '#456761'
+            : wood
+    room(k, 0, -0.344, width, 0.793, 0.99, '#e3ceac', paint)
+    roof(k, 0, 0.794, -0.344, width + 0.19, 1.165, '#ad4b2f')
+    door(k, 0, 0.153, 0.353)
+    for (const s of [-1, 1]) k.box('#432d24', s * width * 0.33, 0.492, 0.166, 0.188, 0.18, 0.033)
+    if (kind === 'watch' || kind === 'barracks') {
+      flag(k, width * 0.439, 0.58)
+      for (let i = 0; i < 3; i++) {
+        const x = i * 0.28 - width * 0.43
+        if (kind === 'watch') k.log('#664939', x, 0.199, 0.551, 0.262, 0.376, 0.262)
+        else k.log(red, x, 0.33, 0.571, 0.377, 0.09, 0.377, 0, Math.PI / 2)
+        k.log(
+          kind === 'watch' ? '#468487' : '#eec762',
+          x,
+          kind === 'watch' ? 0.39 : 0.331,
+          kind === 'watch' ? 0.551 : 0.633,
+          0.163,
+          0.029,
+          0.163,
+          0,
+          kind === 'watch' ? 0 : Math.PI / 2,
+        )
+      }
+    } else if (kind === 'engineers') {
+      for (let i = 0; i < 3; i++) k.box(stone, i * 0.34 - 0.493, 0.185, 0.511, 0.315, 0.289, 0.461)
+      for (const x of [0.525, 0.78]) k.box(wood, x, 0.681, 0.25, 0.045, 1.437, 0.048, 0, -0.355)
+      for (let i = 0; i < 6; i++)
+        k.box(wood, 0.652, i * 0.191 + 0.162, 0.45 - i * 0.07, 0.3, 0.04, 0.055)
+    } else {
+      k.plaster('#854630', 0.51, 0.931, -0.45, 0.249, 0.979, 0.26)
+      k.box('#3f3431', 0.51, 1.433, -0.45, 0.32, 0.11, 0.32)
+      k.box(wood, 0, 0.203, 0.541, 1.41, 0.295, 0.46)
+      for (const x of [-0.42, 0, 0.42]) {
+        if (kind === 'potter') {
+          k.rock('#c76b39', x, 0.506, 0.521, 0.31, 0.327, 0.31)
+          k.log('#984229', x, 0.674, 0.521, 0.167, 0.112, 0.167)
+        } else if (kind === 'goldsmith') k.rock('#ffc747', x, 0.429, 0.552, 0.198, 0.155, 0.191)
+        else k.box('#a6adb0', x, 0.385, 0.55, 0.086, 0.041, 0.524, 0.387)
+      }
+    }
+  } else return false
+  return true
+}

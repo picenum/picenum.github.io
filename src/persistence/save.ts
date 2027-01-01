@@ -26,7 +26,15 @@ function validInventory(items: Inventory) {
 }
 export function compatible(w: World) {
   return (
-    w.format === 3 &&
+    w.format === 4 &&
+    Number.isSafeInteger(w.cycle) &&
+    w.cycle >= 0 &&
+    Number.isSafeInteger(w.lastLoss) &&
+    w.lastLoss >= 0 &&
+    !!w.conditions &&
+    Object.values(w.conditions).every((c) =>
+      [c?.fire, c?.wear, c?.illness].every((v) => Number.isInteger(v) && v >= 0 && v <= 100),
+    ) &&
     w.terrain?.id === terrain.id &&
     w.terrain.version === terrain.version &&
     w.terrain.seed === terrain.seed &&

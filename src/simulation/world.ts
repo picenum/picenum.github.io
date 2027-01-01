@@ -1,5 +1,14 @@
 import { terrain } from '../world/terrain'
-import { balance, empty, policy, key, type Inventory, type Building, type Kind } from '../data/game'
+import {
+  type Condition,
+  balance,
+  empty,
+  policy,
+  key,
+  type Inventory,
+  type Building,
+  type Kind,
+} from '../data/game'
 import { validate } from './construction'
 import { woods, type Clearing } from '../world/forest'
 import { occupancy } from './roads'
@@ -24,7 +33,10 @@ export function start() {
   add('market', -2, -4)
   const inventory: Record<number, Inventory> = { [key(3, -2)]: { ...empty(), grain: 36 } }
   return {
-    format: 3,
+    format: 4,
+    cycle: 0,
+    conditions: {} as Record<number, Condition>,
+    lastLoss: 0,
     terrain,
     buildings,
     stock: { ...balance.stock },
@@ -59,6 +71,9 @@ export function advance(world: World, ms: number) {
     }
     for (const id of cuts) cleared[id] = balance.regrow
     if (replant || Object.values(cleared).some((t) => t > 0)) world.cleared = cleared
+    world.cycle++
+    world.conditions = report.conditions
+    if (report.raid) world.lastLoss = report.loss
     world.inventory = inventory
     world.stock = stock
 
