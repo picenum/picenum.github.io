@@ -63,3 +63,11 @@ it('evidenzia le pendenze con gli stessi limiti dei lotti singoli', () => {
   expect(blocked).toBeGreaterThan(0)
   expect(steep[limit * 2 * limit + limit]).toBe(0)
 })
+
+it('conserva il pendio di accesso e concentra il salto sopra il Castellano', () => {
+  expect(height(-45, 39) - height(-45, 41)).toBeGreaterThan(3)
+  expect(height(-45, 39)).toBeGreaterThan(base(-45, 39) + 1.5)
+  const rise = height(-45, 14) - height(-45, 12)
+  expect(rise).toBeGreaterThan(0.45)
+  expect(rise).toBeLessThan(1.2)
+})

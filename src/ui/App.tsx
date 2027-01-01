@@ -17,9 +17,10 @@ import {
   FolderOpen,
   MapPlus,
 } from 'lucide-react'
+import { price } from '../simulation/construction'
 import { mount } from '../rendering/scene'
 import { view } from '../input/camera'
-import { balance, linear, goods, empty, specs, types, type Kind } from '../data/game'
+import { balance, linear, goods, empty, specs, types } from '../data/game'
 import { terrain } from '../world/terrain'
 import { Advisor } from './Advisor'
 import { address } from '../simulation/economy'
@@ -32,6 +33,7 @@ import {
   shortcut,
   persist,
   confirmBuild,
+  resumeConstruction,
   demolish,
   plan,
   toggleRemoval,
@@ -55,11 +57,11 @@ function Button({
     </button>
   )
 }
-function Cost({ kind, count = 1 }: { kind: Kind; count?: number }) {
+function Cost({ amount }: { amount: number }) {
   return (
     <span className="cost">
       <Icon id="gold" />
-      {specs[kind].cost * count}
+      {amount}
     </span>
   )
 }
@@ -145,66 +147,88 @@ function Panel() {
   return (
     <section key={panel} className="panel frame">
       <div className="heading">
-        <h2>{b ? it[b.kind] : panel === 'menu' ? it.settings : it.treasury}</h2>
+        <h2>
+          {b
+            ? b.support === 'base'
+              ? it.foundation
+              : it[b.kind]
+            : panel === 'menu'
+              ? it.settings
+              : it.treasury}
+        </h2>
         <Button label={it.close} click={cancel}>
           <X />
         </Button>
       </div>
       {b ? (
         <>
-          <p>{it.details[b.kind]}</p>
-          <p>
-            {b.kind === 'wall'
-              ? it.wallState
-              : b.kind === 'field' && !linked.has(b)
-                ? it.needFarm
-                : b.kind === 'well'
-                  ? it.active
-                  : !linked.has(b)
-                    ? it.offline
-                    : !active.has(b)
-                      ? it.labor
-                      : it.linked}
-            {specs[b.kind].jobs > 0 && ` · ${it.jobs} ${specs[b.kind].jobs}`}
-          </p>
-          {issue && <p className="bad">{it[issue]}</p>}
-          {(b.kind === 'granary' || b.kind === 'store') && (
+          {b.support === 'base' ? (
             <>
-              <h3>
-                {it.stored} · {Object.values(items).reduce((a, c) => a + c, 0)}/
-                {specs[b.kind].capacity}
-              </h3>
-              {goods
-                .filter((g) => (b.kind === 'granary') === (g === 'grain'))
-                .map((g) => (
-                  <div className="row" key={g}>
-                    <Icon id={g} />
-                    {it[g]}
-                    <b>{items[g]}</b>
-                  </div>
-                ))}
-              {Object.values(items).some((n) => n > 0) && <small>{it.stockLoss}</small>}
+              <p>
+                {it.foundationFor} {it[b.kind]} · {b.turn * 45}°
+              </p>
+              <button className="action" onClick={resumeConstruction}>
+                {it.complete} <Cost amount={specs[b.kind].cost} />
+              </button>
             </>
-          )}
-          {routes.has(b) && (
-            <p>
-              {it.journey} · {routes.get(b)!.length} {it.cells}
-            </p>
-          )}
-          {(b.kind === 'market' || b.kind === 'shop') && (
-            <p>
-              {it.coverage} · {service.customers.get(b)?.length ?? 0}/{balance.marketHomes}
-            </p>
-          )}
-          {b.kind === 'house' && (
+          ) : (
             <>
+              <p>{it.details[b.kind]}</p>
+              {b.support === 'built' && <small>{it.supported}</small>}
               <p>
-                {served.has(b) ? it.wet : it.dry} · {food.has(b) ? it.supplied : it.noFood}
+                {b.kind === 'wall'
+                  ? it.wallState
+                  : b.kind === 'field' && !linked.has(b)
+                    ? it.needFarm
+                    : b.kind === 'well'
+                      ? it.active
+                      : !linked.has(b)
+                        ? it.offline
+                        : !active.has(b)
+                          ? it.labor
+                          : it.linked}
+                {specs[b.kind].jobs > 0 && ` · ${it.jobs} ${specs[b.kind].jobs}`}
               </p>
-              <p>
-                {it.level} {service.levels.get(b) ?? 0}/4 ·{' '}
-                {furnished.has(b) ? it.decorated : it.missingGoods}
-              </p>
+              {issue && <p className="bad">{it[issue]}</p>}
+              {(b.kind === 'granary' || b.kind === 'store') && (
+                <>
+                  <h3>
+                    {it.stored} · {Object.values(items).reduce((a, c) => a + c, 0)}/
+                    {specs[b.kind].capacity}
+                  </h3>
+                  {goods
+                    .filter((g) => (b.kind === 'granary') === (g === 'grain'))
+                    .map((g) => (
+                      <div className="row" key={g}>
+                        <Icon id={g} />
+                        {it[g]}
+                        <b>{items[g]}</b>
+                      </div>
+                    ))}
+                  {Object.values(items).some((n) => n > 0) && <small>{it.stockLoss}</small>}
+                </>
+              )}
+              {routes.has(b) && (
+                <p>
+                  {it.journey} · {routes.get(b)!.length} {it.cells}
+                </p>
+              )}
+              {(b.kind === 'market' || b.kind === 'shop') && (
+                <p>
+                  {it.coverage} · {service.customers.get(b)?.length ?? 0}/{balance.marketHomes}
+                </p>
+              )}
+              {b.kind === 'house' && (
+                <>
+                  <p>
+                    {served.has(b) ? it.wet : it.dry} · {food.has(b) ? it.supplied : it.noFood}
+                  </p>
+                  <p>
+                    {it.level} {service.levels.get(b) ?? 0}/4 ·{' '}
+                    {furnished.has(b) ? it.decorated : it.missingGoods}
+                  </p>
+                </>
+              )}
             </>
           )}
           <button className="action red" onClick={demolish}>
@@ -239,6 +263,18 @@ function Panel() {
               onChange={(e) => set({ shadows: e.target.checked })}
             />
           </label>
+          <button
+            className="action"
+            onClick={() => {
+              cancel()
+              view.target.set(-44, 0, 39)
+              view.angle = 0.34
+              view.radius = 56
+              view.dirty = true
+            }}
+          >
+            {it.hill}
+          </button>
           <h3>{it.help}</h3>
           <p>{it.instructions}</p>
           <p>{it.guide}</p>
@@ -273,7 +309,7 @@ export function App() {
     mount(canvas.current!)
     clock()
   }, [])
-  const { route, fresh, issue } = plan(s)
+  const { b: draft, route, fresh, issue } = plan(s)
   function toggle(panel: 'menu' | 'budget' | 'town') {
     cancel()
     set({ panel: s.panel === panel ? null : panel })
@@ -314,7 +350,11 @@ export function App() {
             <div>
               <strong>
                 {it.remove}
-                {s.selected ? ' · ' + it[s.selected.kind] : s.tree !== null ? ' · ' + it.tree : ''}
+                {s.selected
+                  ? ' · ' + (s.selected.support === 'base' ? it.foundation : it[s.selected.kind])
+                  : s.tree !== null
+                    ? ' · ' + it.tree
+                    : ''}
               </strong>
               <small>
                 {s.selected
@@ -343,24 +383,34 @@ export function App() {
           <div className="preview frame">
             <div>
               <strong>
-                {it[tool]}
+                {draft?.support === 'base' ? it.foundation : it[tool]}
                 {route && route.length > 1
                   ? ' · ' + fresh?.length + ' ' + it.pieces
-                  : ' · ' + s.turn * 45 + '°'}
+                  : ' · ' + (draft?.turn ?? s.turn) * 45 + '°'}
               </strong>
-              <Cost kind={tool} count={fresh?.length ?? 1} />
+              <Cost amount={draft ? price(draft) * (fresh?.length ?? 1) : specs[tool].cost} />
               <small className={issue ? 'bad' : ''}>
                 {issue
                   ? it[issue]
-                  : linear(tool)
-                    ? !point
-                      ? it.line
-                      : route && route.length > 1
-                        ? it.path
-                        : it.piece
-                    : point
-                      ? it.details[tool]
-                      : it.select}
+                  : draft?.support === 'base'
+                    ? it.prepare +
+                      ' ' +
+                      it[tool].toLowerCase() +
+                      ' · ' +
+                      specs[tool].cost +
+                      ' ' +
+                      it.gold.toLowerCase()
+                    : draft?.support === 'built'
+                      ? it.complete
+                      : linear(tool)
+                        ? !point
+                          ? it.line
+                          : route && route.length > 1
+                            ? it.path
+                            : it.piece
+                        : point
+                          ? it.details[tool]
+                          : it.select}
               </small>
             </div>
             {(!route || route.length < 2) && (

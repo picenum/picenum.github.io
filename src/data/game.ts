@@ -40,7 +40,13 @@ export const types = [
   'depot',
 ] as const
 export type Kind = (typeof types)[number]
-export type Building = { kind: Kind; x: number; z: number; turn: number }
+export type Building = {
+  support?: 'base' | 'built'
+  kind: Kind
+  x: number
+  z: number
+  turn: number
+}
 function def(w: number, d: number, cost: number, jobs = 0, capacity = 0) {
   return { w, d, cost, jobs, capacity }
 }

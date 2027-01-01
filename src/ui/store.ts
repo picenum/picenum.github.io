@@ -1,14 +1,14 @@
 import { create } from 'zustand'
 import { type World, start, advance, clearLots } from '../simulation/world'
 import { type Building, type Kind, types, linear, key, type Policy } from '../data/game'
-import { covers, place, validate } from '../simulation/construction'
+import { covers, place, validate, proposal } from '../simulation/construction'
 import { woods } from '../world/forest'
 import { address } from '../simulation/economy'
 import { type Point } from '../world/terrain'
 import { view } from '../input/camera'
 import { slot, compatible } from '../persistence/save'
 import { it } from './it'
-import { roadPlan, placeRoads, roadIssue } from '../simulation/roads'
+import { frontage, roadPlan, placeRoads, roadIssue } from '../simulation/roads'
 export type Quality = 'auto' | 'low' | 'medium' | 'high'
 type State = {
   world: World
@@ -16,6 +16,7 @@ type State = {
   tool: Kind | null
   removing: boolean
   turn: number
+  manualTurn: boolean
   point: Point | null
   hover: Point | null
   selected: Building | null
@@ -31,6 +32,7 @@ const clear = {
   tree: null,
   tool: null,
   turn: 0,
+  manualTurn: false,
   point: null,
   selected: null,
   hover: null,
@@ -79,7 +81,10 @@ export function pick(p: Point, tap: boolean, hit?: Building, treeHit?: number) {
 }
 export function draft(s: State): Building | null {
   const p = s.point ?? s.hover
-  return s.tool && p ? { ...p, kind: s.tool, turn: s.turn } : null
+  if (!s.tool || !p) return null
+  const b = { ...p, kind: s.tool, turn: s.turn }
+  if (!s.manualTurn) b.turn = frontage(b, s.world.buildings)
+  return proposal(b, s.world.buildings)
 }
 
 export function plan(s: State) {
@@ -108,7 +113,9 @@ export function confirmBuild() {
     set({
       ...clear,
       tool: s.tool,
-      turn: s.turn,
+      turn: b.turn,
+      manualTurn: s.manualTurn || b.support === 'base',
+      point: b.support === 'base' ? { x: b.x, z: b.z } : null,
       world: {
         ...w,
         buildings,
@@ -116,6 +123,12 @@ export function confirmBuild() {
         cleared: clearLots(w.cleared, buildings.slice(w.buildings.length)),
       },
     })
+}
+export function resumeConstruction() {
+  const { selected } = get()
+  if (selected?.support !== 'base') return
+  const { kind, x, z, turn } = selected
+  set({ ...clear, tool: kind, point: { x, z }, turn, manualTurn: true })
 }
 export function toggleRemoval() {
   set({ ...clear, removing: !get().removing })
@@ -132,7 +145,14 @@ export function demolish() {
   set({
     ...clear,
     removing,
-    world: { ...world, inventory, buildings: world.buildings.filter((b) => b !== selected) },
+    world: {
+      ...world,
+      inventory,
+      buildings:
+        selected.support === 'built'
+          ? world.buildings.map((b) => (b === selected ? { ...b, support: 'base' as const } : b))
+          : world.buildings.filter((b) => b !== selected),
+    },
   })
 }
 export function updatePolicy(changes: Partial<Policy>) {
@@ -145,7 +165,7 @@ export function shortcut(key: string) {
   if (s.panel) return
 
   if (key === 'delete') toggleRemoval()
-  if (key === 'r' && s.tool) set({ turn: (s.turn + 1) % 8 })
+  if (key === 'r' && s.tool) set({ turn: ((draft(s)?.turn ?? s.turn) + 1) % 8, manualTurn: true })
   if (key === 'enter' && (s.point || s.removing)) confirmBuild()
   if (types[+key - 1]) choose(types[+key - 1])
 }

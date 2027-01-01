@@ -55,7 +55,7 @@ export const terrain = {
   id: 'asculum',
   seed: 725,
   version: dem
-    ? 'smooth-1' + dem.version + (rivers?.version ?? '') + (farDem?.version ?? '')
+    ? 'scarps-1' + dem.version + (rivers?.version ?? '') + (farDem?.version ?? '')
     : 'dev-1',
   provisional: !dem || !rivers,
 }
@@ -164,12 +164,42 @@ if (rivers) {
 }
 export const bank = (x: number, z: number) => river(x, z).bank
 export const waterLevel = (x: number, z: number) => river(x, z).water
-export function height(x: number, z: number, r = river(x, z)) {
-  if (r.bank >= 2.6) return base(x, z)
-  const t = clamp(r.bank / 1.55)
+function ease(value: number) {
+  const t = clamp(value)
+  return t * t * (3 - 2 * t)
+}
+
+// Recover the shoulder of steep valleys softened by the DSM filter. Sample the
+// uphill side only, so the opposite bank cannot inherit a hill across the water.
+const shoulders = new Map<number, number>()
+const offsets = Array.from({ length: 12 }, (_, i) => [
+  Math.cos((i * Math.PI) / 6) * 6,
+  Math.sin((i * Math.PI) / 6) * 6,
+])
+function shoulder(x: number, z: number) {
+  const id = x * 2048 + z
+  const cached = shoulders.get(id)
+  if (cached !== undefined) return cached
   const ground = base(x, z)
-  const rim = mix(Math.max(ground, r.water + 0.45), ground, clamp((r.bank - 1.55) / 1.05))
-  return mix(r.water + Math.min(0, r.bank) * 0.25 - 0.045, rim, t * t * (3 - 2 * t))
+  let rise = 0
+  for (const [dx, dz] of offsets) {
+    const diff = base(x + dx, z + dz) - ground
+    if (diff > rise && bank(x + dx / 2, z + dz / 2) > 1 && bank(x + dx, z + dz) > 3) rise = diff
+  }
+  const lift = rise * ease((rise - 1.25) / 1.7)
+  shoulders.set(id, lift)
+  return lift
+}
+export function height(x: number, z: number, r = river(x, z)) {
+  const d = r.bank
+  if (d <= 0) return r.water + d * 0.25 - 0.045
+  const ground = base(x, z)
+  if (d >= 7) return ground
+  const lift = sample(shoulder, x, z) * clamp((7 - d) / 7)
+  const rim = mix(Math.max(ground, r.water + 0.45), ground, ease((d - 1.55) / 1.05))
+  const plain = mix(r.water - 0.045, rim, ease(d / 1.55))
+  // Retain a narrow toe at the waterline and concentrate the rise above it.
+  return plain + lift * ease((d - 0.55) / 1.15)
 }
 export function rocky(x: number, z: number) {
   return Math.hypot(x, z) > 9 && noise(x * 0.17, z * 0.17) > 0.87

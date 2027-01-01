@@ -64,8 +64,14 @@ export const it = {
   decorated: 'Mobili disponibili',
   missingGoods: 'Mancano i mobili',
   journey: 'Percorso di consegna',
+  foundation: 'Sostruzione',
+  foundationRequired: 'Occorre una sostruzione',
+  prepare: 'Poi',
+  complete: 'Completa edificio',
+  foundationFor: 'Base predisposta per',
+  supported: 'Su sostruzione. Demolendo l’edificio conserverai la base.',
   slopeHelp:
-    'Il grigio bruno indica le scarpate troppo ripide per costruire. Lascia libero anche il margine dei fiumi.',
+    'Sui pendii conferma prima la sostruzione, poi l’edificio. Strade e mura seguono il terreno. Le scarpate più ripide restano libere.',
   woodHelp:
     'Gli alberi si rimuovono con la pala o costruendoci sopra. Solo il taglialegna ricava legname e lascia ricrescere gli alberi.',
   toolsHelp:
@@ -107,6 +113,7 @@ export const it = {
   invalid: 'Salvataggio incompatibile',
   menu: 'Menu',
   settings: 'Impostazioni',
+  hill: 'Vai al colle dell’Annunziata',
   fresh: 'Nuova partita',
   overwrite: 'Sovrascrivere il salvataggio?',
   discard: 'Abbandonare i progressi non salvati?',
@@ -118,7 +125,7 @@ export const it = {
   shadows: 'Ombre',
   help: 'Comandi',
   instructions:
-    'Trascina per muoverti o usa WASD e le frecce. Usa due dita o la rotella per lo zoom. Ruota con Q ed E. Seleziona un edificio con un tocco. Per costruire, scegli uno strumento (1–9), indica il punto e conferma. Per strade e mura tocca la fine per tracciare un percorso. Canc attiva la rimozione. R ruota di 45°, Esc annulla.',
+    'Trascina per muoverti o usa WASD e le frecce. Usa due dita o la rotella per lo zoom. Ruota con Q ed E. Seleziona un edificio con un tocco. Per costruire, scegli uno strumento (1–9), indica il punto e conferma. Per strade e mura tocca la fine per tracciare un percorso. Canc attiva la rimozione. Le facciate si orientano sulle strade diagonali. R ruota di 45° e passa alla rotazione manuale. Esc annulla.',
   guide:
     'Collega le attività alle case con strade adiacenti. Un pozzo raddoppia la capienza delle case vicine. Unisci fattoria, granaio e mercato con strade per portare le case a 12 posti.',
   provisional: 'Terreno procedurale provvisorio · Asculum',

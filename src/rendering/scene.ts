@@ -1,7 +1,8 @@
 import * as T from 'three'
+import { faceTrees, treeMaterial, treeAt } from './trees'
 import { landscape, vegetation } from './landscape'
 import { Kit, dispose } from './shapes'
-import { model, fittings } from './buildings'
+import { model, fittings, lineLevel } from './buildings'
 import { view } from '../input/camera'
 import { input } from '../input/events'
 import { plan, get, pick, set, shortcut, useGame } from '../ui/store'
@@ -61,7 +62,11 @@ export function mount(canvas: HTMLCanvasElement) {
   sun.shadow.bias = -0.00022
   renderer.shadowMap.type = T.PCFShadowMap
   renderer.shadowMap.autoUpdate = false
-  scene.add(landscape())
+  const land = landscape()
+  scene.add(land.group)
+  const foliage = treeMaterial(() => {
+    view.dirty = true
+  })
   let density = 1
   let town = new T.Group(),
     trees = new T.Group()
@@ -94,7 +99,7 @@ export function mount(canvas: HTMLCanvasElement) {
   }
   function plant() {
     dispose(trees)
-    trees = vegetation(get().world.buildings, density, get().world.cleared)
+    trees = vegetation(get().world.buildings, density, get().world.cleared, foliage, land.shade)
     scene.add(trees)
     renderer.shadowMap.needsUpdate = true
   }
@@ -124,7 +129,7 @@ export function mount(canvas: HTMLCanvasElement) {
       scene.add(mesh)
       carts.push({
         mesh,
-        path: route.map((b) => new T.Vector3(b.x + 0.5, bounds(b).hi + 0.06, b.z + 0.5)),
+        path: route.map((b) => new T.Vector3(b.x + 0.5, lineLevel(b) + 0.04, b.z + 0.5)),
       })
     }
   }
@@ -136,6 +141,7 @@ export function mount(canvas: HTMLCanvasElement) {
     deliveries(routes)
     levelSignature = signature(levels, routes)
     world.buildings.forEach((b) => {
+      if (linear(b.kind)) return
       k.owner = b
       model(k, b, false, levels.get(b) ?? 1)
     })
@@ -190,7 +196,7 @@ export function mount(canvas: HTMLCanvasElement) {
     const { routes, customers } = services(w)
     const k = new Kit()
     for (const r of routes.get(b) ?? []) {
-      k.at(r.x + 0.5, bounds(r).hi + 0.11, r.z + 0.5)
+      k.at(r.x + 0.5, lineLevel(r) + 0.09, r.z + 0.5)
       k.log('#ffda50', 0, 0, 0, 0.4, 0.04, 0.4)
     }
     for (const h of customers.get(b) ?? []) {
@@ -231,14 +237,14 @@ export function mount(canvas: HTMLCanvasElement) {
     const { hi } = bounds(b)
     cells.position.set(b.x + w / 2, Math.max(hi + 0.066, 0.05), b.z + d / 2)
 
-    cells.rotation.y = linear(b.kind) ? 0 : (b.turn * Math.PI) / 4
+    cells.rotation.y = (b.turn * Math.PI) / 4
     cells.scale.set(specs[b.kind].w + 0.08, 0.06, specs[b.kind].d + 0.08)
     cells.material.color.set(s.removing || issue ? '#ff2920' : s.selected ? '#ffd442' : '#45ff68')
     transparent.color.set(issue || s.removing ? '#ff6450' : '#ffffff')
     if (!s.selected || s.removing) {
       const k = new Kit()
       const pieces = fresh?.length ? fresh : [b]
-      for (const piece of pieces) model(k, piece)
+      if (!fresh?.length) for (const piece of pieces) model(k, piece)
       if (fresh?.length) fittings(k, [...s.world.buildings, ...fresh], new Set(fresh))
       ghost = k.build()
       ghost.position.y = Math.max(0.086, 0.08 - hi)
@@ -281,11 +287,9 @@ export function mount(canvas: HTMLCanvasElement) {
       if (tap && !get().tool) {
         const hit = ray.intersectObject(town)[0]
         if (get().removing) {
-          const tree = ray
-            .intersectObject(trees)
-            .find((h) => h.object.userData.trees?.[h.instanceId ?? -1] !== undefined)
+          const tree = ray.intersectObject(trees).find((h) => treeAt(h) !== undefined)
           if (tree && (!hit || tree.distance < hit.distance)) {
-            const id = tree.object.userData.trees[tree.instanceId!]
+            const id = treeAt(tree)!
             const p = woods.get(id)!
             pick(cell(p.x, p.z), true, undefined, id)
             return
@@ -372,6 +376,7 @@ export function mount(canvas: HTMLCanvasElement) {
     }
     if (!view.dirty && !redraw) return
     view.update()
+    faceTrees(view.camera)
     document.documentElement.style.setProperty('--angle', view.angle + 'rad')
     const key = Math.round(view.target.x) + ',' + Math.round(view.target.z)
     if (grid.visible && key !== center) {

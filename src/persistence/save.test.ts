@@ -1,5 +1,7 @@
 import 'fake-indexeddb/auto'
 import { it, expect } from 'vitest'
+import { proposal, place } from '../simulation/construction'
+import { specs } from '../data/game'
 import { slot, compatible } from './save'
 import { start, advance } from '../simulation/world'
 it('conserva una copia IndexedDB versionata', async () => {
@@ -19,4 +21,22 @@ it('rifiuta salvataggi precedenti e ordini non validi', () => {
   expect(compatible({ ...w, format: 2 })).toBe(false)
   w.policy.orders.wood.limit = -1
   expect(compatible(w)).toBe(false)
+})
+
+it('riprende una sostruzione a 45° dopo il caricamento senza pagarla due volte', async () => {
+  const w = start()
+  const lot = { kind: 'house' as const, turn: 1, x: -45, z: 12 }
+  const base = proposal(lot, w.buildings)
+  expect(base.support).toBe('base')
+  expect(place(w.buildings, w.stock, base)).toBe(true)
+  await slot(w)
+  const copy = (await slot())!
+  expect(compatible(copy)).toBe(true)
+  const house = proposal(lot, copy.buildings)
+  expect(house.support).toBe('built')
+  expect(place(copy.buildings, copy.stock, house)).toBe(true)
+  expect(copy.buildings).toHaveLength(w.buildings.length)
+  expect(copy.stock.gold).toBe(w.stock.gold - specs.house.cost)
+  await slot(copy)
+  expect(await slot()).toEqual(copy)
 })

@@ -34,6 +34,7 @@ export function compatible(w: World) {
     w.buildings.every(
       (b) =>
         types.includes(b.kind) &&
+        (b.support === undefined || b.support === 'base' || b.support === 'built') &&
         b.turn >= 0 &&
         b.turn < 8 &&
         [b.x, b.z, b.turn].every(Number.isInteger),

@@ -1,6 +1,12 @@
 import { type Building, type Treasury, center, linear, specs } from '../data/game'
 import { height, bank, slope, limit, type Point } from '../world/terrain'
-export const rules = { maxSlope: 0.6, shore: 0.85 }
+export const rules = {
+  maxSlope: 0.72,
+  levelGrade: 0.28,
+  levelRise: 0.55,
+  stairs: 0.18,
+  shore: 0.85,
+}
 
 // All line pieces reserve one grid cell. Lots use their rotated rectangle.
 export function footprint(b: Building) {
@@ -53,17 +59,46 @@ export function bounds(b: Building) {
     }
   return { lo, hi, grade, shore }
 }
+export function needsSupport(b: Building, site = bounds(b)) {
+  return !linear(b.kind) && (site.grade > rules.levelGrade || site.hi - site.lo > rules.levelRise)
+}
+export function price(b: Building) {
+  if (b.support !== 'base') return specs[b.kind].cost
+  const { w, d } = specs[b.kind]
+  const { hi, lo } = bounds(b)
+  return Math.ceil(w * d * (3 + 6 * (hi - lo)))
+}
+export function proposal(b: Building, list: Building[]): Building {
+  if (linear(b.kind)) return b
+  const site = bounds(b)
+  if (checkSite(site) || !needsSupport(b, site)) return b
+  const finished: Building = { ...b, support: 'built' }
+  return list.some((a) => matchingBase(a, finished)) ? finished : { ...b, support: 'base' }
+}
+function matchingBase(a: Building, b: Building) {
+  return (
+    b.support === 'built' &&
+    a.support === 'base' &&
+    a.kind === b.kind &&
+    a.x === b.x &&
+    a.z === b.z &&
+    a.turn === b.turn
+  )
+}
 export function validate(
   list: Building[],
   stock: Treasury,
   b: Building,
-): 'outside' | 'occupied' | 'poor' | 'slope' | 'water' | 'shore' | null {
+): 'outside' | 'occupied' | 'poor' | 'foundationRequired' | 'slope' | 'water' | 'shore' | null {
   const { x, z, rx, rz } = footprint(b)
   if (Math.abs(x) + rx > limit + 1e-7 || Math.abs(z) + rz > limit + 1e-7) return 'outside'
-  if (list.some((a) => overlaps(a, b))) return 'occupied'
-  const terrainIssue = checkSite(bounds(b))
+  if (list.some((a) => overlaps(a, b) && !matchingBase(a, b))) return 'occupied'
+  const site = bounds(b)
+  const terrainIssue = checkSite(site)
   if (terrainIssue) return terrainIssue
-  if (stock.gold < specs[b.kind].cost) return 'poor'
+  if (b.support === 'built' && !list.some((a) => matchingBase(a, b))) return 'foundationRequired'
+  if (!b.support && needsSupport(b, site)) return 'foundationRequired'
+  if (stock.gold < price(b)) return 'poor'
   return null
 }
 export function checkSite({ grade, shore }: ReturnType<typeof bounds>) {
@@ -74,7 +109,9 @@ export function checkSite({ grade, shore }: ReturnType<typeof bounds>) {
 }
 export function place(list: Building[], stock: Treasury, b: Building) {
   if (validate(list, stock, b)) return false
-  stock.gold -= specs[b.kind].cost
-  list.push(b)
+  stock.gold -= price(b)
+  const index = list.findIndex((a) => matchingBase(a, b))
+  if (index >= 0) list[index] = b
+  else list.push(b)
   return true
 }

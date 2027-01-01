@@ -12,7 +12,9 @@ I campi `src/world/rivers.json` e `src/world/far_rivers.json` derivano dalle way
 
 All’avvio un filtro gaussiano separabile con deviazione standard di 40 m attenua il rumore del DSM su entrambe le griglie. Le quote restano continue, senza fasce altimetriche. I profili dei fiumi e le incisioni vengono calcolati dopo il filtraggio.
 
-La pendenza locale è il modulo del gradiente misurato con differenze centrate a ±2,5 m. Si campiona il lotto ruotato ogni 5 m, estremi compresi. Il limite è 0,60 (circa 31°). La differenza fra quota massima e minima serve alla fondazione. Le rocce sparse sono decorative. Sulla mappa una maschera delle celle da 10 m usa gli stessi nove campioni di un pezzo singolo e il grigio bruno della roccia fluviale. A ridosso dell’acqua rimangono le sfumature delle sponde. Per ogni lotto l’anteprima verifica anche la distanza minima di 8,5 m dalla riva.
+Il profilo `scarps-1` accentua le scarpate dove un rilievo si avvicina al fiume. Per ogni nodo vicino alla riva si misura il dislivello verso monte in dodici direzioni a 60 m, scartando le direzioni che intercettano il fiume a metà percorso o terminano vicino all’acqua. Il contributo cresce sopra i 12,5 m di dislivello e si annulla a 70 m dalla riva. La stessa regola interessa il lato dell’Annunziata sul Castellano e le sponde con morfologia simile. È una modellazione per il gioco su dati moderni. Il profilo antico del colle resta incerto.
+
+La pendenza locale è il modulo del gradiente misurato con differenze centrate a ±2,5 m. Si campiona il lotto ruotato ogni 5 m, estremi compresi. Il limite è 0,72 (circa 36°). Una pendenza oltre 0,28 o una differenza di quota oltre 5,5 m richiedono una sostruzione per gli edifici. Le rocce sparse sono decorative. Sulla mappa una maschera delle celle da 10 m usa gli stessi nove campioni di un pezzo singolo e il grigio bruno della roccia fluviale. A ridosso dell’acqua rimangono le sfumature delle sponde. Per ogni lotto l’anteprima verifica anche la distanza minima di 8,5 m dalla riva.
 
 ## Licenze
 

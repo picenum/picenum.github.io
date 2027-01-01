@@ -1,4 +1,4 @@
-import { backdrop, limit, bank, clamp, hash, noise, rocky, cell, height } from './terrain'
+import { backdrop, limit, bank, clamp, hash, noise, rocky, cell, height, slope } from './terrain'
 import { key } from '../data/game'
 export type Clearing = Record<number, number>
 export const woods = new Map<number, { x: number; z: number }>()
@@ -28,12 +28,13 @@ function scatter() {
     const tile = cell(x, z),
       id = key(tile.x, tile.z)
     const playable = x >= -limit && x < limit && z >= -limit && z < limit
+    if (!tree && !rock) continue
+    if (tree && !rock && slope(x, z) > 0.85) continue
     if (tree && !rock && playable) {
       if (woods.has(id)) continue
       woods.set(id, { x, z })
     }
-    if (!tree && !rock && far) continue
-    sites.push({ i, x, z, v, far, id, playable, tree, rock, h: height(x, z) })
+    sites.push({ i, x, z, v, id, playable, tree, rock, h: height(x, z) })
   }
   return sites
 }

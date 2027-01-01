@@ -1,6 +1,6 @@
 import { type Building, size, specs, linear } from '../data/game'
-import { bounds } from '../simulation/construction'
-import { hash } from '../world/terrain'
+import { bounds, rules } from '../simulation/construction'
+import { hash, height } from '../world/terrain'
 import { joins } from '../simulation/roads'
 import { Kit } from './shapes'
 const timber = '#81502c',
@@ -91,7 +91,35 @@ export function model(k: Kit, b: Building, icon = false, level = 1) {
     }
     return
   }
-  k.box('#b59a68', 0, -depth / 2, 0, a, depth, l)
+  if (b.support) {
+    k.box('#867766', 0, -depth / 2, 0, a, depth, l)
+    // Stagger the facing stones on all four exposed sides.
+    const rows = Math.ceil(depth / 0.18)
+    for (let side = 0; side < 4; side++) {
+      const width = side % 2 ? l : a
+      const angle = (Math.PI * side) / 2
+      const offset = (side % 2 ? a : l) / 2
+      for (let row = 0; row < rows; row++) {
+        const count = width * 2 + (row % 2)
+        for (let i = 0; i < count; i++) {
+          const u = width * ((i + 0.5) / count - 0.5)
+          k.box(
+            ['#baa992', '#a9957f', '#d3c4a9'][(i + side + row) % 3],
+            u * Math.cos(angle) + offset * Math.sin(angle),
+            (-(row + 0.5) * depth) / rows,
+            offset * Math.cos(angle) - u * Math.sin(angle),
+            width / count - 0.016,
+            depth / rows - 0.012,
+            0.045,
+            angle,
+          )
+        }
+      }
+    }
+    k.box('#d2c2a6', 0, -0.013, 0, a + 0.055, 0.072, l + 0.055)
+    if (b.support === 'base') return
+  }
+  if (!b.support) k.box('#b59a68', 0, -depth / 2, 0, a, depth, l)
   k.box('#cfb37a', 0, 0.006, 0, a - 0.05, 0.022, l - 0.05)
   if (kind === 'house' || kind === 'farm' || kind === 'store') {
     hut(
@@ -232,23 +260,84 @@ export function model(k: Kit, b: Building, icon = false, level = 1) {
   }
 }
 
-// Short couplings follow the same connections as transport and span height differences.
+// Nodes use the same height for all branches, including bends and crossings.
+export function lineLevel(b: Building) {
+  const x = b.x + 0.5,
+    z = b.z + 0.5
+  return (
+    Math.max(height(x - 0.31, z), height(x + 0.31, z), height(x, z - 0.31), height(x, z + 0.31)) +
+    0.045
+  )
+}
+
 export function fittings(k: Kit, list: Building[], fresh?: Set<Building>) {
   const edges = joins(list)
+  const levels = new Map<Building, number>()
+  for (const [b, neighbors] of edges) {
+    const y = lineLevel(b)
+    levels.set(b, y)
+    if (fresh && !fresh.has(b)) continue
+    k.owner = b
+    if (!neighbors.length) {
+      model(k, b)
+      continue
+    }
+    if (
+      neighbors.length === 2 &&
+      neighbors[0].x + neighbors[1].x === 2 * b.x &&
+      neighbors[0].z + neighbors[1].z === 2 * b.z
+    )
+      continue
+    const wall = b.kind === 'wall'
+    const width = wall ? 0.47 : 0.71
+    k.at(b.x + 0.5, y, b.z + 0.5)
+    k.log(wall ? '#a4937d' : '#c6ad89', 0, wall ? 0.18 : -0.25, 0, width, wall ? 1.26 : 0.5, width)
+    if (wall) k.box(stone, 0, 0.87, 0, 0.43, 0.19, 0.43, (b.turn * Math.PI) / 4)
+  }
   for (const [a, neighbors] of edges)
     for (const b of neighbors) {
       if (a.x > b.x || (a.x === b.x && a.z > b.z)) continue
       if (fresh && !fresh.has(a) && !fresh.has(b)) continue
       const dx = b.x - a.x,
-        dz = b.z - a.z,
-        ya = bounds(a).hi,
-        yb = bounds(b).hi
-      const len = Math.hypot(dx, dz, yb - ya),
-        pitch = Math.atan2(ya - yb, Math.hypot(dx, dz))
-      k.at(a.x + 0.5 + dx / 2, (ya + yb) / 2 + 0.02, a.z + 0.5 + dz / 2, Math.atan2(dx, dz))
-      if (a.kind === 'wall') {
-        k.box('#b49b7e', 0, 0.33, 0, 0.385, 0.98, len, 0, pitch)
-        k.box(stone, 0, 0.837, 0, 0.45, 0.09, len, 0, pitch)
-      } else k.box('#d9b786', 0, -0.061, 0, 0.64, 0.12, len, 0, pitch)
+        dz = b.z - a.z
+      const distance = Math.hypot(dx, dz)
+      const start = levels.get(a)!,
+        rise = levels.get(b)! - start
+      const wall = a.kind === 'wall'
+      const stairs = !wall && Math.abs(rise) > rules.stairs * distance
+      const pieces = stairs ? Math.ceil(Math.abs(rise) / 0.075) : wall ? Math.ceil(distance * 3) : 2
+      const pitch = stairs || wall ? 0 : -Math.atan2(rise, distance)
+      const length = distance / pieces / Math.cos(pitch)
+      for (let i = 0; i < pieces; i++) {
+        const t = (i + 0.5) / pieces
+        const x = a.x + 0.5 + t * dx,
+          z = a.z + 0.5 + t * dz
+        const y = start + rise * t
+        k.owner = t < 0.5 ? a : b
+        k.at(x, y, z, Math.atan2(dx, dz))
+        const depth = Math.max(0.15, y - height(x, z) + 0.4)
+        if (wall) {
+          k.box(
+            i % 2 ? '#a89983' : '#b8a78d',
+            0,
+            (0.8 - depth) / 2,
+            0,
+            0.405,
+            0.8 + depth,
+            length + 0.008,
+          )
+          k.box(stone, 0, 0.806, 0, 0.46, 0.085, length + 0.014)
+          k.box('#d2c0a2', 0, 0.93, 0, 0.4, 0.18, length * 0.57)
+        } else if (stairs) {
+          k.box(i % 2 ? '#cbbda3' : '#b4a38c', 0, -depth / 2, 0, 0.69, depth, length + 0.008)
+          k.box('#e1d3b9', 0, 0.005, -Math.sign(rise) * length * 0.37, 0.69, 0.018, length * 0.25)
+        } else {
+          k.box('#bba281', 0, -depth / 2, 0, 0.67, depth, length + 0.09, 0, pitch)
+          k.box('#d3bc96', 0, 0.009, 0, 0.57, 0.026, length + 0.002, 0, pitch)
+          for (const side of [-1, 1])
+            k.box(stone, side * 0.312, 0.02, 0, 0.068, 0.04, length - 0.01, 0, pitch)
+        }
+      }
     }
+  k.owner = undefined
 }

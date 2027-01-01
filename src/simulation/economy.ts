@@ -23,12 +23,13 @@ const kindFor = (g: Good) => (g === 'grain' ? 'granary' : 'store')
 // Project one complete settlement without mutating the city. The same projection
 // drives the advisor, route animations and the next committed simulation step.
 export function economy(w: World) {
-  const net = district(w.buildings, w.people)
+  const operating = w.buildings.filter((b) => b.support !== 'base')
+  const net = district(operating, w.people)
   const { active, houses, path, linked, served } = net
   const inventory: Record<number, Inventory> = {}
 
   const stock = { ...w.stock }
-  const depots = w.buildings.filter((b) => b.kind === 'granary' || b.kind === 'store')
+  const depots = operating.filter((b) => b.kind === 'granary' || b.kind === 'store')
   const open = depots.filter((b) => active.has(b))
   const total = empty(),
     next = empty(),
