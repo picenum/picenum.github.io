@@ -1,5 +1,13 @@
 import { type Building, type Treasury, steps, key, specs, linear } from '../data/game'
-import { validate, footprint, overlaps } from './construction'
+import {
+  validate,
+  footprint,
+  overlaps,
+  rules,
+  cutsTip,
+  obliqueLot,
+  obstructsRoad,
+} from './construction'
 import { type Point } from '../world/terrain'
 
 type Line = 'road' | 'wall'
@@ -8,13 +16,13 @@ const unlimited = { gold: Infinity }
 const cellAt = (x: number, z: number, kind: Line): Building => ({ x, z, turn: 0, kind })
 export const roadTiles = (list: Building[]) => list.flatMap((b) => b.paving ?? [b])
 const lineKind = (b: Building) => (b.kind === 'tower' ? 'wall' : b.kind)
-export function occupancy(list: Building[]) {
+export function occupancy(list: Building[], probe: Line = 'road') {
   const map = new Map<number, Building>()
   for (const b of roadTiles(list)) {
     const { x, z, rx, rz } = footprint(b)
     for (let i = Math.floor(x - rx); i < Math.ceil(x + rx); i++)
       for (let j = Math.floor(z - rz); j < Math.ceil(z + rz); j++)
-        if (overlaps(b, cellAt(i, j, 'road'))) map.set(key(i, j), b)
+        if (overlaps(b, cellAt(i, j, probe))) map.set(key(i, j), b)
   }
   return map
 }
@@ -29,7 +37,7 @@ function blocksCorner(b: Building | undefined, x: number, z: number, dx: number,
   const gap = Math.abs((lot.x - x - 0.5) * nx + (lot.z - z - 0.5) * nz)
   const radius =
     (Math.abs(lot.c * nx - lot.s * nz) * lot.w + Math.abs(lot.s * nx + lot.c * nz) * lot.d) / 2
-  return gap < radius + 0.35
+  return gap < radius + rules.roadRadius
 }
 function obstructed(grid: Map<number, Building>, x: number, z: number, dx: number, dz: number) {
   return [grid.get(key(x + dx, z)), grid.get(key(x, z + dz))].some((b) =>
@@ -74,7 +82,8 @@ export function roadPlan(
 ): Building[] {
   const single = { kind, x: start.x, z: start.z, turn }
   if (start.x === end.x && start.z === end.z) return [single]
-  const occupied = occupancy(list)
+  const occupied = occupancy(list, kind)
+  const lots = kind === 'road' ? list.filter(obliqueLot) : []
   const distance = (x: number, z: number) => {
     const a = Math.abs(x - end.x),
       b = Math.abs(z - end.z)
@@ -125,6 +134,11 @@ export function roadPlan(
       if (n.length + Math.max(Math.abs(x - end.x), Math.abs(z - end.z)) >= maxLength) continue
       const cost = n.cost + (dx && dz ? 14 : 10) + (n.dir >= 0 && n.dir !== dir ? 2 : 0)
       if (cost >= (best.get(id) ?? Infinity) || !open(x, z)) continue
+      if (
+        (!dx || !dz) &&
+        lots.some((l) => Math.abs(l.x - x) < 6 && Math.abs(l.z - z) < 6 && cutsTip(l, n, { x, z }))
+      )
+        continue
       const from = occupied.get(key(n.x, n.z)),
         to = occupied.get(id)
       if (!axial(from, dir) || !axial(to, dir)) continue
@@ -194,9 +208,10 @@ export function frontage(b: Building, list: Building[]) {
       if (front <= 0) continue
       const gap = front / Math.SQRT2 - lot.d / 2
       const along = Math.abs((a.x + 0.5 - lot.x) * dx + (a.z + 0.5 - lot.z) * dz + 1) / Math.SQRT2
-      if (gap < 0.7 || gap > 1.41 || along > lot.w / 2 || gap + along >= best) continue
+      if (gap < rules.roadRadius || gap > 1.41 || along > lot.w / 2 || gap + along >= best) continue
       const angle = steps.findIndex(([i, j]) => i === dz && j === -dx)
-      if (list.some((o) => overlaps(o, { ...b, turn: angle }))) continue
+      const candidate = { ...b, turn: angle }
+      if (list.some((o) => overlaps(o, candidate)) || obstructsRoad(list, candidate)) continue
       best = gap + along
       turn = angle
     }

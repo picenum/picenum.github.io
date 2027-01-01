@@ -4,6 +4,22 @@ export function input(
   pick: (x: number, y: number, tap: boolean) => void,
   shortcut: (key: string) => void,
 ) {
+  // WebKit can reserve edge swipes for history even with touch-action: none.
+  canvas.addEventListener(
+    'touchstart',
+    (event) => {
+      const x = event.changedTouches[0]?.clientX
+      if (event.cancelable && (x < 26 || x > innerWidth - 26)) event.preventDefault()
+    },
+    { passive: false },
+  )
+  canvas.addEventListener(
+    'touchmove',
+    (event) => {
+      if (event.cancelable) event.preventDefault()
+    },
+    { passive: false },
+  )
   const touches = new Map<number, PointerEvent>()
   let drag = false
   let start: PointerEvent | undefined

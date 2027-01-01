@@ -1,3 +1,4 @@
+import { founders } from './life'
 import { arrivals } from './arrivals'
 import { place, validate } from './construction'
 import { dismantle } from './crossings'
@@ -12,7 +13,7 @@ import { compatible } from '../persistence/save'
 
 function town(...kinds: Kind[]) {
   const w = start()
-  w.people = 60
+  w.census = founders(w.buildings, 60)
   const add = (kind: Kind, x: number, z: number) => {
     const b: Building = { kind, x, z, turn: 0 }
     w.buildings.push(b)
@@ -101,7 +102,7 @@ it('il macello e l’osteria richiedono rifornimenti reali', () => {
 })
 it('i nuovi arrivati e i mercanti entrano lungo la rete prima del saldo', () => {
   const { w, stock, sites } = town('depot')
-  w.people = 16
+  w.census = founders(w.buildings, 16)
   stock.stone = 10
   w.policy.orders.stone = { mode: 'sell', limit: 5 }
   const group = arrivals(w)
@@ -111,7 +112,7 @@ it('i nuovi arrivati e i mercanti entrano lungo la rete prima del saldo', () => 
   const count = group.filter((a) => a.journey === 'settler').length
   expect(count).toBeGreaterThan(0)
   advance(w, balance.stepMs)
-  expect(w.people).toBe(16 + count)
+  expect(w.census.people.length).toBe(16 + count)
   const people = residents({ ...w })
   expect(people.some((p) => p.age === 'child')).toBe(true)
   expect(people.some((p) => p.age === 'elder')).toBe(true)
@@ -207,7 +208,7 @@ it('le ronde, il lavoro e le visite usano itinerari continui e tornano al punto 
   const people = residents(w)
   const stops = people.flatMap((p) => p.legs.map((l) => l.purpose))
   expect(new Set(stops)).toEqual(
-    new Set(['patrol', 'work', 'prayer', 'show', 'water', 'shopping', 'home']),
+    new Set(['talk', 'offering', 'patrol', 'work', 'prayer', 'show', 'water', 'shopping', 'home']),
   )
   for (const p of people) {
     if (p.haul) {

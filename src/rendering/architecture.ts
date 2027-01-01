@@ -48,7 +48,12 @@ function column(k: Kit, x: number, z: number, h: number) {
 }
 export function door(k: Kit, x: number, z: number, w = 0.25) {
   k.box(dark, x, 0.312, z, w + 0.05, 0.455, 0.035)
-  for (const s of [-1, 1]) k.box(wood, x + s * w * 0.253, 0.306, z + 0.02, w * 0.47, 0.428, 0.024)
+  for (const s of [-1, 1]) {
+    k.box(wood, x + s * w * 0.52, 0.304, z + 0.056, 0.043, 0.447, 0.108)
+    k.box('#885534', x + s * w * 0.455, 0.305, z + 0.084, w * 0.43, 0.42, 0.024, s * 1.17)
+    for (const y of [0.174, 0.44])
+      k.box('#493628', x + s * w * 0.455, y, z + 0.102, w * 0.45, 0.021, 0.017, s * 1.17)
+  }
   k.box(stone, x, 0.54, z, w + 0.104, 0.048, 0.072)
   k.box(stone, x, 0.063, z + 0.072, w + 0.092, 0.106, 0.15)
 }
@@ -91,8 +96,14 @@ export function residence(k: Kit, x: number, z: number, level: number) {
     }
   }
   if (upper) {
+    for (let i = 0; i < 8; i++) {
+      const h = 0.103 + 0.071 * i
+      k.box(wood, -0.533, h / 2, 0.895 - i * 0.079, 0.277, h, 0.082)
+    }
+    k.box(wood, -0.553, 0.673, 0.334, 0.35, 0.052, 0.153)
+    k.box(dark, -0.55, 0.88, front + 0.01, 0.238, 0.41, 0.046)
     k.box(band, 0, 0.674, back, w + 0.035, 0.059, d + 0.035)
-    for (const u of [-0.56, 0, 0.56]) {
+    for (const u of [0, 0.56]) {
       k.box(dark, u, 0.898, front, 0.176, 0.211, 0.026)
       for (const side of [-1, 1])
         k.box('#677360', u + side * 0.136, 0.896, front + 0.024, 0.082, 0.217, 0.035, side * 0.32)
@@ -114,9 +125,9 @@ export function residence(k: Kit, x: number, z: number, level: number) {
     for (const u of [-0.45, -0.2, 0.2, 0.45]) column(k, u, 0.75, 0.48)
     roof(k, 0, 0.48, 0.746, 1.13, 0.36, tile)
   } else if (level >= 3) {
-    for (const u of [-0.72, -0.255, 0.255, 0.72]) column(k, u, 0.696, 0.553)
-    k.box(band, 0, 0.562, 0.7, 1.64, 0.067, 0.104)
-    roof(k, 0, 0.603, 0.517, 1.78, 0.6, tile)
+    for (const u of upper ? [0.255, 0.72] : [-0.72, -0.255, 0.255, 0.72]) column(k, u, 0.696, 0.553)
+    k.box(band, upper ? 0.34 : 0, 0.562, 0.7, upper ? 0.98 : 1.64, 0.067, 0.104)
+    roof(k, upper ? 0.34 : 0, 0.603, 0.517, upper ? 1.1 : 1.78, 0.6, tile)
     k.plaster('#bca889', 0, 0.064, 0.535, 1.66, 0.081, 0.692)
   } else {
     k.box('#c3aa86', 0, 0.052, 0.64, 0.4, 0.03, 0.66)
@@ -205,8 +216,27 @@ export function civicBuilding(k: Kit, kind: import('../data/game').Kind) {
         0.096,
         2.81 - i * 0.14,
       )
+    // Offering table on the landing, clear of the main stair.
+    k.box(stone, 0.71, 0.484, 0.96, 0.34, 0.25, 0.263)
+    k.box(lime, 0.71, 0.626, 0.96, 0.4, 0.057, 0.305)
+    k.log('#785333', 0.71, 0.675, 0.96, 0.256, 0.064, 0.256)
+    k.log('#e49b45', 0.71, 0.709, 0.96, 0.19, 0.035, 0.19)
+    for (const x of [-1, -0.6, -0.2, 0.2, 0.6, 1]) {
+      k.box(stone, x, 0.407, 0.792, 0.214, 0.097, 0.214)
+      k.box(lime, x, 1.339, 0.792, 0.227, 0.098, 0.217)
+    }
+    k.box('#cf9f50', 0, 1.462, 0.965, 2.25, 0.045, 0.038)
     k.plaster(lime, 0, 0.88, -0.515, 1.68, 1.09, 1.23)
-    k.box(wood, 0, 0.78, 0.112, 0.552, 0.9, 0.049)
+    k.box(dark, 0, 0.78, 0.112, 0.552, 0.9, 0.049)
+    for (const side of [-1, 1]) {
+      k.box(wood, side * 0.246, 0.792, 0.185, 0.204, 0.846, 0.042, side * 1.29)
+      k.box(red, side * 0.363, 0.792, 0.117, 0.098, 0.88, 0.123)
+    }
+    k.box(red, 0, 1.252, 0.118, 0.901, 0.099, 0.176)
+    for (let i = -6; i <= 6; i++)
+      k.box(i % 2 ? stone : lime, i * 0.164, 1.368, 0.946, 0.088, 0.058, 0.076)
+    for (let i = -2; i <= 2; i++)
+      k.log('#b58648', i * 0.452, 1.444, 0.964, 0.097, 0.042, 0.097, 0, Math.PI / 2)
     for (const x of [-1, -0.6, -0.2, 0.2, 0.6, 1]) k.log(lime, x, 0.888, 0.792, 0.143, 1.121, 0.143)
     for (const x of [-1, 1])
       for (const z of [-1, -0.55, -0.1, 0.35]) k.log(lime, x, 0.888, z, 0.143, 1.121, 0.143)
@@ -220,8 +250,32 @@ export function civicBuilding(k: Kit, kind: import('../data/game').Kind) {
       const h = (0.18 + r * 0.151) * scale
       for (let i = -6; i <= 6; i++) {
         const a = (i * Math.PI) / 13
-        k.box(
-          r % 2 ? lime : stone,
+        if (r === rows - 1) {
+          const outside = radius + 0.117 * scale
+          for (const y of [0.137, h / scale - 0.085])
+            k.box(
+              '#ac9274',
+              outside * Math.sin(a),
+              y * scale,
+              -0.49 * scale + outside * Math.cos(a),
+              outside * 0.255,
+              scale * 0.062,
+              0.062 * scale,
+              a,
+            )
+          k.plaster(
+            '#d7ba92',
+            outside * Math.sin(a),
+            h / 2,
+            -0.49 * scale + outside * Math.cos(a),
+            0.108 * scale,
+            h,
+            0.099 * scale,
+            a,
+          )
+        }
+        k.plaster(
+          r % 2 ? (i % 2 ? '#f2dfba' : '#ead5b0') : stone,
           radius * Math.sin(a),
           h / 2,
           -0.49 * scale + radius * Math.cos(a),
@@ -232,6 +286,52 @@ export function civicBuilding(k: Kit, kind: import('../data/game').Kind) {
         )
       }
     }
+    for (const side of [-1, 1]) {
+      const a = (side * 5 * Math.PI) / 13
+      for (let row = 0; row < rows; row++) {
+        const r = (0.61 + (1.12 * row) / (rows - 1)) * scale
+        const h = (0.18 + 0.151 * row) * scale
+        k.box(
+          '#ad9272',
+          r * Math.sin(a),
+          h + 0.01 * scale,
+          r * Math.cos(a) - 0.49 * scale,
+          0.164 * scale,
+          0.02 * scale,
+          0.225 * scale,
+          a,
+        )
+      }
+      k.box(
+        dark,
+        side * 1.16 * scale,
+        0.51 * scale,
+        -1.082 * scale,
+        0.41 * scale,
+        0.58 * scale,
+        0.054 * scale,
+      )
+      for (const edge of [-1, 1])
+        k.box(
+          '#792c2e',
+          (side * 1.16 + edge * 0.179) * scale,
+          0.55 * scale,
+          -1.04 * scale,
+          0.097 * scale,
+          0.63 * scale,
+          0.084 * scale,
+        )
+    }
+    for (let i = -6; i <= 6; i++)
+      k.box(
+        i % 2 ? wood : '#955c37',
+        i * 0.27 * scale,
+        0.228 * scale,
+        -0.763 * scale,
+        0.264 * scale,
+        0.027 * scale,
+        0.67 * scale,
+      )
     k.box(wood, 0, 0.117 * scale, -0.772 * scale, 3.55 * scale, 0.23 * scale, 0.69 * scale)
     k.plaster(red, 0, 0.621 * scale, -1.23 * scale, 3.52 * scale, 1.23 * scale, 0.277 * scale)
     for (let i = -2; i <= 2; i++)
@@ -266,7 +366,7 @@ export function civicBuilding(k: Kit, kind: import('../data/game').Kind) {
       if (kind === 'actors') k.box(trim, side * 0.514, 0.521, 0.516, 0.371, 0.821, 0.052)
     }
     if (kind === 'library' || kind === 'actors') {
-      for (let i = -2; i <= 2; i++) column(k, i * w * 0.224, 0.69, 0.691)
+      for (const i of [-2, -1, 1, 2]) column(k, i * w * 0.224, 0.69, 0.691)
       roof(k, 0, 0.711, 0.491, w + 0.11, 0.74, kind === 'actors' ? trim : clay)
     }
   } else return false

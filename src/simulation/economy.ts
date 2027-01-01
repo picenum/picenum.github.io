@@ -1,3 +1,5 @@
+import { entry } from './entry'
+import { dispatch } from './brigade'
 import { formation, seconds } from './march'
 import {
   regimentSize,
@@ -24,7 +26,8 @@ import {
   type Inventory,
 } from '../data/game'
 import { woods } from '../world/forest'
-import { grow, district, distance } from './population'
+import { stage, nextCensus } from './life'
+import { district, distance } from './population'
 import type { World } from './world'
 
 export const address = (b: Building) => key(b.x, b.z)
@@ -53,15 +56,17 @@ export function economy(w: World, now = seconds(w)) {
   const operating = w.buildings.filter((b) => b.support !== 'base')
   const forts = operating.filter((b) => b.kind === 'fort')
   const garrisons: Record<number, number> = {}
+  const people = w.census.people.length
+  const adults = w.census.people.filter((p) => stage(p, w.cycle) === 'adult').length
   let soldiers = 0
   for (const f of forts) {
     const id = address(f)
-    const n = Math.min(w.garrisons[id] ?? 0, Math.floor(w.people * 0.6) - soldiers)
+    const n = Math.min(w.garrisons[id] ?? 0, adults - soldiers)
     soldiers += n
     garrisons[id] = n
   }
   const nextGarrisons = { ...garrisons }
-  const net = district(operating, w.people, soldiers)
+  const net = district(operating, adults, soldiers)
   const { active, houses, path, linked, served } = net
   const inventory: Record<number, Inventory> = {}
 
@@ -105,8 +110,8 @@ export function economy(w: World, now = seconds(w)) {
     customers.set(b, homes)
     for (const h of homes) civicGroups[kind].add(h)
   }
-  const bonus = Math.floor((w.people * 0.1 * civicGroups.curia.size) / Math.max(1, houses.length))
-  const taxes = bonus + Math.floor(w.people * [0.15, 0.25, 0.38][w.policy.tax])
+  const bonus = Math.floor((people * 0.1 * civicGroups.curia.size) / Math.max(1, houses.length))
+  const taxes = bonus + Math.floor(people * [0.15, 0.25, 0.38][w.policy.tax])
   const jobs = soldiers + [...active].reduce((n, b) => n + specs[b.kind].jobs, 0)
   const wages = Math.ceil(jobs * [0.35, 0.55, 0.8][w.policy.wage])
   const paid = Math.min(wages, stock.gold + taxes)
@@ -260,7 +265,7 @@ export function economy(w: World, now = seconds(w)) {
     furnished = new Set<Building>()
   const rations = Math.max(
     1,
-    Math.ceil((w.people * balance.foodPerPerson) / Math.max(1, houses.length)),
+    Math.ceil((people * balance.foodPerPerson) / Math.max(1, houses.length)),
   )
   function closestHomes(b: Building, provided: Set<Building>, count: number) {
     return houses
@@ -439,6 +444,7 @@ export function economy(w: World, now = seconds(w)) {
   }
   const troupes = [...active].filter((b) => b.kind === 'actors')
   const performances = new Map<Building, Building[]>()
+  const companies = new Map<Building, Building>()
   for (const b of active) {
     if (!(b.kind in civic)) continue
     if (b.kind === 'theater') {
@@ -449,6 +455,7 @@ export function economy(w: World, now = seconds(w)) {
         blocked.set(b, 'needsActors')
         continue
       }
+      companies.set(b, troupe)
       performances.set(b, path(troupe, b, true).route)
     }
     const group = culture[civic[b.kind as keyof typeof civic]]
@@ -463,6 +470,7 @@ export function economy(w: World, now = seconds(w)) {
   const conditions: Record<number, Condition> = {}
   const emergencies = new Map<Building, keyof Condition>()
   const fires = houses.filter((h) => w.conditions[address(h)]?.fire === 100)
+  const brigade = dispatch(net, fires, w.dispatch, w.cycle)
   let sick = 0
   for (const h of houses) {
     const id = address(h),
@@ -472,7 +480,19 @@ export function economy(w: World, now = seconds(w)) {
     const burning = fires.some((other) => other !== h && distance(h, other) < 3.2)
     const fire = change(
       old.fire,
-      safe.has(h) ? -35 : burning ? 15 : w.cycle < offset ? 0 : served.has(h) ? 2 : 4,
+      old.fire === 100
+        ? brigade.rescued.has(h)
+          ? -100
+          : 0
+        : safe.has(h)
+          ? -35
+          : burning
+            ? 15
+            : w.cycle < offset
+              ? 0
+              : served.has(h)
+                ? 2
+                : 4,
     )
     const wear = change(
       old.wear,
@@ -550,7 +570,7 @@ export function economy(w: World, now = seconds(w)) {
     : 0
   return {
     ...net,
-    nextPeople: grow(w.people, beds, food.size > 0 && food.size * 2 >= houses.length, happiness),
+    population: nextCensus(w.census, w.cycle, levels, food, happiness, (h) => entry(net, h)),
     regiments,
     training,
     garrisons,
@@ -565,6 +585,7 @@ export function economy(w: World, now = seconds(w)) {
     clothSales,
     conditions,
     emergencies,
+    brigade,
     guarded,
     maintained,
     safe,
@@ -596,6 +617,7 @@ export function economy(w: World, now = seconds(w)) {
     culture,
     cultureScore,
     performances,
+    companies,
     levels,
     beds,
     happiness,

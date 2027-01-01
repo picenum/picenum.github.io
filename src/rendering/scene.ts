@@ -1,3 +1,4 @@
+import { miniature } from './miniature'
 import { replaceRoads } from '../simulation/crossings'
 import { crowd } from './crowd'
 import * as T from 'three'
@@ -62,6 +63,7 @@ function icons(renderer: T.WebGLRenderer) {
 export function mount(canvas: HTMLCanvasElement) {
   const renderer = new T.WebGLRenderer({ canvas, antialias: true, alpha: true })
   set({ icons: icons(renderer) })
+  const draw = miniature(renderer)
   const scene = new T.Scene()
   scene.background = new T.Color('#d5e6db')
   scene.fog = new T.FogExp2('#e3ebcd', 0.008)
@@ -128,7 +130,7 @@ export function mount(canvas: HTMLCanvasElement) {
   }
   let levelSignature = ''
   let walkers = crowd(get().world)
-  scene.add(walkers.mesh, walkers.carts)
+  scene.add(walkers.mesh, walkers.group)
   function build(replant = true) {
     dispose(town)
     const k = new Kit()
@@ -166,20 +168,6 @@ export function mount(canvas: HTMLCanvasElement) {
             ? Number(routes.has(b))
             : (levels.get(b) ?? 1),
       )
-      if (issue === 'fire') {
-        for (let i = 0; i < 6; i++)
-          k.cone(
-            i % 2 ? '#ffb521' : '#ec4816',
-            Math.cos(i) * 0.35,
-            0.93,
-            Math.sin(i) * 0.35,
-            0.44,
-            1.25 + i * 0.12,
-            0.44,
-          )
-        for (let i = 0; i < 4; i++)
-          k.rock('#544d46', i * 0.16, 1.92 + i * 0.31, 0, 0.49 + i * 0.09, 0.53, 0.47)
-      }
     })
     k.owner = undefined
     fittings(k, world.buildings)
@@ -237,7 +225,11 @@ export function mount(canvas: HTMLCanvasElement) {
     const w = get().world
     const { routes, customers, performances } = services(w)
     const k = new Kit()
-    for (const r of routes.get(b) ?? performances.get(b) ?? []) {
+    const response = services(w).brigade.missions.get(b)
+    const route = response
+      ? [...response.out, ...response.back.slice(1)]
+      : (routes.get(b) ?? performances.get(b) ?? [])
+    for (const r of route) {
       k.at(r.x + 0.5, lineLevel(r) + 0.09, r.z + 0.5)
       k.log('#ffda50', 0, 0, 0, 0.4, 0.04, 0.4)
     }
@@ -434,11 +426,12 @@ export function mount(canvas: HTMLCanvasElement) {
     if (s.world !== old.world) {
       scene.remove(walkers.mesh)
       walkers.mesh.dispose()
-      dispose(walkers.carts)
+      dispose(walkers.group)
       walkers = crowd(s.world)
-      scene.add(walkers.mesh, walkers.carts)
+      scene.add(walkers.mesh, walkers.group)
       redraw = true
     }
+    if (s.miniature !== old.miniature) redraw = true
     if (s.quality !== old.quality || s.shadows !== old.shadows) {
       resize()
       plant()
@@ -529,7 +522,7 @@ export function mount(canvas: HTMLCanvasElement) {
     sun.shadow.camera.updateProjectionMatrix()
 
     ;(scene.fog as T.FogExp2).density = 0.16 / view.radius
-    renderer.render(scene, view.camera)
+    draw(scene, view.camera, get().miniature && get().quality !== 'low' && view.radius < 85)
     redraw = false
   }
   requestAnimationFrame(frame)

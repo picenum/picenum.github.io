@@ -6,9 +6,11 @@ La partita inizia con 16 abitanti, quattro case, un pozzo, un campo, una fattori
 
 Scegli un pezzo, indica il punto, ruota con R o con la freccia curva e conferma. La posa resta attiva per il pezzo successivo. Gli otto orientamenti ruotano lo stesso modello. Le collisioni dei lotti usano rettangoli orientati. Il terreno viene campionato sotto il rettangolo e la fondazione raggiunge il punto più alto. Si paga soltanto in denari. Il terreno è continuo e levigato. Acqua, margine delle sponde e pendenze locali superiori al 72% impediscono la posa. I massi decorativi si spostano dalla vista quando si costruisce.
 
-Se il lotto supera il 28% di pendenza locale o i 5,5 m di dislivello, prima dell’edificio serve una sostruzione. Il prezzo in denari è l’area in celle moltiplicata per 3 più 0,6 per metro di dislivello, arrotondando il totale per eccesso. La base riserva posizione, tipo e orientamento del progetto. Non dà posti letto, non impiega personale e non produce merci. La seconda conferma paga il costo normale dell’edificio. Una demolizione rimuove prima l’edificio, poi, con un’altra conferma, la base.
+Se il lotto supera il 28% di pendenza locale o i 5,5 m di dislivello, la costruzione ordinaria è esclusa. Tempio, piazza porticata e casa del consiglio possono poggiare su una sostruzione ad arcate ispirata alle Grotte dell’Annunziata. I campi seguono la quota dei filari. Il teatro richiede che il terreno sotto le gradinate superi di almeno 3,6 metri la quota media sul lato del palco. Ruotare l’edificio cambia il lato campionato.
 
-Gli edifici vicini a una diagonale si orientano automaticamente con la facciata rivolta alla strada quando c’è spazio. Una rotazione manuale prevale sull’orientamento automatico. Le strade seguono la quota del terreno e passano a scalinate sui raccordi con pendenza sopra il 18%. Le mura seguono il pendio a gradoni.
+Per la sostruzione si procede in due fasi. Il prezzo in denari è l’area in celle moltiplicata per 3 più 0,6 per metro di dislivello, arrotondando il totale per eccesso. La base riserva posizione, tipo e orientamento del progetto. Non dà posti letto, non impiega personale e non produce merci. La seconda conferma paga il costo normale dell’edificio. Una demolizione rimuove prima l’edificio, poi, con un’altra conferma, la base.
+
+Gli edifici vicini a una diagonale si orientano automaticamente con la facciata rivolta alla strada quando c’è spazio. Una rotazione manuale prevale sull’orientamento automatico. Le strade seguono la quota del terreno e passano a scalinate sui raccordi con pendenza sopra il 38%. Le mura seguono il pendio a gradoni.
 
 Un secondo punto per strada o muro traccia un percorso fino a 80 celle, estremi inclusi. A* cerca nelle otto direzioni, penalizza i cambi di direzione e controlla suolo e ostacoli ai lati delle diagonali. Le sezioni esistenti dello stesso tipo vengono riutilizzate gratuitamente. La conferma rivalida e addebita l'intero percorso in una sola operazione. Ogni segmento occupa una cella. Raccordi automatici uniscono segmenti dello stesso tipo sui lati e sulle diagonali quando il passaggio è libero. Se un lotto ruotato occupa parte di una cella laterale viene controllata la distanza effettiva dal raccordo. Le mura attivano le torri adiacenti. Lasciare un varco per la strada.
 
@@ -20,12 +22,12 @@ La pala libera anche singoli alberi. La posa confermata libera gli alberi nel lo
 
 La simulazione avanza a intervalli di otto secondi. Il menu delle impostazioni la sospende. In Amministrazione si possono consultare il bilancio previsto, la copertura dei servizi e gli ordini commerciali. Il contatore dei denari apre Bilancio, quello degli abitanti apre Città.
 
-1. Le strade raggiungibili dalle case alimentano la rete. Il 60% della popolazione lavora, arrotondato per difetto. Si assegnano prima le squadre complete delle fattorie, poi quelle dei campi e infine le altre attività in ordine di costruzione.
+1. Le strade raggiungibili dalle case alimentano la rete. Lavorano gli adulti tra 18 e 59 anni, sottraendo gli effettivi nei forti. Si assegnano prima le squadre complete delle fattorie, poi quelle dei campi e infine le altre attività in ordine di costruzione.
 2. Le imposte rendono il 15%, 25% o 38% del numero di abitanti, arrotondato per difetto. I salari costano il 35%, 55% o 80% degli addetti, arrotondato per eccesso. Se il tesoro si esaurisce, i salari non versati riducono la soddisfazione.
 3. Ogni granaio conserva 160 razioni di viveri. Ogni magazzino offre 120 posti condivisi tra materie prime e manufatti. Le merci in un deposito isolato restano lì. Un emporio con due addetti apre gli scambi con la costa. Le importazioni colmano le scorte fino alla soglia scelta entro il limite della merce, dei denari e dello spazio disponibile. Ogni merce può avere un ordine di acquisto o di vendita oppure essere riservata alla città.
 4. Una fattoria con tre addetti serve i campi entro sei celle. Ogni campo con un addetto produce dieci cereali. Due addetti ricavano quattro blocchi di travertino dalla cava oppure cinque unità di legname da un albero entro dieci celle. Un albero tagliato per la produzione ricresce dopo 30 cicli, salvo occupazione del lotto. Il falegname usa tre unità di legname per produrre fino a quattro mobili. La produzione richiede un deposito adatto raggiungibile su strada.
 5. Il mercato serve fino a quattro case entro 14 passi stradali, dando precedenza alle più vicine. Per ogni casa rifornita preleva dal granaio almeno una razione, calcolando la razione come abitanti divisi per quattro e per il numero di case, arrotondata per eccesso. La bottega consegna un mobile a ciascuna delle quattro case già rifornite di cibo che può raggiungere. I carri illustrano i percorsi tra attività e depositi. Gli empori esportano solo le eccedenze oltre la riserva dopo i consumi locali.
-6. Una casa collegata ospita quattro persone, otto con un pozzo entro sei celle, dodici anche con cibo, sedici anche con mobili e venti con tutti questi servizi e le terme. La perdita di un servizio riduce la capienza. Strade, acqua, cibo e mobili valgono fino a 20, 20, 40 e 20 punti di soddisfazione. Incidono anche imposte e salari. Con almeno metà delle case rifornite e posti disponibili arriva un abitante da 60 punti e due da 90. Con una grave carenza di servizi o di cibo resta un nucleo di dieci persone se la capienza lo consente. La popolazione in eccesso lascia gradualmente la città.
+6. Una casa collegata ospita quattro persone, otto con un pozzo entro sei celle, dodici anche con cibo, sedici anche con mobili e venti con tutti questi servizi e i bagni pubblici. La perdita di un servizio riduce la capienza. Strade, acqua, cibo e mobili valgono fino a 20, 20, 40 e 20 punti di soddisfazione. Incidono anche imposte e salari. Con almeno metà delle case rifornite e posti disponibili arriva un abitante da 60 punti e due da 90. Con una grave carenza di servizi o di cibo resta un nucleo di dieci persone se la capienza lo consente. La popolazione in eccesso lascia gradualmente la città.
 
 
 ## Servizi di quartiere
@@ -39,37 +41,37 @@ Toccando una casa si vedono la capienza, i servizi presenti e il primo requisito
 | 2 | Casa intonacata | Acqua dal pozzo | 8 |
 | 3 | Casa con portico | Cereali dal mercato | 12 |
 | 4 | Casa a due piani | Mobili dalla bottega | 16 |
-| 5 | Domus con atrio | Accesso alle terme | 20 |
-| 6 | Villa con peristilio | Istruzione, cure, culto e spettacoli | 24 |
+| 5 | Casa con cortile | Accesso ai bagni pubblici | 20 |
+| 6 | Villa con giardino | Istruzione, cure, culto e spettacoli | 24 |
 
-Le terme occupano 3 × 3 celle e costano 140 denari, oltre all’eventuale sostruzione. Richiedono tre addetti, un pozzo entro sei celle e un magazzino raggiungibile. Ogni impianto serve al massimo sei case entro dodici passi stradali. Le terme scelgono le case più vicine, escludendo quelle già servite da un altro impianto. Anche una casa senza mobili beneficia del servizio. La soddisfazione aumenta fino a dieci punti in proporzione alle case servite, con un tetto complessivo del 100%.
+I bagni pubblici occupano 3 × 3 celle e costano 140 denari. Richiedono tre addetti, un pozzo entro sei celle e un magazzino raggiungibile. Ogni impianto serve al massimo sei case entro dodici passi stradali. I bagni pubblici scelgono le case più vicine, escludendo quelle già servite da un altro impianto. Anche una casa senza mobili beneficia del servizio. La soddisfazione aumenta fino a dieci punti in proporzione alle case servite, con un tetto complessivo del 100%.
 
 Dopo la produzione di mobili e prima delle esportazioni, ogni impianto in grado di servire almeno una casa preleva due unità di legname da un unico magazzino. La vasca è piena quando il servizio è disponibile. Selezionando l’edificio si vedono il tragitto per il combustibile e le case raggiunte. Se il servizio si ferma, la scheda ne indica il motivo.
 
-Si può sospendere qualsiasi attività con addetti. Gli addetti tornano disponibili, i salari si ricalcolano e l’attività smette di produrre, consumare e fornire servizi. Per esempio, sospendere una falegnameria lascia il legname alle terme ma può esaurire i mobili. Riaprire l’attività conserva la priorità originaria di assegnazione del personale.
+Si può sospendere qualsiasi attività con addetti. Gli addetti tornano disponibili, i salari si ricalcolano e l’attività smette di produrre, consumare e fornire servizi. Per esempio, sospendere una falegnameria lascia il legname ai bagni pubblici ma può esaurire i mobili. Riaprire l’attività conserva la priorità originaria di assegnazione del personale.
 
 ## Cultura
 
-La scheda Città mostra la percentuale di case raggiunta dal servizio meno diffuso tra i quattro requisiti culturali. Ogni casa conta una volta per servizio, anche se raggiungibile da più strutture. Per crescere, la singola domus deve ricevere tutti e quattro i servizi. Le distanze sono passi sulla rete stradale. Ogni edificio richiede una strada e la squadra completa, salvo il sacello che funziona senza personale.
+La scheda Città mostra la percentuale di case raggiunta dal servizio meno diffuso tra i quattro requisiti culturali. Ogni casa conta una volta per servizio, anche se raggiungibile da più strutture. Per crescere, la singola casa con cortile deve ricevere tutti e quattro i servizi. Le distanze sono passi sulla rete stradale. Ogni edificio richiede una strada e la squadra completa, salvo il santuario che funziona senza personale.
 
 | Categoria | Edificio | Addetti | Raggio |
 |---|---|---|---|
 | Istruzione | Scuola | 2 | 8 |
 | Istruzione | Biblioteca | 3 | 16 |
 | Acqua e salute | Ambulatorio | 2 | 11 |
-| Culto | Sacello | 0 | 5 |
+| Culto | Santuario | 0 | 5 |
 | Culto | Tempio | 2 | 16 |
 | Spettacoli | Attori | 2 | 10 verso i teatri |
 | Spettacoli | Teatro | 3 | 22 |
-| Spettacoli | Odeon | 2 | 7 |
+| Spettacoli | Sala della musica | 2 | 7 |
 
-Un teatro richiede anche una compagnia attiva entro dieci passi. Selezionandolo si vedono il percorso dalla compagnia e le abitazioni servite. L’odeon funziona autonomamente. Gli spettacoli aggiungono fino a otto punti di soddisfazione in proporzione alla copertura. L’ambulatorio copre le cure e le terme l’igiene. Il gioco non simula epidemie.
+Un teatro richiede anche una compagnia attiva entro dieci passi. Selezionandolo si vedono il percorso dalla compagnia e le abitazioni servite. La sala della musica funziona autonomamente. Gli spettacoli aggiungono fino a otto punti di soddisfazione in proporzione alla copertura. L’ambulatorio copre le cure e i bagni pubblici l’igiene. Il gioco non simula epidemie.
 
 ## Rischi e difesa
 
-Ogni abitazione accumula tre valori da 0 a 100. Dal 70 compare un avviso e da Città si può raggiungere il lotto. A 100 un incendio o un crollo azzera i posti disponibili. Le fiamme accelerano l’aumento del rischio nelle case entro 3,2 celle. I vigili servono 12 passi di strada, gli ingegneri 14. Una sostruzione richiede più manutenzione. Gli ingegneri possono usare un blocco di travertino dal magazzino per azzerare subito danni dal 70 in su. Senza travertino riparano gradualmente. Con 22 denari la scheda della casa consente un intervento immediato su tutti i rischi.
+Ogni abitazione accumula tre valori da 0 a 100. Dal 70 compare un avviso e da Città si può raggiungere il lotto. A 100 un incendio o un crollo azzera i posti disponibili. Le fiamme accelerano l’aumento del rischio nelle case entro 3,2 celle. I vigili servono 12 passi di strada, gli ingegneri 14. A incendio iniziato la squadra deve raggiungere un pozzo lungo la rete e portare l’acqua fino alla casa. Una squadra interviene su un incendio alla volta. Se il collegamento viene interrotto, la consegna non si conclude. Gli ingegneri possono usare un blocco di travertino dal magazzino per azzerare subito danni dal 70 in su. Senza travertino riparano gradualmente. Con 22 denari la scheda della casa consente un intervento immediato sui rischi prima che divampi un incendio.
 
-Le carenze d’acqua e cibo aumentano le malattie. Una dieta varia, le terme e gli ambulatori riducono il rischio. Le case insalubri riducono la soddisfazione. Al massimo della malattia una casa collegata ospita al più quattro persone.
+Le carenze d’acqua e cibo aumentano le malattie. Una dieta varia, i bagni pubblici e gli ambulatori riducono il rischio. Le case insalubri riducono la soddisfazione. Al massimo della malattia una casa collegata ospita al più quattro persone.
 
 Ogni 45 cicli una razzia sottrae fino a 12 denari per casa scoperta. Una torre sostituisce un segmento di muro e impiega una guardia. La ronda segue il camminamento entro sette passi di muro, la protezione copre un raggio di sette celle. Demolendo la torre si recupera il tratto di muro.
 
@@ -88,11 +90,17 @@ Il forno ricava sette pani da tre cereali, il vigneto produce sei ceste d’uva.
 
 ## Opere pubbliche e attraversamenti
 
-La curia aumenta il gettito fino al 10% della popolazione in denari, in proporzione alle case entro 14 passi. Il foro vale cinque punti di soddisfazione entro lo stesso raggio. Una piazza vale due punti entro sei passi, più quattro se decorata. Lo scultore trasforma quattro blocchi di travertino in una statua. Le piazze hanno precedenza sulle esportazioni. Le coperture dello stesso tipo non si sommano.
+La casa del consiglio aumenta il gettito fino al 10% della popolazione in denari, in proporzione alle case entro 14 passi. La piazza porticata vale cinque punti di soddisfazione entro lo stesso raggio. Una piazza vale due punti entro sei passi, più quattro se decorata. Lo scultore trasforma quattro blocchi di travertino in una statua. Le piazze hanno precedenza sulle esportazioni. Le coperture dello stesso tipo non si sommano.
 
 La porta ha un arco in travertino e si colloca su un rettilineo, con le mura ai lati. Il ponte cerca automaticamente due spalle asciutte a quota simile entro 13 celle di lunghezza. Si può ruotare l’asse di 45 gradi per volta. Un’unica arcata copre l’intera distanza tra le rive. Il prezzo è 14 denari per nodo, incluse le spalle. La pala rimuove tutto il ponte e ripristina le strade preesistenti.
 
 
-La piazza pavimenta un incrocio a quattro bracci, anche diagonale, in un quadrato pianeggiante di 3 × 3 caselle. La statua decora un angolo e lascia libero il centro. L’osteria interpreta un thermopolium. Consuma una misura di vino e una di pane o carne per ciclo e dà sei punti di soddisfazione a un massimo di quattro famiglie entro nove passi.
+La piazza pavimenta un incrocio a quattro bracci, anche diagonale, in un quadrato pianeggiante di 3 × 3 caselle. La statua decora un angolo e lascia libero il centro. L’osteria consuma una misura di vino e una di pane o carne per ciclo e dà sei punti di soddisfazione a un massimo di quattro famiglie entro nove passi.
 
-I nuovi abitanti camminano verso le case e i mercanti verso gli empori con scambi previsti. Usano una porta collegata o una strada periferica. La durata del viaggio si adatta al ciclo economico. I bambini possono frequentare la scuola e passeggiare con cani e gatti. Gli anziani camminano più lentamente. Bambini e anziani restano fuori dalla forza lavoro.
+I nuovi abitanti camminano verso le case e i mercanti verso gli empori con scambi previsti. Usano una porta collegata o una strada periferica. Chi arriva da lontano può impiegare più cicli e viene conteggiato soltanto all’arrivo. I bambini possono frequentare la scuola. Gli anziani camminano più lentamente. Bambini e anziani restano fuori dalla forza lavoro.
+
+## Famiglie e vita quotidiana
+
+Un anno di vita dura sei cicli, pari a 48 secondi. È una scelta di ritmo del gioco. Gli abitanti conservano identità, casa e legami familiari. Ogni tre cicli due adulti disponibili possono sposarsi e stabilirsi nella stessa casa. Una famiglia con viveri e spazio può avere un figlio con soddisfazione da 60 in su, fino a 49 anni e con almeno tre anni fra le nascite. La nascita occupa un posto nella crescita prevista. I bambini sotto i quattro anni restano a casa. La vecchiaia inizia a 60 anni e il decesso avviene fra 72 e 88 anni. Le partenze per carenza di servizi si contano separatamente dai decessi.
+
+Gli abitanti si fermano a conversare in piazza o al mercato, visitano i bagni pubblici e cercano cure in caso di malattia. Il sacrificio al tempio è rappresentato da un’offerta di cereali con braci e fumo ogni 48 secondi, senza prelievo dal granaio. Ogni 96 secondi la compagnia si esibisce a turno in uno dei teatri raggiungibili. Fino a venti spettatori raggiungono posti individuali. Queste attività illustrano i servizi del quartiere. La copertura viene calcolata per casa a ogni ciclo.

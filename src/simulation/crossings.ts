@@ -6,7 +6,7 @@ import { occupancy } from './roads'
 const inside = (p: Point) => Math.min(p.x, p.z) >= -limit && Math.max(p.x, p.z) < limit
 // The clicked river cell is a point on the axis. Walk outwards to both usable banks.
 export function crossing(list: Building[], b: Building, manual = false): Building[] {
-  const grid = occupancy(list)
+  const grid = occupancy(list, 'wall')
   const at = (p: Point) =>
     list.find((b) => b.paving?.some((r) => r.x === p.x && r.z === p.z)) ?? grid.get(key(p.x, p.z))
   if (b.kind === 'gate') {

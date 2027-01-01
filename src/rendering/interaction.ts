@@ -1,12 +1,13 @@
 import { elevationScale } from './scale'
 import { center, specs, workshopKinds, type Building, type Kind } from '../data/game'
-import { bounds } from '../simulation/construction'
+import { platform } from './buildings'
+import { height } from '../world/terrain'
 import type { activity } from '../simulation/citizens'
 import type * as T from 'three'
 
 const floors = new WeakMap<Building, number>()
 export function floor(b: Building) {
-  if (!floors.has(b)) floors.set(b, bounds(b).hi + 0.06)
+  if (!floors.has(b)) floors.set(b, platform(b) + 0.06)
   return floors.get(b)!
 }
 export const workshop = (kind: Kind) => workshopKinds.includes(kind)
@@ -14,7 +15,7 @@ type Task = NonNullable<ReturnType<typeof activity>>
 
 // Approach each building in its own coordinate system, including diagonal facades.
 // Walk around a rear wall via the verge before moving up to the working surface.
-export function interact(position: T.Vector3, task: Task, id: number, time: number) {
+export function interact(position: T.Vector3, task: Task, id: number, time: number, level = 1) {
   const { target: b, approach } = task
   const angle = (b.turn * Math.PI) / 4,
     cs = Math.cos(angle),
@@ -32,7 +33,92 @@ export function interact(position: T.Vector3, task: Task, id: number, time: numb
     y = floor(b),
     yaw = angle + Math.PI
   let front = true
+  const path: number[][] = []
+  const step = (u: number, v: number, h = 0) =>
+    path.push([u, v, floor(b) + h * elevationScale(b.kind)])
+  const talk = task.purpose === 'talk' && task.partner !== undefined
+  const sign = talk && id < task.partner! ? -1 : 1
   switch (b.kind) {
+    case 'house': {
+      x = 0
+      z = level >= 5 ? -0.32 : 0.16
+      if (task.toddler) {
+        x = lane
+        z = 0.84
+        break
+      }
+      y += 0.08
+      if (task.purpose === 'extinguish' || task.purpose === 'patrol') {
+        x = lane
+        z = 0.76
+        y = floor(b)
+        break
+      }
+      if (level === 4 && id % 2) {
+        x = -0.533
+        step(x, 0.96)
+        for (let i = 0; i < 8; i++) step(x, 0.895 - i * 0.079, 0.103 + 0.071 * i - 0.045)
+        z = 0.175
+        y = floor(b) + 0.655
+      } else if (level >= 5) {
+        step(0, 0.72)
+        step(0.337, 0.57)
+        step(0.337, -0.096)
+      }
+      break
+    }
+    case 'baths':
+      step(0, 1.38, 0.06)
+      step(0, 1.21, 0.09)
+      x = lane
+      z = 0.961
+      y += 0.086
+      break
+    case 'curia':
+      x = 0
+      z = 0.245
+      for (let i = 0; i < 3; i++) step(0, 0.784 - i * 0.111, 0.08 + i * 0.05)
+      y += 0.16
+      break
+    case 'school':
+    case 'library':
+    case 'clinic':
+    case 'actors':
+      x = 0
+      z = 0.21
+      y += 0.06
+      if (b.kind === 'school' && task.purpose === 'study') {
+        z = 0.1753 + 0.242 * (id % 3)
+        x = id % 2 ? 0.41 : -0.41
+        step(0, z)
+        y += 0.1
+      }
+      break
+    case 'store':
+    case 'granary':
+      x = 0
+      z = 0.562
+      y += 0.06
+      break
+    case 'shrine':
+      x = 0
+      z = 0.35
+      y += 0.13
+      break
+    case 'watch':
+    case 'engineers':
+    case 'barracks':
+      x = 0
+      z = 0.264
+      y += 0.06
+      if (b.kind === 'watch') {
+        step(0.312, 0.8)
+        step(0.312, 0.298)
+      } else {
+        step(-0.74, 0.81)
+        step(-0.74, 0.265)
+      }
+      break
     case 'field':
       x = Math.sin(time * 0.51 + id) * 1.13
       z = 0.18 * Math.sin(time * 0.31)
@@ -40,8 +126,8 @@ export function interact(position: T.Vector3, task: Task, id: number, time: numb
       y += 0.08
       break
     case 'farm':
-      x = 0.08
-      z = 0.65
+      x = -0.45
+      z = 0.457
       break
     case 'vineyard':
       x = 0.282
@@ -78,38 +164,74 @@ export function interact(position: T.Vector3, task: Task, id: number, time: numb
     }
     case 'plaza':
     case 'forum':
-      front = false
-      x = lane * 2
-      z = 0.18 + (id % 3) * 0.14
+      front = b.kind === 'forum'
+      x = talk ? sign * 0.157 : lane * 2
+      z = b.kind === 'forum' ? 1.16 : 0.18 + (Math.min(id, task.partner ?? id) % 3) * 0.27
+      if (talk) yaw = angle - (sign * Math.PI) / 2
       y += 0.06
       break
     case 'market':
     case 'shop':
-      x = lane * 2
-      z = 0.79
+      x = talk ? sign * 0.139 + ((Math.min(id, task.partner!) % 3) - 1) * 0.414 : lane * 2
+      z = talk ? 0.883 : 0.79
+      if (talk) yaw = angle - (sign * Math.PI) / 2
       break
     case 'temple':
-      x = lane
-      z = 1.1
-      y += 0.26
+      for (let i = 0; i < 4; i++) step(0, 1.37 - i * 0.135, 0.08 + i * 0.085)
+      x = task.purpose === 'offering' ? 0.444 : task.purpose === 'work' ? 0 : -0.48 + lane
+      z = task.purpose === 'work' ? 0.269 : 0.95
+      if (task.purpose === 'offering') yaw = angle + Math.PI / 2
+      y += 0.33
       break
     case 'theater':
     case 'odeon': {
-      if (task.purpose === 'perform') {
-        x = lane * 3
-        z = -0.67
-        y += 0.22
-        yaw = angle
+      const scale = b.kind === 'theater' ? 1 : 0.49
+      if (task.purpose === 'work') {
+        x = id % 2 ? 1.872 * scale : -1.872 * scale
+        z = (0.24 + (id % 3) * 0.412) * scale
+        yaw += id % 2 ? Math.PI / 2 : -Math.PI / 2
         break
       }
-      const scale = b.kind === 'theater' ? 1 : 0.49,
-        row = (id % 3) + 1
-      const a = lane * 3,
-        r = (0.61 + (1.12 * row) / (scale === 1 ? 5 : 3)) * scale
-      x = Math.sin(a) * r
-      z = Math.cos(a) * r - 0.49 * scale
-      y += (0.18 + 0.151 * row) * scale
-      yaw += a
+      const seat = task.seat ?? id
+      const aisle = seat % 2 ? 1 : -1
+      // The entrances flank the stage. Climb the aisle and follow a row
+      // along its arc instead of walking through the tiers.
+      step(aisle * 1.918 * scale, 1.39 * scale)
+      step(aisle * 1.918 * scale, -0.457 * scale)
+      if (task.purpose === 'perform') {
+        step(aisle * 1.79 * scale, -0.69 * scale, 0.115 * scale)
+        step(aisle * 1.55 * scale, -0.69 * scale, 0.21 * scale)
+        x = aisle * (0.47 + 0.19 * Math.sin(time * 1.18)) * scale
+        z = -0.67 * scale
+        y += 0.21 * scale
+        yaw = angle - aisle * 0.48
+        break
+      }
+      const row = b.kind === 'theater' ? 1 + (Math.floor(seat / 5) % 4) : 1 + (seat % 3)
+      const at = (i: number, j: number) => {
+        const a = (i * Math.PI) / 13,
+          r = (0.61 + (1.12 * j) / (scale === 1 ? 5 : 3)) * scale
+        return {
+          u: Math.sin(a) * r,
+          v: Math.cos(a) * r - 0.49 * scale,
+          h: (0.15 + 0.151 * j) * scale,
+        }
+      }
+      step(aisle * 0.41 * scale, -0.445 * scale)
+      for (let j = 0; j <= row; j++) {
+        const { u, v, h } = at(aisle * 5, j)
+        step(u, v, h)
+      }
+      const col = ((seat % 5) - 2) * 2
+      for (let i = aisle * 5; i !== col; i -= aisle) {
+        const { u, v, h } = at(i, row)
+        step(u, v, h)
+      }
+      const spot = at(col, row)
+      x = spot.u
+      z = spot.v
+      y += spot.h
+      yaw += (col * Math.PI) / 13
       break
     }
     case 'tavern':
@@ -117,14 +239,13 @@ export function interact(position: T.Vector3, task: Task, id: number, time: numb
       z = 0.83
       break
     case 'fort':
-      front = false
       x = 0
       z = 0.59
       y += 0.05
       break
     case 'depot':
-      x = 0.34
-      z = 0.72
+      x = -0.52
+      z = 0.476
       break
     default:
       if (workshop(b.kind)) {
@@ -150,17 +271,30 @@ export function interact(position: T.Vector3, task: Task, id: number, time: numb
   y = floor(b) + (y - floor(b)) * elevationScale(b.kind)
   const points = [[px, pz, position.y]]
   if (front && pz < d / 2 - 0.1) {
-    if (pz < -d / 2) points.push([side * (w / 2 - 0.05), -d / 2, y])
-    points.push([side * (w / 2 - 0.05), d / 2 - 0.035, y])
+    if (pz < -d / 2) points.push([side * (w / 2 - 0.05), -d / 2, floor(b)])
+    points.push([side * (w / 2 - 0.05), d / 2 - 0.035, floor(b)])
   }
-  if (front && z < d / 2 - 0.4) points.push([x, d / 2 - 0.06, y])
+  if (front) {
+    points.push([path[0]?.[0] ?? x, d / 2 - 0.045, floor(b)])
+    points.push(...path)
+  }
   points.push([x, z, y])
-  const u = approach * (points.length - 1)
-  const i = Math.min(Math.floor(u), points.length - 2)
+  const lengths = points
+    .slice(1)
+    .map((p, i) => Math.hypot(p[0] - points[i][0], p[1] - points[i][1], p[2] - points[i][2]))
+  let remaining = approach * lengths.reduce((sum, n) => sum + n, 0),
+    i = 0
+  while (i < lengths.length - 1 && remaining > lengths[i]) remaining -= lengths[i++]
   const from = points[i],
     to = points[i + 1]
-  const local = (j: number) => from[j] + (to[j] - from[j]) * (u - i)
+  const fraction = lengths[i] ? remaining / lengths[i] : 1
+  const local = (j: number) => from[j] + (to[j] - from[j]) * fraction
   position.set(c.x + cs * local(0) + sn * local(1), local(2), c.z + cs * local(1) - sn * local(0))
+  if (b.kind === 'field' || b.kind === 'theater')
+    position.y = Math.max(
+      b.kind === 'field' ? -Infinity : position.y,
+      height(position.x, position.z) + (b.kind === 'field' ? 0.085 : 0.03),
+    )
   return approach === 1 ? yaw : angle + Math.atan2(to[0] - from[0], to[1] - from[1])
 }
 

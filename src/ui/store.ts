@@ -40,6 +40,7 @@ type State = {
   category: Category
   open: boolean
   quality: Quality
+  miniature: boolean
   shadows: boolean
   message: string
   icons: string[]
@@ -64,6 +65,7 @@ export const useGame = create<State>(() => ({
 
   open: true,
   quality: 'auto',
+  miniature: true,
   shadows: true,
   message: '',
   icons: [],
@@ -286,7 +288,12 @@ export function demolish() {
 }
 export function intervene() {
   const { world, selected } = get()
-  if (selected?.kind !== 'house' || world.stock.gold < danger.repair) return
+  if (
+    selected?.kind !== 'house' ||
+    world.conditions[address(selected)]?.fire === 100 ||
+    world.stock.gold < danger.repair
+  )
+    return
   const conditions = { ...world.conditions }
   delete conditions[address(selected)]
   set({ world: { ...world, conditions, stock: { gold: world.stock.gold - danger.repair } } })
@@ -339,18 +346,6 @@ export async function persist(action: 'save' | 'load' | 'fresh') {
     notify(it.error)
   }
 }
-export async function restoreAutomatic() {
-  const initial = get().world
-  try {
-    const saved = await slot(undefined, 'automatic')
-    if (get().world !== initial || !saved) return
-    if (compatible(saved)) set({ ...clear, world: saved })
-    else notify(it.automaticInvalid)
-  } catch {
-    notify(it.automaticError)
-  }
-}
-
 export function autosave() {
   let saved: World | undefined
   let writing = false

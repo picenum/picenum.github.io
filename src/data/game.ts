@@ -176,7 +176,6 @@ export const civic = {
   odeon: 'odeon',
 } as const
 export type Building = {
-  legacy?: boolean
   pavement?: number
   paving?: Building[]
   restored?: boolean
@@ -258,8 +257,7 @@ export const balance = {
   stepMs: 8000,
   regrow: 30,
 }
-export function size({ kind, turn, legacy }: Building) {
-  if (legacy && kind === 'plaza') return { w: 2, d: 2 }
+export function size({ kind, turn }: Building) {
   const { w, d } = specs[kind]
   return turn % 4 === 2 ? { w: d, d: w } : { w, d }
 }

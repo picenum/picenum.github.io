@@ -1,5 +1,23 @@
 import { balance, specs } from '../data/game'
 export const it = {
+  needsHill: 'Ruota il teatro con le gradinate verso monte o scegli un pendio più marcato.',
+  births: 'Nascite',
+  deaths: 'Decessi',
+  weddings: 'Matrimoni',
+  children: 'Bambini',
+  adults: 'Adulti',
+  elders: 'Anziani',
+  years: 'anni',
+  year: 'anno',
+  spouse: 'Coniuge',
+  parents: 'Genitori',
+  offspring: 'Figli',
+  gone: 'Non abita più in città.',
+  mission: 'I vigili stanno portando acqua dal pozzo.',
+  fireHelp: 'Collega vigili, pozzo e casa con una strada per spegnere il fuoco.',
+  offering: 'Sacrificio di cereali all’altare',
+  scheduled: 'Spettacolo in programma',
+  miniature: 'Effetto miniatura',
   needsWall: 'Tocca un tratto di mura esistente.',
   needsJunction:
     'Tocca il centro di due strade che si incrociano. Libera le 9 caselle attorno all’incrocio.',
@@ -24,6 +42,11 @@ export const it = {
   recall: 'Rientra al forte',
   merchant: 'Carovana in arrivo all’emporio',
   activities: {
+    talk: 'In conversazione con',
+    care: 'In visita all’ambulatorio',
+    bathe: 'Ai bagni pubblici',
+    extinguish: 'Porta l’acqua per spegnere il fuoco',
+    offering: 'Prepara l’offerta all’altare',
     perform: 'In scena al teatro',
     wall: 'Di guardia sul camminamento',
     meal: 'A mangiare in osteria',
@@ -43,8 +66,8 @@ export const it = {
   vineyard: 'Vigneto',
   winery: 'Cantina',
   sculptor: 'Scultore',
-  forum: 'Foro',
-  curia: 'Curia',
+  forum: 'Piazza porticata',
+  curia: 'Casa del consiglio',
   plaza: 'Piazza',
   gate: 'Porta',
   bridge: 'Ponte',
@@ -78,16 +101,16 @@ export const it = {
   catalog: 'Categorie',
   culture: 'Cultura',
   cultureHelp:
-    'Il servizio meno diffuso determina la cultura. Una domus con accesso a tutti e quattro i servizi diventa una villa.',
+    'Il servizio meno diffuso determina la cultura. Con tutti e quattro i servizi la casa con cortile diventa una villa.',
   cultureNeeds: { school: 'Istruzione', clinic: 'Cure', shrine: 'Culto', odeon: 'Spettacoli' },
   school: 'Scuola',
   library: 'Biblioteca',
-  shrine: 'Sacello',
+  shrine: 'Santuario',
   temple: 'Tempio',
   clinic: 'Ambulatorio',
-  actors: 'Attori',
+  actors: 'Compagnia teatrale',
   theater: 'Teatro',
-  odeon: 'Odeon',
+  odeon: 'Sala della musica',
   needsActors: 'Collega una compagnia di attori attiva entro 10 passi stradali.',
   reached: 'Case raggiunte',
   onStage: 'Compagnia in scena',
@@ -152,10 +175,10 @@ export const it = {
   shop: 'Bottega',
   depot: 'Emporio',
   furnitureCoverage: 'Case con mobili',
-  baths: 'Terme',
+  baths: 'Bagni pubblici',
   bathPlan: `Pozzo, magazzino e ${specs.baths.jobs} addetti. Fino a ${balance.bathHomes} case entro ${specs.baths.capacity} passi.`,
-  bathCoverage: 'Case servite dalle terme',
-  needsWell: `Serve un pozzo entro ${specs.well.capacity} celle dalle terme.`,
+  bathCoverage: 'Case servite dai bagni pubblici',
+  needsWell: `Serve un pozzo entro ${specs.well.capacity} celle dai bagni pubblici.`,
   needsFuel: `Servono ${balance.bathFuel} unità di legname nello stesso magazzino dopo il lavoro del falegname.`,
   heating: 'Focolare acceso',
   pauseWork: 'Sospendi attività',
@@ -167,10 +190,10 @@ export const it = {
     'Casa intonacata',
     'Casa con portico',
     'Casa a due piani',
-    'Domus con atrio',
-    'Villa con peristilio',
+    'Casa con cortile',
+    'Villa con giardino',
   ],
-  needs: ['Strada', 'Acqua', 'Viveri', 'Mobili', 'Terme'],
+  needs: ['Strada', 'Acqua', 'Viveri', 'Mobili', 'Bagni pubblici'],
   nextLevel: 'Per crescere',
   fulfilled: 'Tutti i servizi sono disponibili.',
   build: 'Costruisci',
@@ -179,7 +202,7 @@ export const it = {
     'Scava un pozzo entro sei celle.',
     'Verifica che il mercato abbia viveri, personale e un percorso libero.',
     'Rifornisci una bottega con i mobili del falegname o dell’emporio.',
-    'Collega le terme e assicurati che abbiano acqua, legna e personale.',
+    'Collega i bagni pubblici e assicurati che abbiano acqua, legna e personale.',
     'Completa i servizi culturali del quartiere per arrivare a 24 posti.',
   ],
   journey: 'Percorso di consegna',
@@ -190,7 +213,7 @@ export const it = {
   foundationFor: 'Base predisposta per',
   supported: 'Su sostruzione. Demolendo l’edificio conserverai la base.',
   slopeHelp:
-    'Sui pendii conferma prima la sostruzione, poi l’edificio. Strade e mura seguono il terreno. Le scarpate più ripide restano libere.',
+    'I campi seguono il pendio. Solo tempio, piazza porticata e casa del consiglio ammettono una sostruzione. Il teatro richiede una collina alle spalle degli spettatori.',
   woodHelp:
     'Gli alberi si rimuovono con la pala o costruendoci sopra. Solo il taglialegna ricava legname e lascia ricrescere gli alberi.',
   toolsHelp:
@@ -252,7 +275,7 @@ export const it = {
   intervene: 'Intervento urgente',
   recover: 'Ripristina i servizi o finanzia un intervento urgente.',
   prevention:
-    'Vigili e ingegneri proteggono le case. Acqua, dieta varia, terme e ambulatori riducono le malattie. Una casa scoperta può perdere 12 denari a ogni incursione.',
+    'Vigili e ingegneri proteggono le case. Acqua, dieta varia, bagni pubblici e ambulatori riducono le malattie. Una casa scoperta può perdere 12 denari a ogni incursione.',
   workAt: 'Lavora presso',
   resident: 'Residente',
   visit: 'Vai alla casa',
@@ -303,7 +326,7 @@ export const it = {
     sick: 'Qui ci ammaliamo spesso. Serve un ambulatorio.',
     defense: 'Se arrivano i predoni, chi proteggerà la nostra via?',
     show: 'Stasera ci ritroviamo tutti per lo spettacolo.',
-    bath: 'Dopo il lavoro vado alle terme. Finalmente posso riposare.',
+    bath: 'Dopo il lavoro vado ai bagni pubblici. Finalmente posso riposare.',
     variety: 'Finalmente a tavola abbiamo qualcosa di diverso!',
     happy: 'Qui si vive bene. Vorrei che la mia famiglia restasse.',
     market: 'Dal mercato si arriva a casa in pochi passi.',
@@ -316,7 +339,6 @@ export const it = {
   load: 'Carica partita',
   saved: 'Partita salvata',
   automaticError: 'Salvataggio automatico non disponibile.',
-  automaticInvalid: 'Impossibile riprendere il salvataggio automatico.',
   loaded: 'Partita caricata',
   empty: 'Nessun salvataggio',
   error: 'Archivio non disponibile',
@@ -376,7 +398,7 @@ export const it = {
     fort: 'Alloggia fino a 16 soldati. Seleziona un soldato o il forte per spostare il reparto. Richiamalo per ricevere rinforzi.',
     butcher: 'Lavora 2 suini dal magazzino e consegna 6 razioni di carne al granaio.',
     tavern:
-      'Thermopolium con banco caldo. Una misura di vino e una di pane o carne per quattro famiglie vicine.',
+      'Osteria con banco caldo. Una misura di vino e una di pane o carne per quattro famiglie vicine.',
     bakery: 'Con 3 misure di grano produce 7 pani per il granaio. Il mercato distribuisce il pane.',
     press: 'Da 3 misure di olive ricava 3 anfore di olio. Il mercato attinge al magazzino.',
     vineyard: 'Invia 6 ceste d’uva al granaio per la cantina o gli scambi.',
@@ -397,7 +419,8 @@ export const it = {
     potter: 'Trasforma 3 unità di argilla in 4 ceramiche.',
     goldsmith: 'Trasforma 3 unità di metallo in 2 gioielli.',
     smith: 'Trasforma 2 unità di metallo in 2 armi.',
-    watch: 'Previene e spegne gli incendi entro 12 passi stradali.',
+    watch:
+      'Sorveglia le case entro 12 passi. Per spegnere un incendio serve un pozzo raggiungibile su strada.',
     engineers:
       'Riparano le case entro 14 passi. Dal 70% di danni usano un blocco di travertino, se disponibile, per un ripristino immediato.',
     tower:
@@ -409,9 +432,10 @@ export const it = {
     library: 'Estende l’istruzione fino a 16 passi stradali. Può sostituire la scuola.',
     clinic: 'Due addetti offrono cure entro 11 passi stradali.',
     shrine: 'Piccolo luogo di culto su strada. Serve le case entro 5 passi senza addetti.',
-    temple: 'Due addetti assicurano il culto fino a 16 passi stradali.',
+    temple: 'Due addetti celebrano sacrifici di cereali e assicurano il culto entro 16 passi.',
     actors: 'La compagnia porta spettacoli nei teatri entro 10 passi stradali.',
-    theater: 'Con una compagnia di attori vicina offre spettacoli entro 22 passi stradali.',
+    theater:
+      'Orienta le gradinate verso monte. Una compagnia vicina offre spettacoli entro 22 passi stradali.',
     odeon: 'Offre musica e spettacoli entro 7 passi stradali senza una compagnia di attori.',
 
     carpenter: 'Trasforma tre unità di legname in quattro mobili. Richiede un magazzino collegato.',
@@ -423,13 +447,42 @@ export const it = {
     market:
       'Due addetti ritirano viveri dal granaio e servono fino a quattro case entro 14 passi stradali.',
     house: 'Da 4 a 24 posti con servizi, merci e cultura.',
-    baths: `Con un pozzo e ${balance.bathFuel} unità di legname per ciclo, ${specs.baths.jobs} addetti servono fino a ${balance.bathHomes} case entro ${specs.baths.capacity} passi stradali. Le terme aumentano la soddisfazione e permettono alle case arredate di diventare domus.`,
+    baths: `Con un pozzo e ${balance.bathFuel} unità di legname per ciclo, ${specs.baths.jobs} addetti servono fino a ${balance.bathHomes} case entro ${specs.baths.capacity} passi stradali. I bagni pubblici aumentano la soddisfazione e permettono alle case arredate di diventare case con cortile.`,
     farm: `Lavora i campi vicini e collegati.`,
-    field: `Produce cereali con una fattoria attiva vicina.`,
+    field: `Segue il pendio e produce cereali con una fattoria attiva vicina.`,
     forest: `Taglia alberi entro 10 celle. Deposita ${balance.yield.forest} unità di legname nel magazzino.`,
     quarry: `Deposita ${balance.yield.quarry} blocchi di travertino nel magazzino.`,
     granary: `+${specs.granary.capacity} posti per i viveri.`,
     store: `+${specs.store.capacity} posti condivisi per materie prime e manufatti.`,
     well: `Rifornisce le case entro ${specs.well.capacity} celle.`,
   },
+}
+
+export function citizenName(id: number) {
+  const suffix = Math.floor(id / (it.names.length * it.families.length))
+  return (
+    it.names[id % it.names.length] +
+    ' ' +
+    it.families[Math.floor(id / it.names.length) % it.families.length] +
+    (suffix ? ' ' + (suffix + 1) : '')
+  )
+}
+export const landing = {
+  title: 'Picenum',
+  subtitle: 'Una città tra due fiumi',
+  resume: 'Continua',
+  manual: 'Carica partita',
+  fresh: 'Nuova partita',
+  credits: 'Crediti',
+  back: 'Indietro',
+  loading: 'Preparazione della città…',
+  error: 'Impossibile aprire la partita. Riprova.',
+  local: 'I salvataggi restano su questo dispositivo.',
+  replace: 'Sostituire la partita automatica? La copia manuale resterà disponibile.',
+  incompatible: 'Questa versione richiede una nuova partita.',
+  storage: 'Archivio locale non disponibile.',
+  authors: 'PICENUM · Progetto e modelli originali',
+  source: 'Rilievo Copernicus GLO-30 · Idrografia OpenStreetMap',
+  sources: 'Fonti e licenze geografiche',
+  tools: 'Three.js, React, Zustand e Lucide · Caratteri Cinzel e Lato',
 }

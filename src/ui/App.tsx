@@ -1,5 +1,6 @@
 import { seconds } from '../simulation/march'
-import { activity, residents, thought } from '../simulation/citizens'
+import { years } from '../simulation/life'
+import { activity, residents, thought, ritual, festival } from '../simulation/citizens'
 import { useEffect, useRef, type ReactNode } from 'react'
 import {
   Settings,
@@ -61,11 +62,10 @@ import {
   toggleWork,
   clock,
   autosave,
-  restoreAutomatic,
   type Quality,
 } from './store'
 import { Emblem, Icon } from './Art'
-import { it } from './it'
+import { it, citizenName } from './it'
 function Button({
   label,
   click,
@@ -163,28 +163,25 @@ function Panel() {
   const s = useGame(),
     { world: w, panel, selected: b } = s
   if (s.citizen !== null) {
-    const person = residents(w)[s.citizen]
+    const person = residents(w).find((p) => p.id === s.citizen)
     const task = person && activity(person, seconds(w))
     const id = s.citizen
-    const name =
-      it.names[id % it.names.length] +
-      ' ' +
-      it.families[Math.floor(id / it.names.length) % it.families.length]
-    const suffix = Math.floor(id / (it.names.length * it.families.length))
+    const citizen = w.census.people.find((p) => p.id === id)
+    const age = citizen ? years(citizen, w.cycle) : 0
+    const children = w.census.people.filter((p) => p.parents?.includes(id))
     return (
       <section className="panel frame">
         <div className="heading">
-          <h2>
-            {name}
-            {suffix ? ' ' + (suffix + 1) : ''}
-          </h2>
+          <h2>{citizenName(id)}</h2>
           <Button label={it.close} click={cancel}>
             <X />
           </Button>
         </div>
-        {person && (
+        {!person && <p>{it.gone}</p>}
+        {person && citizen && (
           <>
             <small>
+              {age} {age === 1 ? it.year : it.years} ·{' '}
               {person.job
                 ? it.workAt + ' · ' + it[person.job.kind]
                 : person.age === 'child'
@@ -193,7 +190,33 @@ function Panel() {
                     ? it.elder
                     : it.resident}
             </small>
-            {person.haul ? <p>{it.hauling}</p> : task && <p>{it.activities[task.purpose]}</p>}
+            {citizen.spouse !== undefined && (
+              <p>
+                {it.spouse} · {citizenName(citizen.spouse)}
+              </p>
+            )}
+            {citizen.parents && (
+              <p>
+                {it.parents} · {citizen.parents.map(citizenName).join(', ')}
+              </p>
+            )}
+            {children.length > 0 && (
+              <p>
+                {it.offspring} · {children.map((p) => citizenName(p.id)).join(', ')}
+              </p>
+            )}
+            {person.haul ? (
+              <p>{it.hauling}</p>
+            ) : (
+              task && (
+                <p>
+                  {it.activities[task.purpose]}{' '}
+                  {task.purpose === 'talk' &&
+                    task.partner !== undefined &&
+                    citizenName(task.partner)}
+                </p>
+              )
+            )}
             <p className="citizen">«{it.thoughts[thought(w, id, person.home)]}»</p>
             <button
               className="action"
@@ -295,7 +318,20 @@ function Panel() {
                   {it.bonus} · {service.bonus}
                 </p>
               )}
-              {service.performances.has(b) && <p>{it.onStage}</p>}
+              {service.performances.has(b) && (
+                <p>
+                  {seconds(w) % festival >= 44 &&
+                  seconds(w) % festival < 57 &&
+                  residents(w).some((p) =>
+                    p.legs.some((l) => l.target === b && l.purpose === 'perform'),
+                  )
+                    ? it.onStage
+                    : it.scheduled}
+                </p>
+              )}
+              {b.kind === 'temple' && service.active.has(b) && ritual(seconds(w)) && (
+                <p>{it.offering}</p>
+              )}
               {issue === 'needsActors' && (
                 <button className="action" onClick={() => choose('actors')}>
                   {it.build} · {it.actors}
@@ -396,15 +432,17 @@ function Panel() {
                       .filter(Boolean)
                       .join(' · ') || it.none}
                   </small>
-                  {condition && Math.max(...Object.values(condition)) > 0 && (
-                    <button
-                      className="action"
-                      disabled={w.stock.gold < danger.repair}
-                      onClick={intervene}
-                    >
-                      {it.intervene} <Cost amount={danger.repair} />
-                    </button>
-                  )}
+                  {condition &&
+                    condition.fire !== 100 &&
+                    Math.max(...Object.values(condition)) > 0 && (
+                      <button
+                        className="action"
+                        disabled={w.stock.gold < danger.repair}
+                        onClick={intervene}
+                      >
+                        {it.intervene} <Cost amount={danger.repair} />
+                      </button>
+                    )}
                   <div className="row total">
                     {it.level} {level}/{amenities.length + 1}{' '}
                     <b>
@@ -426,7 +464,13 @@ function Panel() {
                     ))}
                   </div>
                   {service.emergencies.has(b) ? (
-                    <small>{it.recover}</small>
+                    <small>
+                      {condition?.fire === 100
+                        ? [...service.brigade.missions.values()].some((m) => m.house === b)
+                          ? it.mission
+                          : it.fireHelp
+                        : it.recover}
+                    </small>
                   ) : next ? (
                     <>
                       <h3>{it.nextLevel}</h3>
@@ -474,6 +518,15 @@ function Panel() {
               onChange={(e) => set({ shadows: e.target.checked })}
             />
           </label>
+          <label>
+            {it.miniature}
+            <input
+              type="checkbox"
+              checked={s.miniature && s.quality !== 'low'}
+              disabled={s.quality === 'low'}
+              onChange={(e) => set({ miniature: e.target.checked })}
+            />
+          </label>
           <h3>{it.help}</h3>
           <p>{it.instructions}</p>
           <p>{it.guide}</p>
@@ -505,21 +558,13 @@ export function App() {
       set({ message: it.noGL })
       return
     }
-    let cancelled = false
-    let stop: (() => void) | undefined
-    void restoreAutomatic().then(() => {
-      if (cancelled || !canvas.current) return
-      mount(canvas.current)
-      const stopClock = clock()
-      const stopAutosave = autosave()
-      stop = () => {
-        stopClock()
-        stopAutosave()
-      }
-    })
+
+    mount(canvas.current!)
+    const stopClock = clock()
+    const stopAutosave = autosave()
     return () => {
-      cancelled = true
-      stop?.()
+      stopClock()
+      stopAutosave()
     }
   }, [])
   const { b: draft, route, fresh, issue } = plan(s)
@@ -547,7 +592,7 @@ export function App() {
           </button>
           <button aria-label={it.people} title={it.town} onClick={() => toggle('town')}>
             <Icon id="people" />
-            <span>{w.people.toLocaleString('it-IT')}</span>
+            <span>{w.census.people.length.toLocaleString('it-IT')}</span>
             <span className="currency">{it.people}</span>
           </button>
         </div>

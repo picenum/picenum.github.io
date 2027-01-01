@@ -1,3 +1,4 @@
+import { founders } from './life'
 import { expect, it } from 'vitest'
 import { advance, start, clearLots } from './world'
 import { balance, empty, key, size, specs, type Building } from '../data/game'
@@ -60,7 +61,7 @@ it('distribuisce un raccolto attraverso il mercato e applica imposte e salari', 
   expect(taxed.happiness).toBeLessThan(report.happiness)
   expect(taxed.taxes).toBeGreaterThan(report.taxes)
   advance(w, balance.stepMs)
-  expect(w.people).toBe(17)
+  expect(w.census.people.length).toBe(17)
   expect(w.inventory[key(3, -2)].grain).toBe(42)
   expect(grow(17, 17, true, 80)).toBe(17)
   expect(grow(17, 22, false, 80)).toBe(16)
@@ -104,7 +105,7 @@ it('interrompe le consegne quando si spezza la strada', () => {
 })
 function commercialTown() {
   const w = start()
-  w.people = 32
+  w.census = founders(w.buildings, 32)
   for (const b of [
     { ...house, kind: 'store' as const, x: 1, z: -4 },
     { ...house, kind: 'depot' as const, x: 4, z: 1 },
@@ -174,10 +175,10 @@ it('aggira un lotto con strade e mura e riusa i capi già pagati', async () => {
 })
 it('blocca le collisioni sulle punte dei lotti obliqui', () => {
   const rotated = { ...house, turn: 1 }
-  expect(validate([rotated], balance.stock, { ...house, kind: 'road', x: 2, z: 0 })).toBe(
+  expect(validate([rotated], balance.stock, { ...house, kind: 'wall', x: 2, z: 0 })).toBe(
     'occupied',
   )
-  expect(validate([rotated], balance.stock, { ...house, kind: 'road', x: 2, z: 2 })).toBeNull()
+  expect(validate([rotated], balance.stock, { ...house, kind: 'wall', x: 2, z: 2 })).toBeNull()
 })
 it('traccia una strada continua con posa atomica', async () => {
   const { roadPlan, roadIssue, placeRoads } = await import('./roads')
@@ -250,7 +251,7 @@ it('prepara il lotto inclinato in due fasi e restituisce la base dopo la demoliz
   const { proposal, price } = await import('./construction')
   const { toggleRemoval, cancel } = await import('../ui/store')
   const w = start(),
-    lot = { ...house, x: -45, z: 12, turn: 1 }
+    lot = { ...house, kind: 'temple' as const, x: -45, z: 12, turn: 1 }
   const base = proposal(lot, w.buildings)
   expect(base.support).toBe('base')
   expect(validate(w.buildings, w.stock, lot)).toBe('foundationRequired')
@@ -260,8 +261,9 @@ it('prepara il lotto inclinato in due fasi e restituisce la base dopo la demoliz
   expect(finished.support).toBe('built')
   expect(place(w.buildings, { gold: 0 }, finished)).toBe(false)
   expect(place(w.buildings, w.stock, finished)).toBe(true)
-  expect(economy(w).houses).toHaveLength(5)
-  expect(w.stock.gold).toBe(balance.stock.gold - price(base) - specs.house.cost)
+  expect(economy(w).houses).toHaveLength(4)
+  expect(w.buildings).toContainEqual(finished)
+  expect(w.stock.gold).toBe(balance.stock.gold - price(base) - specs.temple.cost)
   useGame.setState({ world: w })
   toggleRemoval()
   pick(lot, true, finished)
@@ -320,7 +322,7 @@ it('non alimenta un secondo impianto quando lo stesso quartiere è già coperto'
   const { town, store } = bathDistrict()
   const extra: Building = { kind: 'baths', x: 1, z: 3, turn: 6 }
   expect(place(town.buildings, town.stock, extra)).toBe(true)
-  town.people = 40
+  town.census = founders(town.buildings, 40)
   store.wood = 7
   const report = economy(town)
   expect(report.blocked.get(extra)).toBe('noHomes')
@@ -346,7 +348,7 @@ it('sospende e riapre il servizio liberando personale e combustibile', async () 
 
 it('ripartisce le case fra impianti rispettando il limite e senza duplicare gli utenti', () => {
   const { town, baths, store } = bathDistrict()
-  town.people = 40
+  town.census = founders(town.buildings, 40)
   store.wood = 7
   for (const x of [-7, -9, -11]) {
     for (const i of [x + 1, x]) {
@@ -368,7 +370,7 @@ it('ripartisce le case fra impianti rispettando il limite e senza duplicare gli 
 
 it('il teatro richiede attori attivi raggiungibili e l’odeon può sostituirlo', () => {
   const w = start()
-  w.people = 40
+  w.census = founders(w.buildings, 40)
   const theater: Building = { ...house, kind: 'theater', x: 1, z: 3 }
   const actors: Building = { ...house, kind: 'actors', x: -2, z: 3 }
   w.buildings.push(theater)
@@ -385,7 +387,7 @@ it('il teatro richiede attori attivi raggiungibili e l’odeon può sostituirlo'
 
 it('solo le domus raggiunte da tutti i servizi culturali diventano ville', () => {
   const { town } = bathDistrict()
-  town.people = 48
+  town.census = founders(town.buildings, 48)
   for (let z = 5; z <= 10; z++) town.buildings.push({ ...house, kind: 'road', z })
   town.buildings.push(
     { ...house, kind: 'library', x: 1, z: 3 },
@@ -403,4 +405,36 @@ it('solo le domus raggiunte da tutti i servizi culturali diventano ville', () =>
   expect(r.cultureScore).toBe(r.culture.odeon.size * 25)
   town.buildings = town.buildings.filter((b) => b.kind !== 'road' || b.z !== 6)
   expect(economy(town).beds).toBe(80)
+})
+
+it('affianca una casa a 45° alla carreggiata fino al gomito, in entrambi gli ordini di posa', async () => {
+  const { roadPlan, frontage, roadIssue, joins, occupancy } = await import('./roads')
+  for (const sign of [-1, 1]) {
+    const from = { x: -3, z: 3 * sign },
+      to = { x: 1, z: -sign }
+    const road = roadPlan(from, to)
+    const corner = [...road, { ...to, kind: 'road' as const, x: 2, z: 0, turn: 1 }]
+    const lot = { ...house, x: -2, z: sign === 1 ? -1 : 0, turn: sign === 1 ? 1 : 3 }
+    expect(frontage({ ...lot, turn: 0 }, corner) % 2).toBe(1)
+    expect(validate(corner, balance.stock, lot)).toBeNull()
+    expect(roadPlan(from, to, 0, [lot])).toEqual(road)
+    expect(roadIssue([lot], balance.stock, corner)).toBeNull()
+    const town = [...corner, lot],
+      grid = occupancy(town),
+      edges = joins(town)
+    for (const [i, r] of corner.entries()) {
+      expect(grid.get(key(r.x, r.z))).toBe(r)
+      if (i) expect(edges.get(corner[i - 1])).toContain(r)
+    }
+    expect(district(town, 10).linked.has(lot)).toBe(true)
+    expect(validate(corner, balance.stock, { ...lot, x: -1 })).toBe('occupied')
+  }
+})
+it('blocca il raccordo che attraverserebbe lo spigolo della casa fra due nodi liberi', () => {
+  const lot = { ...house, turn: 1 }
+  const a: Building = { kind: 'road', x: 2, z: 0, turn: 0 },
+    b = { ...a, z: 1 }
+  expect(validate([a], balance.stock, lot)).toBeNull()
+  expect(validate([a, b], balance.stock, lot)).toBe('occupied')
+  expect(validate([lot, a], balance.stock, b)).toBe('occupied')
 })

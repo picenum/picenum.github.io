@@ -3,7 +3,7 @@ import { gate, bridge, monuments } from './monuments'
 import { production } from './production'
 import { civicBuilding, residence, baths, warehouse, roof, room, door } from './architecture'
 import { type Building, steps, size, specs, linear } from '../data/game'
-import { bounds, rules } from '../simulation/construction'
+import { bounds, footprint, rules } from '../simulation/construction'
 import { hash, waterLevel, height } from '../world/terrain'
 import { joins } from '../simulation/roads'
 import { Kit } from './shapes'
@@ -28,13 +28,117 @@ function logs(k: Kit, x: number, z: number) {
       k.log('#ecc080', px, 0.11 + i * 0.16, z + 0.57, 0.15, 0.018, 0.15, 0, Math.PI / 2)
     }
 }
+// Set the stage below the crest. Upper tiers absorb the rise of the hillside.
+export function platform(b: Building, hi = bounds(b).hi) {
+  if (b.kind !== 'theater') return hi
+  const { x, z, c, s } = footprint(b)
+  let base = hi - 0.8
+  for (let u = -2; u <= 2; u += 0.5)
+    for (let v = -2; v <= 2; v += 0.5) {
+      const tier = Math.min(0.8, Math.max(0, (Math.hypot(u, v + 0.49) - 0.58) * 0.66))
+      base = Math.max(base, height(x + c * u + s * v, z - s * u + c * v) - (v > 0 ? tier : 0))
+    }
+  return base
+}
+function furrows(k: Kit, b: Building) {
+  const { x, z, c, s } = footprint(b)
+  const ground = (u: number, v: number) => height(x + c * u + s * v, z - s * u + c * v)
+  for (let i = -7; i <= 7; i++) {
+    const u = i * 0.193
+    for (const v of [-0.48, 0.48]) {
+      const a = ground(u, v - 0.48),
+        h = ground(u, v + 0.48)
+      const pitch = Math.atan2(a - h, 0.96)
+      const length = 0.96 / Math.cos(pitch)
+      const y = (a + h) / 2
+      k.box('#805637', u, y - 0.11, v, 0.196, 0.35, length + 0.03, 0, pitch)
+      k.wheat(
+        ['#c79b45', '#dcb15a', '#b48a3b'][Math.abs(i) % 3],
+        u,
+        y + 0.099,
+        v,
+        0.163,
+        0.11 + hash(x + i, z + v) * 0.079,
+        length * 0.98,
+        0,
+        pitch,
+      )
+    }
+  }
+}
+
+function arcades(k: Kit, b: Building, base: number) {
+  const { x, z, c, s, w, d } = footprint(b)
+  for (let side = 0; side < 4; side++) {
+    const a = (side * Math.PI) / 2,
+      cs = Math.cos(a),
+      sn = Math.sin(a)
+    const n = side % 2 ? d : w,
+      edge = (side % 2 ? w : d) / 2
+    for (let i = 0; i < n; i++) {
+      const u = i + 0.5 - n / 2,
+        px = u * cs + edge * sn,
+        pz = edge * cs - u * sn
+      const rise = base - height(x + px * c + pz * s, z + pz * c - px * s)
+      if (rise < 0.58) continue
+      const part = (
+        color: string,
+        offset: number,
+        y: number,
+        width: number,
+        h: number,
+        depth: number,
+        tilt = 0,
+      ) =>
+        k.box(
+          color,
+          px + offset * cs + sn * 0.04,
+          y,
+          pz - offset * sn + cs * 0.04,
+          width,
+          h,
+          depth,
+          a,
+          0,
+          tilt,
+        )
+      part('#42392d', 0, -0.43 - rise / 2, 0.67, rise, 0.036)
+      for (let j = -5; j <= 5; j++) {
+        const angle = (j * Math.PI) / 11
+        part(
+          '#41382b',
+          0.32 * Math.sin(angle),
+          -0.43 + 0.16 * Math.cos(angle),
+          0.099,
+          0.32 * Math.cos(angle) + 0.04,
+          0.04,
+        )
+        part(
+          j % 2 ? '#b8a48d' : '#cebea6',
+          0.39 * Math.sin(angle),
+          -0.43 + 0.32 * Math.cos(angle),
+          0.12,
+          0.15,
+          0.105,
+          -angle,
+        )
+      }
+      for (const sign of [-1, 1]) part('#b29e88', sign * 0.395, -0.43 - rise / 2, 0.135, rise, 0.1)
+    }
+  }
+}
 export function model(k: Kit, b: Building, icon = false, level = 1) {
   const { x, z, turn, kind } = b,
     { w, d } = size(b)
-  const { hi, lo } = icon ? { hi: 0, lo: 0 } : bounds(b)
+  const { hi: top, lo } = icon ? { hi: 0, lo: 0 } : bounds(b)
+  const hi = icon ? 0 : platform(b, top)
+  if (kind === 'field' && !icon) {
+    k.at(x + w / 2, 0, z + d / 2, (turn * Math.PI) / 4)
+    return furrows(k, b)
+  }
   const road = kind === 'road'
   k.at(icon ? 0 : x + w / 2, icon ? 0 : hi + 0.02, icon ? 0 : z + d / 2, (turn * Math.PI) / 4)
-  const { w: a, d: l } = b.legacy ? { w: 2, d: 2 } : specs[kind]
+  const { w: a, d: l } = specs[kind]
   const depth = hi - lo + 0.09
   if (kind === 'gate') return gate(k)
   if (kind === 'bridge') return bridge(k, 3, 1)
@@ -91,14 +195,26 @@ export function model(k: Kit, b: Building, icon = false, level = 1) {
       }
     }
     k.box('#d2c2a6', 0, -0.013, 0, a + 0.055, 0.072, l + 0.055)
+    arcades(k, b, hi)
     if (b.support === 'base') return
   }
   if (!b.support) k.box('#b59a68', 0, -depth / 2, 0, a, depth, l)
-  k.box('#cfb37a', 0, 0.006, 0, a - 0.05, 0.022, l - 0.05)
+  if (kind === 'temple' || kind === 'theater') {
+    for (let i = 0; i < a * 2; i++)
+      for (let j = 0; j < l * 2; j++)
+        k.plaster(
+          (i + j) % 3 ? '#d7c29e' : '#d0b894',
+          (i + 0.5 - a) * 0.5,
+          0.006,
+          (j + 0.5 - l) * 0.5,
+          0.492,
+          0.024,
+          0.492,
+        )
+  } else k.plaster('#cfb37a', 0, 0.006, 0, a - 0.05, 0.022, l - 0.05)
   const width = kind === 'house' && level < 3 ? 0.87 : kind === 'well' ? 0.81 : 1
   k.resize(width, elevationScale(kind), width)
-  if (monuments(k, kind, level, b.legacy) || production(k, kind, icon) || civicBuilding(k, kind))
-    return
+  if (monuments(k, kind, level) || production(k, kind, icon) || civicBuilding(k, kind)) return
   if (kind === 'house') {
     residence(k, x, z, level)
     return
@@ -191,6 +307,10 @@ export function model(k: Kit, b: Building, icon = false, level = 1) {
     }
   }
   if (kind === 'well') {
+    k.log(dark, 0, 0.895, 0, 0.065, 0.756, 0.065, 0, 0, Math.PI / 2)
+    k.log('#bb9661', 0, 0.702, 0, 0.018, 0.38, 0.018)
+    k.log(timber, 0, 0.592, 0, 0.156, 0.19, 0.156)
+    for (const h of [0.525, 0.656]) k.log('#4e493e', 0, h, 0, 0.167, 0.023, 0.167)
     k.log(stone, 0, 0.24, 0, 0.74, 0.46, 0.74)
     k.log('#245053', 0, 0.476, 0, 0.53, 0.012, 0.53)
     for (const i of [-1, 1]) k.box(timber, i * 0.32, 0.69, 0, 0.065, 0.75, 0.08)
@@ -249,7 +369,7 @@ export function fittings(k: Kit, list: Building[], fresh?: Set<Building>) {
       }
       continue
     }
-    if (!neighbors.length) {
+    if (!neighbors.length && b.kind !== 'road') {
       model(k, b)
       continue
     }
@@ -260,7 +380,7 @@ export function fittings(k: Kit, list: Building[], fresh?: Set<Building>) {
     )
       continue
     const wall = b.kind === 'wall'
-    const width = wall ? 0.47 : 0.71
+    const width = wall ? 0.47 : rules.roadRadius * 2
     k.at(b.x + 0.5, y, b.z + 0.5)
     k.log(wall ? '#a4937d' : '#c6ad89', 0, wall ? 0.18 : -0.25, 0, width, wall ? 1.26 : 0.5, width)
     if (wall) k.box(stone, 0, 0.87, 0, 0.43, 0.19, 0.43, (b.turn * Math.PI) / 4)

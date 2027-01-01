@@ -1,3 +1,4 @@
+import { stage } from '../simulation/life'
 import { key, storageFor, danger, cultureServices, goods, prices, type Order } from '../data/game'
 import { services } from '../simulation/services'
 import { view } from '../input/camera'
@@ -89,7 +90,7 @@ export function Advisor() {
             <Icon id="people" />
             {it.housing}
             <b>
-              {w.people} / {r.beds}
+              {w.census.people.length} / {r.beds}
             </b>
           </div>
           <div className="row">
@@ -104,6 +105,15 @@ export function Advisor() {
             {it.happiness}
             <b>{r.happiness}%</b>
           </div>
+          <p>
+            {it.children} {w.census.people.filter((p) => stage(p, w.cycle) === 'child').length} ·{' '}
+            {it.adults} {w.census.people.filter((p) => stage(p, w.cycle) === 'adult').length} ·{' '}
+            {it.elders} {w.census.people.filter((p) => stage(p, w.cycle) === 'elder').length}
+          </p>
+          <small>
+            {it.weddings} {w.census.weddings} · {it.births} {w.census.births} · {it.deaths}{' '}
+            {w.census.deaths}
+          </small>
           <h3>{it.safety}</h3>
           {r.emergencies.size > 0 && (
             <strong className="bad">

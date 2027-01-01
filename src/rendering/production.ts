@@ -13,10 +13,12 @@ export function production(k: Kit, kind: Kind, icon: boolean) {
   if (kind === 'sheepfold') {
     k.box('#889152', 0, 0.032, 0, 2.95, 0.053, 1.96)
     for (const s of [-1, 1]) {
-      for (let j = 0; j < 7; j++) k.box(wood, j * 0.46 - 1.38, 0.22, s * 0.91, 0.06, 0.42, 0.058)
+      for (let j = 0; j < 7; j++)
+        if (s < 0 || j !== 3) k.box(wood, j * 0.46 - 1.38, 0.22, s * 0.91, 0.06, 0.42, 0.058)
       for (let j = 0; j < 3; j++) k.box(wood, s * 1.38, 0.22, j * 0.45 - 0.45, 0.06, 0.42, 0.058)
       for (const h of [0.14, 0.32]) {
-        k.box(wood, 0, h, s * 0.91, 2.83, 0.04, 0.05)
+        if (s < 0) k.box(wood, 0, h, -0.91, 2.83, 0.04, 0.05)
+        else for (const side of [-1, 1]) k.box(wood, side * 0.827, h, 0.91, 1.15, 0.04, 0.05)
         k.box(wood, s * 1.38, h, 0, 0.05, 0.04, 1.84)
       }
     }

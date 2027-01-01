@@ -15,21 +15,26 @@ Aprire l'indirizzo indicato da Vite. Per le installazioni da lockfile usare `npm
 
 ## Prima partita
 
+La schermata iniziale offre Nuova partita, Continua per la copia automatica, Carica partita per quella manuale e Crediti. Il motore 3D e il terreno vengono scaricati solo entrando in partita. In Impostazioni si può disattivare l’effetto miniatura. Il profilo Basso lo esclude sempre.
+
+
 - Sposta la vista trascinando, con WASD o con le frecce. Usa pinch o rotella per lo zoom, Q/E o i pulsanti per ruotare. La bussola orienta a nord, il mirino ripristina la vista.
 - Apri Costruzioni, scegli la categoria e tocca la miniatura. Abitato contiene casa, strada, mura, porta e ponte. Durante la posa il catalogo si richiude e alla fine ritrovi la categoria scelta. I tasti 1–9 richiamano i nove strumenti originali. Indica una cella, ruota con R o con la freccia curva e conferma con ✓ o Invio. Ogni pressione di R ruota di 45°. Per strade e mura puoi confermare il pezzo singolo o indicare anche la fine di un percorso. Rosso indica una posizione non valida. Esci con X o Esc. Lo strumento resta attivo dopo la posa. Rimuovi o Canc attiva la demolizione ripetuta con conferma.
 - Vicino a una strada diagonale, l’edificio si orienta verso la carreggiata. Puoi sempre ruotarlo a mano. Quando compare «Sostruzione», conferma prima la base, poi l’edificio. Puoi anche selezionare la base e completarla in seguito. La piazza si centra automaticamente sull’incrocio e la torre sul muro selezionato.
 - Le costruzioni costano solo denari. Le scarpate grigio-brune e le sponde troppo vicine all’acqua restano libere. Puoi togliere un albero con la pala oppure costruirci sopra. Solo il taglialegna ricava legname e permette la ricrescita.
 - Aggiungi un secondo campo vicino alla fattoria quando i consumi superano il raccolto. Tocca il mercato per vedere il percorso verso il granaio e le case raggiunte. Collega un magazzino, un taglialegna, un falegname e una bottega per distribuire mobili.
-- Tocca una casa per vedere i servizi presenti e scegliere la prossima costruzione. Per arrivare a una domus da 20 posti collega anche le terme a un magazzino di legname e scava un pozzo entro sei celle. Con istruzione, cure, culto e spettacoli la domus diventa una villa da 24 posti. Puoi sospendere e riaprire le attività per ridistribuire la manodopera.
+- Tocca una casa per vedere i servizi presenti e scegliere la prossima costruzione. Per arrivare a una casa con cortile da 20 posti collega anche i bagni pubblici a un magazzino di legname e scava un pozzo entro sei celle. Con istruzione, cure, culto e spettacoli la casa con cortile diventa una villa da 24 posti. Puoi sospendere e riaprire le attività per ridistribuire la manodopera.
 - Tocca gli abitanti per controllare i servizi della città. Tocca i denari per regolare salari e imposte e impostare le soglie di acquisto e vendita. Gli scambi richiedono un emporio attivo e depositi collegati.
 - Tocca i cittadini sulle strade per leggere la loro opinione e raggiungere la casa. In Sicurezza trovi vigili, ingegneri, torri, caserme e forti. Il pannello Città mostra i rischi dei quartieri e la prossima incursione.
 - Per un ponte a un’arcata, tocca il fiume. Controlla l’anteprima fra le rive, ruota se serve e conferma. Collega una strada a ciascuna estremità. Per una porta, tocca la strada fra due tratti di mura.
 - In Campi e allevamenti trovi anche vigneto, porcile e ovile. L’ovile rifornisce di lana la tessitura, disponibile in Artigianato. Magazzino e bottega permettono di distribuire le stoffe. Il macello in Alimenti trasforma i suini del magazzino in carne per il granaio. In Materie prime trovi le attività estrattive, in Artigianato le botteghe di produzione, compreso lo scultore.
-- In Opere pubbliche trovi foro, curia, osteria e piazza. Tocca l’incrocio di due strade lasciando libere le caselle laterali. La piazza di 3 × 3 caselle resta percorribile e riceve una statua appena disponibile in magazzino.
+- In Opere pubbliche trovi piazza porticata, casa del consiglio, osteria e piazza. Tocca l’incrocio di due strade lasciando libere le caselle laterali. La piazza di 3 × 3 caselle resta percorribile e riceve una statua appena disponibile in magazzino.
 - Per una ronda costruisci le mura e tocca un tratto con lo strumento Torre. Collega alla strada un punto delle mura entro sette passi dalla torre. La guardia percorre il camminamento.
 - Collega caserma, forte e magazzino alla stessa rete. Una caserma con due istruttori invia al forte una recluta per ciclo, se c’è un lavoratore libero e puoi fornirgli un’arma. Seleziona un soldato o il forte, scegli «Sposta il reggimento», tocca la destinazione e conferma la marcia. «Rientra al forte» riporta il reparto al cortile per completare i 16 posti.
-- Avvicinati per vedere contadini, pastori, minatori e artigiani al lavoro, bambini, anziani e animali domestici. Tocca chi spinge un carretto per vedere l’impiego del trasportatore. Gli immigrati raggiungono le case e i mercanti entrano in città quando l’emporio ha scambi da concludere.
-- Il dischetto salva. L’ingranaggio sospende la simulazione e apre le impostazioni, dove puoi caricare o ricominciare. Il gioco salva automaticamente le modifiche e riprende la città all’apertura. Il dischetto conserva una copia manuale separata. Entrambe le copie sono locali al browser.
+- Avvicinati per vedere contadini, pastori, minatori e artigiani al lavoro, bambini e anziani. Tocca chi spinge un carretto per vedere l’impiego del trasportatore. Gli immigrati raggiungono le case e i mercanti entrano in città quando l’emporio ha scambi da concludere.
+- Tocca un abitante per consultarne famiglia, età e attività. Il pannello Città riporta matrimoni, nascite e decessi. Per spegnere un incendio, collega casa, vigili e pozzo alla stessa rete stradale.
+- I campi seguono i pendii. Solo il tempio, la piazza porticata e la casa del consiglio ammettono una sostruzione. Per il teatro scegli una collina, ruota le gradinate verso monte e collega una compagnia teatrale.
+- Il dischetto salva. L’ingranaggio sospende la simulazione e apre le impostazioni, dove puoi caricare o ricominciare. Il gioco salva automaticamente le modifiche e le rende disponibili in Continua. Il dischetto conserva una copia manuale separata. Entrambe le copie sono locali al browser.
 
 ## Verifiche
 
@@ -59,4 +64,4 @@ Il sito di destinazione è [picenum.github.io](https://picenum.github.io/). La b
 
 Modelli, terreno, stemma e illustrazioni delle risorse sono generati dal codice del progetto. Le icone dei comandi sono di Lucide. Cinzel e Lato sono distribuiti localmente tramite Fontsource. Avvisi e licenze dei componenti distribuiti in [public/licenses](public/licenses/).
 
-L’area edificabile copre circa 3 × 3 km con celle da 10 m. Un DEM a bassa densità estende il paesaggio fino a 6,5 km dal centro in ogni direzione. Il formato 6 legge anche le partite dei formati 4 e 5 con la stessa versione geografica.
+L’area edificabile copre circa 3 × 3 km con celle da 10 m. Un DEM a bassa densità estende il paesaggio fino a 6,5 km dal centro in ogni direzione. Il formato 7 richiede una nuova partita per chi usava versioni precedenti.

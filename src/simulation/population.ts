@@ -36,17 +36,20 @@ function flood(starts: Building[], edges: Map<Building, Building[]>, range = Inf
   }
   return paths
 }
-export function district(list: Building[], people: number, soldiers = 0) {
+export function district(list: Building[], adults: number, soldiers = 0) {
   const grid = occupancy(list),
     edges = joins(list, grid)
   const houses = list.filter((b) => b.kind === 'house'),
     wells = list.filter((b) => b.kind === 'well')
   const doors = new Map(list.filter((b) => !linear(b.kind)).map((b) => [b, entrances(b, grid)]))
   for (const [b, roads] of doors) {
-    if (b.kind !== 'fort') continue
+    const f = footprint(b)
     const a = (b.turn * Math.PI) / 4
     const gap = (r: Building) =>
-      Math.hypot(r.x - b.x - 1 - 2 * Math.sin(a), r.z - b.z - 1 - 2 * Math.cos(a))
+      Math.hypot(
+        r.x + 0.5 - f.x - (f.d / 2 + 0.5) * Math.sin(a),
+        r.z + 0.5 - f.z - (f.d / 2 + 0.5) * Math.cos(a),
+      )
     roads.sort((u, v) => gap(u) - gap(v))
   }
   const access = (b: Building) => b.paving ?? (b.kind === 'road' ? [b] : (doors.get(b) ?? []))
@@ -74,7 +77,7 @@ export function district(list: Building[], people: number, soldiers = 0) {
         : b.kind !== 'field' && access(b).some((r) => network.has(r)),
     ),
   )
-  let free = Math.floor(people * 0.6) - soldiers
+  let free = adults - soldiers
   const active = new Set<Building>()
   function staff(b: Building) {
     const jobs = specs[b.kind].jobs
@@ -116,7 +119,20 @@ export function district(list: Building[], people: number, soldiers = 0) {
         route.push(road)
     return { steps: closest ? paths.get(closest)!.depth : Infinity, route }
   }
-  return { walks, linked, active, free, served, houses, growers, path, grid, hasWater, access }
+  return {
+    edges,
+    walks,
+    linked,
+    active,
+    free,
+    served,
+    houses,
+    growers,
+    path,
+    grid,
+    hasWater,
+    access,
+  }
 }
 export function grow(people: number, beds: number, fed: boolean, happiness: number) {
   if (people > beds) return Math.max(0, people - 1)

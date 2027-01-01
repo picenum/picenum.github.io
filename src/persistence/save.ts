@@ -1,59 +1,25 @@
+import { monumental } from '../simulation/construction'
+import { validCensus } from '../simulation/life'
 import { type World } from '../simulation/world'
 import { terrain } from '../world/terrain'
-import { empty, policy, specs, balance, types, goods, type Inventory } from '../data/game'
-export async function slot(
-  world?: World,
-  key: 'manual' | 'automatic' = 'manual',
-): Promise<World | undefined> {
-  const db = await new Promise<IDBDatabase>((resolve, reject) => {
-    const open = indexedDB.open('picenum', 1)
-    open.onupgradeneeded = () => open.result.createObjectStore('city')
-    open.onsuccess = () => resolve(open.result)
-    open.onerror = () => reject(open.error)
-  })
-  try {
-    return await new Promise((resolve, reject) => {
-      const tx = db.transaction('city', world ? 'readwrite' : 'readonly')
-      const store = tx.objectStore('city')
-      const request = world ? store.put(world, key) : store.get(key)
-      tx.oncomplete = () => {
-        const saved: World | undefined = world ?? request.result
-        if (!world && saved?.format === 4 && saved.inventory && saved.policy?.orders) {
-          for (const [id, items] of Object.entries(saved.inventory))
-            saved.inventory[Number(id)] = { ...empty(), ...items }
-          saved.policy.orders = { ...policy().orders, ...saved.policy.orders }
-          saved.orders = {}
-          saved.monuments = {}
-          saved.format = 5
-        }
-        if (!world && saved?.format === 5 && saved.inventory && saved.policy?.orders) {
-          for (const items of Object.values(saved.inventory)) {
-            items.pigs = 0
-            items.wool = 0
-            items.cloth = 0
-          }
-          saved.policy.orders = { ...policy().orders, ...saved.policy.orders }
-          saved.garrisons = {}
-          saved.orders = {}
-          // Keep the original footprint of older squares instead of overwriting adjacent lots.
-          for (const b of saved.buildings ?? []) if (b.kind === 'plaza') b.legacy = true
-          saved.format = 6
-        }
-        resolve(saved)
-      }
-      tx.onabort = () => reject(tx.error)
-    })
-  } finally {
-    db.close()
-  }
-}
-
+import { specs, balance, types, goods, type Inventory } from '../data/game'
+import { format } from '../data/version'
+export { slot } from './slot'
 function validInventory(items: Inventory) {
   return goods.every((g) => Number.isSafeInteger(items?.[g]) && items[g] >= 0)
 }
 export function compatible(w: World) {
   return (
-    w.format === 6 &&
+    w.format === format &&
+    !!w.dispatch &&
+    Object.values(w.dispatch).every(
+      (m) =>
+        typeof m?.route === 'string' &&
+        Number.isFinite(m.start) &&
+        m.start >= 0 &&
+        m.start <= (w.cycle * balance.stepMs) / 1000,
+    ) &&
+    validCensus(w.census, w.cycle) &&
     !!w.garrisons &&
     Object.values(w.garrisons).every((n) => Number.isInteger(n) && n >= 0 && n <= 16) &&
     !!w.monuments &&
@@ -99,12 +65,13 @@ export function compatible(w: World) {
             b.span.length <= 14)) &&
         (b.paused === undefined ||
           (typeof b.paused === 'boolean' && specs[b.kind].jobs > 0 && b.support !== 'base')) &&
-        (b.support === undefined || b.support === 'base' || b.support === 'built') &&
+        (b.support === undefined ||
+          (monumental(b) && (b.support === 'base' || b.support === 'built'))) &&
         b.turn >= 0 &&
         b.turn < 8 &&
         [b.x, b.z, b.turn].every(Number.isInteger),
     ) &&
-    [w.stock?.gold, w.people].every((n) => Number.isSafeInteger(n) && n >= 0) &&
+    [w.stock?.gold].every((n) => Number.isSafeInteger(n) && n >= 0) &&
     Number.isFinite(w.elapsed) &&
     w.elapsed >= 0 &&
     w.elapsed < balance.stepMs &&

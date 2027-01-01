@@ -1,9 +1,24 @@
-import { workshopKinds, danger, center, key, specs, type Building, type Kind } from '../data/game'
+import { stage, years } from './life'
+import {
+  balance,
+  workshopKinds,
+  danger,
+  center,
+  key,
+  specs,
+  type Building,
+  type Kind,
+} from '../data/game'
 import { services } from './services'
 import type { World } from './world'
 
 type Visit =
   | 'perform'
+  | 'offering'
+  | 'extinguish'
+  | 'talk'
+  | 'bathe'
+  | 'care'
   | 'wall'
   | 'meal'
   | 'study'
@@ -18,6 +33,10 @@ type Visit =
   | 'home'
 type Leg = { route: Building[]; start: number; walk: number; target: Building; purpose: Visit }
 export type Resident = {
+  sync?: number
+  seat?: number
+  partner?: number
+  toddler?: boolean
   age: 'child' | 'elder' | 'adult'
   journey?: 'carrier' | 'recruit' | 'merchant' | 'settler'
   id: number
@@ -28,12 +47,18 @@ export type Resident = {
   haul?: Building[]
   rank?: number
 }
-const schedules = new WeakMap<World, Resident[]>()
+const schedules = new WeakMap<ReturnType<typeof services>, Resident[]>()
+
+export const festival = 96
+export function ritual(time: number) {
+  const phase = time % 48
+  return phase >= 12 && phase < 27
+}
 
 export function residents(w: World): Resident[] {
-  const saved = schedules.get(w)
-  if (saved) return saved
   const r = services(w)
+  const saved = schedules.get(r)
+  if (saved) return saved
   const jobs: { job: Building; rank: number }[] = []
   for (const job of r.regiments)
     for (let rank = 0; rank < r.garrisons[key(job.x, job.z)]; rank++) jobs.push({ job, rank })
@@ -47,11 +72,34 @@ export function residents(w: World): Resident[] {
   }
   const homes = r.houses.filter((h) => r.linked.has(h))
   if (!homes.length) return []
-  // Three working-age residents per five, matching district workforce.
-  const people = Array.from({ length: w.people }, (_, id): Resident => {
-    const home = homes[id % homes.length]
-    const age = id % 5 === 3 ? 'child' : id % 5 === 4 ? 'elder' : 'adult'
-    const { job, rank } = age === 'adult' ? (jobs[Math.floor(id / 5) * 3 + (id % 5)] ?? {}) : {}
+  const homesById = new Map(homes.map((h) => [key(h.x, h.z), h]))
+  let employed = 0
+  const audience = new Map<Building, number>()
+  const venues = new Map<Building, Building[]>()
+  for (const [venue, troupe] of r.companies) {
+    if (!venues.has(troupe)) venues.set(troupe, [])
+    venues.get(troupe)!.push(venue)
+  }
+  const round = Math.floor((w.cycle * balance.stepMs) / 1000 / festival)
+  const companies = new Map(
+    [...venues].map(([troupe, options]) => [troupe, options[round % options.length]]),
+  )
+  const people = w.census.people.map((citizen): Resident => {
+    const { id } = citizen
+    const age = stage(citizen, w.cycle)
+    const home = homesById.get(citizen.home) ?? homes[id % homes.length]
+    const { job, rank } = age === 'adult' ? (jobs[employed++] ?? {}) : {}
+    if (years(citizen, w.cycle) < 4) {
+      return {
+        id,
+        home,
+        age,
+        sync: 0,
+        toddler: true,
+        duration: 12,
+        legs: [{ purpose: 'home', target: home, route: [r.access(home)[0]], start: 0, walk: 0 }],
+      }
+    }
     const soldier = job && r.regiments.has(job)
     const legs: Leg[] = []
     let duration = 0
@@ -68,7 +116,24 @@ export function residents(w: World): Resident[] {
       }
     }
     if (soldier) return { age, id, home, job, legs, duration, rank }
-    const work = job && (r.growers.get(job) ?? job)
+    const mission = job && r.brigade.missions.get(job)
+    if (mission) {
+      const { house, well, out, back, fetch, carry, start } = mission
+      return {
+        id,
+        home,
+        job,
+        age,
+        sync: start,
+        legs: [
+          { purpose: 'water', route: out, target: well, start: 0, walk: fetch },
+          { purpose: 'extinguish', route: back, target: house, start: fetch + 3, walk: carry },
+        ],
+        duration: fetch + carry + 12,
+      }
+    }
+    const work =
+      job?.kind === 'field' && r.access(job).length ? job : job && (r.growers.get(job) ?? job)
     const start = (work && r.path(work, home, true).route[0]) || r.access(home)[0]
     let current = start
     function visit(target: Building, purpose: Visit, wait: number) {
@@ -80,6 +145,67 @@ export function residents(w: World): Resident[] {
       legs.push({ target, route, purpose, walk, start: duration })
       duration += walk + wait
       current = route.at(-1)!
+    }
+    if (job?.kind === 'temple' && rank === 0) {
+      const door = r.access(job)[0]
+      return {
+        id,
+        home,
+        age,
+        job,
+        sync: 0,
+        duration: 48,
+        legs: [
+          { purpose: 'offering', target: job, route: [door], start: 0, walk: 0 },
+          { purpose: 'work', target: job, route: [door], start: 29, walk: 0 },
+        ],
+      }
+    }
+    // A company and its audience use one clock. Walk there, stay through the
+    // same act, and retrace the same road before the next performance.
+    const actor = job?.kind === 'actors'
+    const venue = actor
+      ? companies.get(job)
+      : !job
+        ? [...companies.values()].find(
+            (b) => (audience.get(b) ?? 0) < 20 && r.customers.get(b)?.includes(home),
+          )
+        : undefined
+    if (venue) {
+      const origin = actor ? job : home
+      const path = r.path(venue, origin, true).route
+      if (path.length) {
+        const seat = actor ? rank! : (audience.get(venue) ?? 0)
+        if (!actor) audience.set(venue, seat + 1)
+        const walk = (path.length - 1) / (age === 'elder' ? 0.55 : 0.72)
+        const leave = Math.max(2, 44 - walk - 5 - (seat % 6))
+        return {
+          id,
+          home,
+          job,
+          age,
+          seat,
+          sync: 0,
+          duration: festival,
+          legs: [
+            {
+              purpose: actor ? 'work' : 'home',
+              target: origin,
+              route: [path[0]],
+              walk: 0,
+              start: 0,
+            },
+            { purpose: actor ? 'perform' : 'show', target: venue, route: path, walk, start: leave },
+            {
+              purpose: actor ? 'work' : 'home',
+              target: origin,
+              route: [...path].reverse(),
+              walk,
+              start: 57 + (seat % 5),
+            },
+          ],
+        }
+      }
     }
     const route = job && r.routes.get(job)
     if (job && route && route.length >= 2 && rank === specs[job.kind].jobs - 1)
@@ -97,13 +223,7 @@ export function residents(w: World): Resident[] {
         duration: 8,
       }
     }
-    if (job?.kind === 'actors') {
-      const stage = [...r.performances.keys()].find(
-        (b) => r.path(job, b).steps <= specs.actors.capacity,
-      )
-      if (stage) visit(stage, 'perform', 8)
-    }
-    if (work) visit(work, 'work', 6)
+    if (work) visit(work, 'work', 9)
     if (job && (job.kind === 'watch' || job.kind === 'engineers')) {
       const risk = job.kind === 'watch' ? 'fire' : 'wear'
       const score = (b: Building) => w.conditions[key(b.x, b.z)]?.[risk] ?? 0
@@ -130,22 +250,63 @@ export function residents(w: World): Resident[] {
       if (age === 'adult') outing('supplies', 'shop')
       if (!(id % 2)) outing('water', 'well')
       if (age !== 'child') outing('meal', 'tavern')
+      if (r.bathed.has(home)) outing('bathe', 'baths')
+      if ((w.conditions[key(home.x, home.z)]?.illness ?? 0) > 30) outing('care', 'clinic')
       outing('prayer', 'temple', 'shrine')
       outing('meeting', 'plaza', 'forum')
-      outing('show', 'theater', 'odeon')
+      outing('show', 'odeon')
     }
     visit(start, 'home', 1.7)
-    legs.at(-1)!.target = home
-    return { age, id, home, job, legs, duration }
+    if (legs.length) legs.at(-1)!.target = home
+    const sync =
+      citizen.arrived === undefined ? undefined : (citizen.arrived * balance.stepMs) / 1000 + 0.85
+    return { age, id, home, job, legs, duration, sync }
   })
-  schedules.set(w, people)
+  // Neighbours share a stop and wait for each other. Keep both return
+  // routes intact and stagger meetings between pairs.
+  const waiting = new Map<Building, Resident>()
+  for (const p of people) {
+    if (p.journey || p.toddler || p.seat !== undefined || p.haul || p.rank !== undefined || p.job)
+      continue
+    const leg =
+      p.legs.find((l) => l.purpose === 'meeting') ?? p.legs.find((l) => l.purpose === 'shopping')
+    if (!leg) continue
+    const other = waiting.get(leg.target)
+    if (!other) {
+      waiting.set(leg.target, p)
+      continue
+    }
+    waiting.delete(leg.target)
+    const shared = other.legs.find((l) => l.target === leg.target)!
+    const meet = Math.max(leg.start + leg.walk, shared.start + shared.walk)
+    const period =
+      meet +
+      Math.max(p.duration - leg.start - leg.walk, other.duration - shared.start - shared.walk) +
+      6
+    for (const [person, stop, partner] of [
+      [p, leg, other],
+      [other, shared, p],
+    ] as const) {
+      const delay = meet - stop.start - stop.walk
+      for (const l of person.legs) if (l.start > stop.start) l.start += 5
+      stop.purpose = 'talk'
+      person.partner = partner.id
+      person.sync = delay - ((other.id * 7.147) % period)
+      person.duration = period
+    }
+  }
+  schedules.set(r, people)
   return people
 }
 
 export function activity(person: Resident, time: number) {
   const { id, duration, legs } = person
   if (!legs.length) return null
-  const t = person.journey ? Math.max(0, Math.min(time, duration)) : (time + id * 7.147) % duration
+  const local = time - (person.sync ?? -id * 7.147)
+  const t =
+    person.journey || legs[1]?.purpose === 'extinguish'
+      ? Math.max(0, Math.min(local, duration))
+      : ((local % duration) + duration) % duration
   let i = legs.length - 1
   while (i > 0 && legs[i].start > t) i--
   const { route, walk, start, purpose, target } = legs[i]
@@ -155,10 +316,20 @@ export function activity(person: Resident, time: number) {
     b = route[Math.min(Math.floor(u) + 1, route.length - 1)]
   const end = legs[i + 1]?.start ?? duration
   const rest = t - start - walk
+  const accessTime =
+    purpose === 'extinguish'
+      ? 1.3
+      : person.journey
+        ? 1
+        : Math.min(
+            (end - start - walk) * 0.4,
+            target.kind === 'theater' ? 3.5 : target.kind === 'well' ? 0.85 : 2.2,
+          )
+  const returning = !person.journey && end - t < accessTime
   const approach =
-    legs.length === 1 && purpose === 'work'
+    legs.length === 1 && (purpose === 'work' || person.toddler)
       ? 1
-      : Math.max(0, Math.min(1, rest / 0.8, person.journey ? 1 : (end - t) / 0.8))
+      : Math.max(0, Math.min(1, rest / accessTime, person.journey ? 1 : (end - t) / accessTime))
   const c = center(target)
   const angle = moving
     ? Math.atan2(b.x - a.x, b.z - a.z)
@@ -166,6 +337,10 @@ export function activity(person: Resident, time: number) {
   return {
     target,
     approach,
+    returning,
+    seat: person.seat,
+    toddler: person.toddler,
+    partner: person.partner,
     rest,
     a,
     b,
@@ -183,7 +358,7 @@ export function thought(w: World, id: number, h: Building) {
   if (crisis) return crisis
   if (!r.served.has(h)) return 'water'
   if (!r.food.has(h)) return 'food'
-  if (r.paid < r.wages && id < r.jobs) return 'pay'
+  if (r.paid < r.wages && residents(w).find((p) => p.id === id)?.job) return 'pay'
   if (c && c.fire > 65) return 'risk'
   if (c && c.wear > 65) return 'cracks'
   if (c && c.illness > 55) return 'sick'

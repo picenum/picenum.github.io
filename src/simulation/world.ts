@@ -1,3 +1,6 @@
+import { format } from '../data/version'
+import type { Dispatch } from './brigade'
+import { founders } from './life'
 import type { March } from './march'
 import { terrain } from '../world/terrain'
 import {
@@ -33,7 +36,8 @@ export function start() {
   add('market', -2, -4)
   const inventory: Record<number, Inventory> = { [key(3, -2)]: { ...empty(), grain: 36 } }
   return {
-    format: 6,
+    format,
+    dispatch: {} as Dispatch,
     garrisons: {} as Record<number, number>,
     orders: {} as Record<number, March>,
     monuments: {} as Record<number, boolean>,
@@ -43,7 +47,7 @@ export function start() {
     terrain,
     buildings,
     stock: { ...balance.stock },
-    people: 16,
+    census: founders(buildings),
     elapsed: 0,
     inventory,
     policy: policy(),
@@ -52,7 +56,7 @@ export function start() {
 }
 export function clearLots(cleared: Clearing, buildings: Building[]) {
   const result = { ...cleared }
-  for (const id of occupancy(buildings).keys()) if (woods.has(id)) result[id] = 0
+  for (const id of occupancy(buildings, 'wall').keys()) if (woods.has(id)) result[id] = 0
   return result
 }
 export type World = ReturnType<typeof start>
@@ -85,11 +89,12 @@ export function advance(world: World, ms: number) {
     world.garrisons = report.nextGarrisons
     world.monuments = report.monuments
     world.conditions = report.conditions
+    world.dispatch = report.brigade.next
     if (report.raid) world.lastLoss = report.loss
     world.inventory = inventory
     world.stock = stock
 
-    world.people = report.nextPeople
+    world.census = report.population.next
   }
   return changed
 }

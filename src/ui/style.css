@@ -816,3 +816,29 @@ output {
     font-size: 10px;
   }
 }
+html,
+body,
+#root,
+canvas,
+nav,
+.panel,
+.categories {
+  overscroll-behavior: none;
+  -webkit-touch-callout: none;
+}
+nav {
+  touch-action: pan-x;
+}
+.panel {
+  touch-action: pan-y;
+}
+
+.catalog .tile span {
+  line-height: 1.13;
+  padding: 3px 1px;
+  text-wrap: balance;
+}
+.catalog .tile img {
+  min-height: 0;
+  flex: 1;
+}

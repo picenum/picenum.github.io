@@ -87,11 +87,11 @@ export function gate(k: Kit) {
   for (let i = -2; i <= 2; i++) k.box(stone, i * 0.26, 1.41, 0, 0.15, 0.17, 0.55)
   for (const s of [-1, 1]) k.box('#933f2b', 0, 1.18, s * 0.286, 0.43, 0.092, 0.02)
 }
-export function monuments(k: Kit, kind: Kind, level: number, legacy = false) {
+export function monuments(k: Kit, kind: Kind, level: number) {
   if (kind === 'forum' || kind === 'curia' || kind === 'plaza') {
     const forum = kind === 'forum',
-      w = forum ? 4 : legacy ? 2 : 3,
-      d = forum || (kind === 'plaza' && !legacy) ? 3 : 2
+      w = forum ? 4 : 3,
+      d = forum || kind === 'plaza' ? 3 : 2
     k.box(shade, 0, 0.026, 0, w, 0.04, d)
     for (let i = 0; i < w * 2; i++)
       for (let j = 0; j < d * 2; j++)
