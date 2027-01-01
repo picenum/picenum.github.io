@@ -164,7 +164,23 @@ try {
   assert.ok(Number(await residents.innerText()) > 16)
   await button('Abitanti').tap()
   await page.getByText('Abitanti e posti letto').waitFor()
-  await picture('city-mobile')
+  await page.getByRole('heading', { name: 'Forza lavoro' }).waitFor()
+  await button('Carovane').tap()
+  await page.getByText('Costruisci un emporio in ciascun insediamento.').waitFor()
+  await picture('caravans-mobile')
+  await button('Chiudi').tap()
+  await button('Ripristina visuale').tap()
+  await page.touchscreen.tap(226, 373)
+  await page.getByRole('heading', { name: 'Coloni', exact: true }).waitFor()
+  const promotion = page.getByRole('button', { name: /Promuovi ad artigiani/ })
+  await page.waitForFunction(() =>
+    Array.from(document.querySelectorAll('button')).some(
+      (b) => b.textContent.includes('Promuovi ad artigiani') && !b.disabled,
+    ),
+  )
+  await promotion.tap()
+  await page.getByRole('heading', { name: 'Artigiani', exact: true }).waitFor()
+  await picture('artisans-mobile')
   assert.deepEqual(errors, [])
   console.log('UI OK')
 } finally {

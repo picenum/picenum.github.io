@@ -1,6 +1,6 @@
 # PICENUM
 
-City builder 3D per browser, in italiano, ispirato ad Asculum Picenum. Prototipo 0.6. Il piccolo villaggio iniziale permette di osservare subito produzione e crescita. Il rilievo deriva dal DSM Copernicus GLO-30 e gli assi del Tronto e del Castellano da OpenStreetMap. Le larghezze fluviali, le sponde e il villaggio sono adattamenti di gioco, non una ricostruzione archeologica.
+Gestionale economico 3D per browser ambientato ad Asculum Picenum. Fonda insediamenti, sviluppa filiere e collega le economie locali con carovane. Il villaggio iniziale produce pane. Il rilievo deriva dal DSM Copernicus GLO-30 e gli assi del Tronto e del Castellano da OpenStreetMap. Le larghezze fluviali, le sponde e il villaggio sono adattamenti di gioco, non una ricostruzione archeologica.
 
 ## Avvio
 
@@ -18,7 +18,8 @@ Aprire l'indirizzo indicato da Vite. Per le installazioni da lockfile usare `npm
 - Sposta la vista trascinando, con WASD o con le frecce. Usa pinch o rotella per lo zoom, Q/E o i pulsanti per ruotare. La bussola orienta a nord, il mirino ripristina la vista.
 - Scorri la barra in basso per scegliere un edificio, una strada o le mura. I tasti 1–9 richiamano i nove strumenti originali. Indica una cella, ruota con R o con la freccia curva e conferma con ✓ o Invio. Ogni pressione di R ruota di 45°. Per strade e mura puoi confermare il pezzo singolo o indicare anche la fine di un percorso. Rosso indica una posizione non valida. Esci con X o Esc. Lo strumento resta attivo dopo la posa. Rimuovi o Canc attiva la demolizione ripetuta con conferma.
 - Le costruzioni costano solo denari. Le scarpate grigio-brune e le sponde troppo vicine all’acqua restano libere. Puoi togliere un albero con la pala oppure costruirci sopra. Solo il taglialegna ricava legname e permette la ricrescita.
-- Aggiungi un secondo campo vicino alla fattoria quando i consumi superano il raccolto. Tocca il mercato per vedere il percorso verso il granaio e le case raggiunte. Collega un magazzino, un taglialegna, un falegname e una bottega per distribuire mobili.
+- Collega fattoria, granaio, forno e mercato. La filiera del pane fa crescere le famiglie dei coloni. Tocca una casa piena servita anche da un pozzo per promuoverla ad artigiani. Gli artigiani lavorano in falegnameria e ricevono mobili dalla bottega.
+- Costruisci case su una seconda rete stradale per fondare un altro insediamento. Scegli come specializzarlo. Con un emporio in ciascuna rete, imposta da **Carovane** una partenza, un arrivo, una merce e la riserva da lasciare al mittente.
 - Tocca gli abitanti per controllare i servizi della città. Tocca i denari per regolare salari e imposte e impostare le soglie di acquisto e vendita. Gli scambi richiedono un emporio attivo e depositi collegati.
 - Il dischetto salva. L’ingranaggio sospende la simulazione e apre le impostazioni, dove puoi caricare o ricominciare. È disponibile un salvataggio manuale per origine e profilo browser.
 
@@ -44,10 +45,10 @@ Il sito di destinazione è [picenum.github.io](https://picenum.github.io/). La b
 - [Architettura e prove](docs/ARCHITECTURE.md)
 - [Dati e pipeline DEM](docs/TERRAIN_PIPELINE.md)
 - [Ricerca storica](docs/HISTORICAL_RESEARCH.md)
-- [Confronto con Caesar IV](docs/CAESAR_IV_RESEARCH.md)
+- [Ricerca sul prototipo precedente](docs/CAESAR_IV_RESEARCH.md)
 - [Roadmap](docs/ROADMAP.md)
 - [Istruzioni Codex](AGENTS.md)
 
 Modelli, terreno, stemma e illustrazioni delle risorse sono generati dal codice del progetto. Le icone dei comandi sono di Lucide. Cinzel e Lato sono distribuiti localmente tramite Fontsource. Avvisi e licenze dei componenti distribuiti in [public/licenses](public/licenses/).
 
-L’area edificabile copre circa 3 × 3 km con celle da 10 m. Un DEM a bassa densità estende il paesaggio fino a 6,5 km dal centro in ogni direzione. Il nuovo terreno e gli inventari locali richiedono una nuova partita. Sono accettati solo salvataggi di formato 3 con la stessa versione geografica.
+L’area edificabile copre circa 3 × 3 km con celle da 10 m. Un DEM a bassa densità estende il paesaggio fino a 6,5 km dal centro in ogni direzione. Famiglie e carovane sono salvate nel formato 4. Per partire dai formati precedenti serve una nuova partita.

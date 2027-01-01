@@ -1,9 +1,19 @@
 import { terrain } from '../world/terrain'
-import { balance, empty, policy, key, type Inventory, type Building, type Kind } from '../data/game'
+import {
+  address,
+  balance,
+  empty,
+  policy,
+  key,
+  type Inventory,
+  type Building,
+  type Kind,
+  type Households,
+  type TradeRoute,
+} from '../data/game'
 import { validate } from './construction'
 import { woods, type Clearing } from '../world/forest'
 import { occupancy } from './roads'
-import { grow } from './population'
 import { economy } from './economy'
 export function start() {
   const buildings: Building[] = []
@@ -22,13 +32,18 @@ export function start() {
   add('field', -5, 1, 4)
   add('granary', 3, -2)
   add('market', -2, -4)
-  const inventory: Record<number, Inventory> = { [key(3, -2)]: { ...empty(), grain: 36 } }
+  add('bakery', -2, 3)
+  const inventory: Record<number, Inventory> = { [key(3, -2)]: { ...empty(), grain: 16, bread: 4 } }
+  const households: Households = {}
+  for (const house of buildings.filter((b) => b.kind === 'house'))
+    households[address(house)] = { tier: 'settlers', people: 4 }
   return {
-    format: 3,
+    format: 4,
     terrain,
     buildings,
     stock: { ...balance.stock },
-    people: 16,
+    households,
+    caravans: [] as TradeRoute[],
     elapsed: 0,
     inventory,
     policy: policy(),
@@ -48,7 +63,7 @@ export function advance(world: World, ms: number) {
     changed = true
     world.elapsed -= balance.stepMs
     const report = economy(world)
-    const { inventory, stock, beds, food, houses, happiness, cuts } = report
+    const { inventory, stock, nextHouseholds, cuts } = report
     const cleared = { ...world.cleared }
     let replant = cuts.size > 0
     for (const id of Object.keys(cleared).map(Number)) {
@@ -62,12 +77,7 @@ export function advance(world: World, ms: number) {
     world.inventory = inventory
     world.stock = stock
 
-    world.people = grow(
-      world.people,
-      beds,
-      food.size > 0 && food.size * 2 >= houses.length,
-      happiness,
-    )
+    world.households = nextHouseholds
   }
   return changed
 }

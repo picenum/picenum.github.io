@@ -662,3 +662,19 @@ output {
     width: 36px;
   }
 }
+
+.caravan-form input {
+  width: 75px;
+  min-height: 43px;
+  color: inherit;
+  background: #312015;
+  padding: 6px;
+  border: 1px solid #b98d52;
+  border-radius: 6px;
+  font: inherit;
+}
+@media (max-width: 380px) {
+  .tabs button {
+    font-size: 12px;
+  }
+}
