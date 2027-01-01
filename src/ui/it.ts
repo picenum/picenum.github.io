@@ -315,6 +315,8 @@ export const it = {
   save: 'Salva partita',
   load: 'Carica partita',
   saved: 'Partita salvata',
+  automaticError: 'Salvataggio automatico non disponibile.',
+  automaticInvalid: 'Impossibile riprendere il salvataggio automatico.',
   loaded: 'Partita caricata',
   empty: 'Nessun salvataggio',
   error: 'Archivio non disponibile',

@@ -10,7 +10,7 @@ Vite distribuisce una pagina statica. Il gioco è un'applicazione TypeScript str
 | src/rendering | Mesh di terreno e acqua, istanze delle forme, modelli e miniature, illuminazione, anteprime e selezione. |
 | src/input | Proiezione e limiti della camera, tastiera, rotella, Pointer Events e pinch. |
 | src/ui | React per HUD e pannelli, Zustand per interazioni e collegamento al mondo, it.ts per la lingua. |
-| src/persistence | IndexedDB con database picenum, archivio city e chiave manual. |
+| src/persistence | IndexedDB con database picenum, archivio city e chiavi manual e automatic. |
 | scripts | Prova di produzione Playwright e conversione DEM in Python. |
 
 ## Flussi
@@ -21,7 +21,7 @@ La funzione economy elabora un ciclo su una copia delle scorte. Le previsioni di
 
 La camera prospettica e il rendering usano requestAnimationFrame. Un fotogramma viene disegnato solo se cambia vista o scena. Il puntatore sul terreno segue un raggio con raffinamento dell'intersezione sul campo di altezze. Per l'ispezione viene prima interrogata la geometria costruita. Uno spostamento di almeno 6 pixel CSS o un secondo puntatore escludono la selezione. L'anteprima non applica costi. La conferma rivalida le celle prima della modifica.
 
-Il formato 6 salva guarnigioni, pavimentazione delle piazze, ordini di marcia, ponti, porte, statue installate, ciclo, rischi per abitazione, ultima perdita per incursione, identificazione del terreno, accumulatore, abitanti, denari, edifici, inventari dei depositi, politica fiscale, ordini di scambio e alberi rimossi. Si verificano formato e versione geografica al caricamento. La conversione dei formati 4 e 5 inizializza le scorte di suini, lana e stoffe e le guarnigioni, conserva l’ingombro delle piazze precedenti e annulla gli ordini del vecchio sistema militare. Il caricamento lascia intatto lo slot. La vista, la selezione degli strumenti e le preferenze grafiche sono locali alla sessione. Nuova partita conserva il salvataggio manuale.
+Il formato 6 salva guarnigioni, pavimentazione delle piazze, ordini di marcia, ponti, porte, statue installate, ciclo, rischi per abitazione, ultima perdita per incursione, identificazione del terreno, accumulatore, abitanti, denari, edifici, inventari dei depositi, politica fiscale, ordini di scambio e alberi rimossi. Si verificano formato e versione geografica al caricamento. La conversione dei formati 4 e 5 inizializza le scorte di suini, lana e stoffe e le guarnigioni, conserva l’ingombro delle piazze precedenti e annulla gli ordini del vecchio sistema militare. Il caricamento lascia intatto lo slot. La vista, la selezione degli strumenti e le preferenze grafiche sono locali alla sessione. La copia automatica si aggiorna a ogni modifica confermata e a ogni ciclo di simulazione. Si ripristina prima di avviare la simulazione. Nuova partita aggiorna la copia automatica e conserva il salvataggio manuale.
 
 L’attributo opzionale `paused` indica la sospensione di un’attività con addetti. L’assenza del campo equivale all’apertura dell’attività. Il livello abitativo e lo stato delle terme si ricalcolano dai servizi. La sequenza `amenities` in `src/data/game.ts` guida simulazione e scheda delle case.
 

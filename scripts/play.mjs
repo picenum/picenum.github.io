@@ -56,6 +56,26 @@ try {
   assert.equal(await button('Conferma').isEnabled(), true)
   await button('Conferma').click()
   assert.equal(await money(), '1198')
+  await page.waitForFunction(() => new Promise((resolve, reject) => {
+    const open = indexedDB.open('picenum')
+    open.onerror = () => reject(open.error)
+    open.onsuccess = () => {
+      const db = open.result
+      const tx = db.transaction('city')
+      const read = tx.objectStore('city').get('automatic')
+      tx.oncomplete = () => {
+        db.close()
+        resolve(read.result?.stock.gold === 1198)
+      }
+      tx.onabort = () => {
+        db.close()
+        reject(tx.error)
+      }
+    }
+  }))
+  await page.reload()
+  await page.waitForSelector('nav img')
+  assert.equal(await money(), '1198')
   await page.keyboard.press('Escape')
   await page.mouse.click(550, 550)
   await button('Demolisci').click()

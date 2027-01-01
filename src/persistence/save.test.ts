@@ -76,3 +76,12 @@ it('conserva il lotto di una vecchia piazza e azzera solo i vecchi ordini milita
   expect(next.stock).toEqual(w.stock)
   expect(next.policy.orders.wool.mode).toBe('keep')
 })
+
+it('conserva copie indipendenti per salvataggio manuale e automatico', async () => {
+  const manual = start()
+  const automatic = { ...start(), people: 30 }
+  await slot(manual)
+  await slot(automatic, 'automatic')
+  expect(await slot(undefined, 'automatic')).toEqual(automatic)
+  expect(await slot()).toEqual(manual)
+})

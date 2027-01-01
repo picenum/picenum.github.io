@@ -339,9 +339,55 @@ export async function persist(action: 'save' | 'load' | 'fresh') {
     notify(it.error)
   }
 }
+export async function restoreAutomatic() {
+  const initial = get().world
+  try {
+    const saved = await slot(undefined, 'automatic')
+    if (get().world !== initial || !saved) return
+    if (compatible(saved)) set({ ...clear, world: saved })
+    else notify(it.automaticInvalid)
+  } catch {
+    notify(it.automaticError)
+  }
+}
+
+export function autosave() {
+  let saved: World | undefined
+  let writing = false
+  let warned = false
+
+  async function flush() {
+    if (writing || get().world === saved) return
+    writing = true
+    try {
+      while (get().world !== saved) {
+        const world = get().world
+        await slot(world, 'automatic')
+        saved = world
+        warned = false
+      }
+    } catch {
+      if (!warned) notify(it.automaticError)
+      warned = true
+    } finally {
+      writing = false
+    }
+  }
+
+  const unsubscribe = useGame.subscribe((state, previous) => {
+    if (state.world !== previous.world) void flush()
+  })
+  const interval = window.setInterval(flush, 8000)
+  void flush()
+  return () => {
+    unsubscribe()
+    window.clearInterval(interval)
+  }
+}
+
 export function clock() {
   let last = performance.now()
-  setInterval(() => {
+  const timer = window.setInterval(() => {
     const now = performance.now(),
       { world, panel } = get()
     const dt = now - last
@@ -351,4 +397,5 @@ export function clock() {
     if (advance(next, dt)) set({ world: next })
     else world.elapsed = next.elapsed
   }, 100)
+  return () => window.clearInterval(timer)
 }

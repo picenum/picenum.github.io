@@ -1,7 +1,10 @@
 import { type World } from '../simulation/world'
 import { terrain } from '../world/terrain'
 import { empty, policy, specs, balance, types, goods, type Inventory } from '../data/game'
-export async function slot(world?: World): Promise<World | undefined> {
+export async function slot(
+  world?: World,
+  key: 'manual' | 'automatic' = 'manual',
+): Promise<World | undefined> {
   const db = await new Promise<IDBDatabase>((resolve, reject) => {
     const open = indexedDB.open('picenum', 1)
     open.onupgradeneeded = () => open.result.createObjectStore('city')
@@ -12,7 +15,7 @@ export async function slot(world?: World): Promise<World | undefined> {
     return await new Promise((resolve, reject) => {
       const tx = db.transaction('city', world ? 'readwrite' : 'readonly')
       const store = tx.objectStore('city')
-      const request = world ? store.put(world, 'manual') : store.get('manual')
+      const request = world ? store.put(world, key) : store.get(key)
       tx.oncomplete = () => {
         const saved: World | undefined = world ?? request.result
         if (!world && saved?.format === 4 && saved.inventory && saved.policy?.orders) {

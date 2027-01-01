@@ -60,6 +60,8 @@ import {
   intervene,
   toggleWork,
   clock,
+  autosave,
+  restoreAutomatic,
   type Quality,
 } from './store'
 import { Emblem, Icon } from './Art'
@@ -503,8 +505,22 @@ export function App() {
       set({ message: it.noGL })
       return
     }
-    mount(canvas.current!)
-    clock()
+    let cancelled = false
+    let stop: (() => void) | undefined
+    void restoreAutomatic().then(() => {
+      if (cancelled || !canvas.current) return
+      mount(canvas.current)
+      const stopClock = clock()
+      const stopAutosave = autosave()
+      stop = () => {
+        stopClock()
+        stopAutosave()
+      }
+    })
+    return () => {
+      cancelled = true
+      stop?.()
+    }
   }, [])
   const { b: draft, route, fresh, issue } = plan(s)
   const emergencies = services(w).emergencies.size

@@ -29,7 +29,7 @@ Aprire l'indirizzo indicato da Vite. Per le installazioni da lockfile usare `npm
 - Per una ronda costruisci le mura e tocca un tratto con lo strumento Torre. Collega alla strada un punto delle mura entro sette passi dalla torre. La guardia percorre il camminamento.
 - Collega caserma, forte e magazzino alla stessa rete. Una caserma con due istruttori invia al forte una recluta per ciclo, se c’è un lavoratore libero e puoi fornirgli un’arma. Seleziona un soldato o il forte, scegli «Sposta il reggimento», tocca la destinazione e conferma la marcia. «Rientra al forte» riporta il reparto al cortile per completare i 16 posti.
 - Avvicinati per vedere contadini, pastori, minatori e artigiani al lavoro, bambini, anziani e animali domestici. Tocca chi spinge un carretto per vedere l’impiego del trasportatore. Gli immigrati raggiungono le case e i mercanti entrano in città quando l’emporio ha scambi da concludere.
-- Il dischetto salva. L’ingranaggio sospende la simulazione e apre le impostazioni, dove puoi caricare o ricominciare. È disponibile un salvataggio manuale per origine e profilo browser.
+- Il dischetto salva. L’ingranaggio sospende la simulazione e apre le impostazioni, dove puoi caricare o ricominciare. Il gioco salva automaticamente le modifiche e riprende la città all’apertura. Il dischetto conserva una copia manuale separata. Entrambe le copie sono locali al browser.
 
 ## Verifiche
 
