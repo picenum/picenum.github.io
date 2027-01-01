@@ -1,20 +1,10 @@
 import { expect, it } from 'vitest'
 import { advance, start, clearLots } from './world'
-import {
-  address,
-  balance,
-  empty,
-  key,
-  size,
-  specs,
-  residence,
-  type Building,
-  type Households,
-} from '../data/game'
+import { balance, empty, key, size, specs, type Building } from '../data/game'
 import { place, validate } from './construction'
-import { district } from './population'
+import { district, grow } from './population'
 import { economy } from './economy'
-import { useGame, choose, pick, confirmBuild, shortcut, promote, cancel } from '../ui/store'
+import { useGame, choose, pick, confirmBuild, shortcut } from '../ui/store'
 const house: Building = { kind: 'house', x: 0, z: 0, turn: 0 }
 const farm: Building = { ...house, kind: 'farm', turn: 2 }
 it('ruota la superficie e rileva collisioni anche parziali', () => {
@@ -41,12 +31,15 @@ it('collega i produttori con strade continue e richiede addetti', () => {
   const road: Building = { ...house, kind: 'road', x: 2 }
   const f = { ...farm, x: 4 }
   const list = [house, road, { ...road, x: 3 }, f]
-  const homes: Households = { [address(house)]: { tier: 'settlers', people: 6 } }
-  expect(district(list, homes).active.has(f)).toBe(true)
-  expect(district(list, {}).active.has(f)).toBe(false)
-  expect(district(list.slice(1), homes).active.has(f)).toBe(false)
-  expect(district([house, road, f], homes).active.has(f)).toBe(false)
-  expect(economy({ ...start(), buildings: list, households: homes }).beds).toBe(3)
+  expect(district(list, 10).active.has(f)).toBe(true)
+  expect(district(list, 1).active.has(f)).toBe(false)
+  expect(district(list.slice(1), 10).active.has(f)).toBe(false)
+  expect(district([house, road, f], 10).active.has(f)).toBe(false)
+
+  expect(economy({ ...start(), buildings: list }).beds).toBe(4)
+  expect(economy({ ...start(), buildings: [...list, { ...road, kind: 'well', z: 1 }] }).beds).toBe(
+    8,
+  )
 })
 it('preleva solo denari e conserva le merci nei depositi', () => {
   const w = start(),
@@ -55,37 +48,24 @@ it('preleva solo denari e conserva le merci nei depositi', () => {
   expect(w.stock.gold).toBe(1170)
   expect(w.inventory).toEqual(before)
 })
-it('produce e distribuisce pane con una filiera completa', () => {
+it('distribuisce un raccolto attraverso il mercato e applica imposte e salari', () => {
   const w = start()
   const report = economy(w)
-  expect(report.total.grain).toBe(16)
-  expect(report.production.grain).toBe(10)
-  expect(report.production.bread).toBe(8)
-  expect(report.consumption.bread).toBe(4)
-  expect(report.next.grain).toBe(18)
-  expect(report.next.bread).toBe(8)
+  expect(report.total.grain).toBe(36)
+  expect(report.next.grain).toBe(42)
   expect(report.food.size).toBe(4)
-  expect(report.beds).toBe(24)
-  advance(w, balance.stepMs * 2)
-  expect(economy(w).population).toBe(24)
-  expect(economy(w).promotable.size).toBe(4)
-})
-it('richiede la promozione esplicita, cambia la forza lavoro e addebita una sola volta', () => {
-  const w = start()
-  const selected = w.buildings.find((b) => b.kind === 'house')!
-  useGame.setState({ world: w, selected })
-  promote()
-  expect(useGame.getState().world).toBe(w)
-  advance(w, balance.stepMs * 2)
-  useGame.setState({ world: { ...w }, selected })
-  promote()
-  const upgraded = useGame.getState().world
-  expect(economy(upgraded).counts).toEqual({ settlers: 18, artisans: 6 })
-  expect(economy(upgraded).free.artisans).toBe(3)
-  expect(upgraded.stock.gold).toBe(w.stock.gold - residence.promotion)
-  promote()
-  expect(useGame.getState().world).toBe(upgraded)
-  cancel()
+  expect(report.beds).toBe(48)
+  w.policy.tax = 2
+  const taxed = economy(w)
+  expect(taxed.happiness).toBeLessThan(report.happiness)
+  expect(taxed.taxes).toBeGreaterThan(report.taxes)
+  advance(w, balance.stepMs)
+  expect(w.people).toBe(17)
+  expect(w.inventory[key(3, -2)].grain).toBe(42)
+  expect(grow(17, 17, true, 80)).toBe(17)
+  expect(grow(17, 22, false, 80)).toBe(16)
+  expect(grow(17, 22, true, 54)).toBe(17)
+  expect(grow(17, 22, true, 95)).toBe(19)
 })
 it('stesso stato per intervalli frammentati e accumulati', () => {
   const a = start(),
@@ -124,6 +104,7 @@ it('interrompe le consegne quando si spezza la strada', () => {
 })
 function commercialTown() {
   const w = start()
+  w.people = 32
   for (const b of [
     { ...house, kind: 'store' as const, x: 1, z: -4 },
     { ...house, kind: 'depot' as const, x: 4, z: 1 },
@@ -131,14 +112,8 @@ function commercialTown() {
     { ...house, kind: 'road' as const, x: 7, z: 0 },
     { ...house, kind: 'carpenter' as const, x: 5, z: -2 },
     { ...house, kind: 'shop' as const, x: 7, z: -2 },
-    { ...house, x: 7, z: 1 },
-    { ...house, x: -8, z: -2 },
-    { ...house, kind: 'road' as const, x: -7, z: 0 },
   ])
     expect(place(w.buildings, w.stock, b)).toBe(true)
-  const homes = w.buildings.filter((b) => b.kind === 'house')
-  for (const [i, h] of homes.entries())
-    w.households[address(h)] = { people: 6, tier: i === 1 || i === 3 ? 'artisans' : 'settlers' }
   return w
 }
 it('trasforma il legno importato, arreda le case e rispetta la riserva di pietra', () => {
@@ -151,8 +126,8 @@ it('trasforma il legno importato, arreda le case e rispetta la riserva di pietra
   expect(r.sales).toBe(6)
   expect(r.next.stone).toBe(8)
   expect(r.next.wood).toBe(0)
-  expect(r.furnished.size).toBe(2)
-  expect(r.beds).toBe(44)
+  expect(r.furnished.size).toBe(4)
+  expect(r.beds).toBe(64)
   expect(r.stock.gold).toBe(w.stock.gold + r.taxes - r.paid - 6)
 })
 it('limita gli scambi a capienza, denari e presenza dell’emporio', () => {
@@ -163,8 +138,6 @@ it('limita gli scambi a capienza, denari e presenza dell’emporio', () => {
   w.inventory[key(1, -4)].stone = 0
   expect(economy(w).trade.stone).toBe(4)
   w.stock.gold = 0
-  w.policy.tax = 0
-  w.policy.wage = 2
   expect(economy(w).trade.stone).toBe(0)
   w.stock.gold = 500
   w.buildings = w.buildings.filter((b) => b.kind !== 'depot')
@@ -172,8 +145,7 @@ it('limita gli scambi a capienza, denari e presenza dell’emporio', () => {
 })
 it('il taglialegna consuma un albero che ricresce, una costruzione lo elimina stabilmente', () => {
   const w = commercialTown()
-  w.buildings.push({ ...house, kind: 'forest', x: 9, z: 1 })
-  w.buildings.push({ ...house, kind: 'road', x: 8, z: 0 }, { ...house, kind: 'road', x: 9, z: 0 })
+  w.buildings.push({ ...house, kind: 'forest', x: 7, z: 1 })
   const [tree] = economy(w).cuts
   expect(tree).toBeDefined()
   advance(w, balance.stepMs)
@@ -239,7 +211,7 @@ it('offre otto orientamenti prima della conferma per tutti i tipi di posa', () =
 })
 
 it('la pala libera un albero solo dopo la conferma, senza produrre merci', async () => {
-  const { toggleRemoval } = await import('../ui/store')
+  const { toggleRemoval, cancel } = await import('../ui/store')
   const { woods } = await import('../world/forest')
   const w = start()
   const [id, tree] = [...woods].find(([id]) => !(id in w.cleared))!
@@ -255,41 +227,4 @@ it('la pala libera un albero solo dopo la conferma, senza produrre merci', async
   expect(after.inventory).toEqual(w.inventory)
   expect(after.stock).toEqual(w.stock)
   cancel()
-})
-
-it('fonda un villaggio indipendente e spedisce soltanto le eccedenze dopo il consumo locale', () => {
-  const w = start()
-  const depot = (x: number, z: number): Building => ({ kind: 'depot', x, z, turn: 0 })
-  const from = depot(4, 1),
-    to = depot(31, 1)
-  const remoteHouse = { ...house, x: 30, z: -2 }
-  const remoteGranary = { ...house, kind: 'granary' as const, x: 32, z: -2 }
-  w.buildings.push(
-    from,
-    to,
-    remoteHouse,
-    remoteGranary,
-    ...[30, 31, 32, 33].map((x) => ({ ...house, kind: 'road' as const, x })),
-  )
-  expect(economy(w).active.has(to)).toBe(false)
-  advance(w, balance.stepMs * 2)
-  expect(w.households[address(remoteHouse)].people).toBe(2)
-  expect(economy(w).active.has(to)).toBe(true)
-  const route = {
-    from: address(from),
-    to: address(to),
-    good: 'bread' as const,
-    amount: 6,
-    reserve: 13,
-  }
-  w.caravans.push(route)
-  const r = economy(w)
-  const sent = r.shipments.get(route)!
-  expect(sent).toBe(3)
-  expect(r.consumption.bread).toBe(4)
-  expect(r.inventory[address(remoteGranary)].bread).toBe(sent)
-  expect(r.inventory[key(3, -2)].bread).toBe(route.reserve)
-  expect(r.next.bread).toBe(r.total.bread + r.production.bread - r.consumption.bread)
-  w.buildings = w.buildings.filter((b) => b.kind !== 'road' || b.x < 30)
-  expect(economy(w).shipments.get(route)).toBe(0)
 })

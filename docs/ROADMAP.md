@@ -9,10 +9,6 @@
 | 0.5 | HUD italiano e archivio manuale IndexedDB. |
 | 0.6 | Profili grafici, test di simulazione e prova Chromium. Dispositivi fisici ancora da verificare. |
 
-## Insediamenti e filiere
-
-Il prototipo economico permette di promuovere le famiglie, far lavorare coloni e artigiani per insediamento e spostare merci tra reti distinte. La strategia si prova con una filiera agricola, una artigiana e i rifornimenti tra due nuclei.
-
 ## Sviluppo successivo
 
 Sono disponibili posa in otto orientamenti, mura, raccordi, mercato, distribuzione su strada, inventari per deposito, produzione di mobili, emporio, imposte e salari. Per i futuri ponti a una o due arcate occorre selezionare due spalle compatibili per mantenere l’impalcato orizzontale.

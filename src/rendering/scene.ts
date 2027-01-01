@@ -185,11 +185,7 @@ export function mount(canvas: HTMLCanvasElement) {
   const overlay = new T.MeshBasicMaterial({ transparent: true, opacity: 0.65, depthWrite: false })
   function highlight(b?: Building | null) {
     dispose(highlights)
-    if (
-      !b ||
-      !['market', 'shop', 'farm', 'forest', 'quarry', 'carpenter', 'bakery'].includes(b.kind)
-    )
-      return
+    if (!b || !['market', 'shop', 'farm', 'forest', 'quarry', 'carpenter'].includes(b.kind)) return
     const w = get().world
     const { routes, customers } = services(w)
     const k = new Kit()

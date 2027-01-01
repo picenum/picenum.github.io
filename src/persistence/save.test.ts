@@ -16,7 +16,7 @@ it('conserva una copia IndexedDB versionata', async () => {
 
 it('rifiuta salvataggi precedenti e ordini non validi', () => {
   const w = start()
-  expect(compatible({ ...w, format: 3 })).toBe(false)
+  expect(compatible({ ...w, format: 2 })).toBe(false)
   w.policy.orders.wood.limit = -1
   expect(compatible(w)).toBe(false)
 })

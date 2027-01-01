@@ -1,6 +1,6 @@
 import { type World } from '../simulation/world'
 import { terrain } from '../world/terrain'
-import { address, balance, types, goods, tiers, residence, type Inventory } from '../data/game'
+import { balance, types, goods, type Inventory } from '../data/game'
 export async function slot(world?: World): Promise<World | undefined> {
   const db = await new Promise<IDBDatabase>((resolve, reject) => {
     const open = indexedDB.open('picenum', 1)
@@ -26,7 +26,7 @@ function validInventory(items: Inventory) {
 }
 export function compatible(w: World) {
   return (
-    w.format === 4 &&
+    w.format === 3 &&
     w.terrain?.id === terrain.id &&
     w.terrain.version === terrain.version &&
     w.terrain.seed === terrain.seed &&
@@ -38,33 +38,7 @@ export function compatible(w: World) {
         b.turn < 8 &&
         [b.x, b.z, b.turn].every(Number.isInteger),
     ) &&
-    Number.isSafeInteger(w.stock?.gold) &&
-    w.stock.gold >= 0 &&
-    !!w.households &&
-    Object.entries(w.households).every(
-      ([id, home]) =>
-        home &&
-        tiers.includes(home.tier) &&
-        Number.isSafeInteger(home.people) &&
-        home.people >= 0 &&
-        home.people <= residence[home.tier] &&
-        w.buildings.some((b) => b.kind === 'house' && String(address(b)) === id),
-    ) &&
-    Array.isArray(w.caravans) &&
-    w.caravans.every(
-      (r) =>
-        r &&
-        r.from !== r.to &&
-        goods.includes(r.good) &&
-        Number.isInteger(r.amount) &&
-        r.amount >= 1 &&
-        r.amount <= balance.caravanCapacity &&
-        Number.isSafeInteger(r.reserve) &&
-        r.reserve >= 0 &&
-        [r.from, r.to].every((id) =>
-          w.buildings.some((b) => b.kind === 'depot' && address(b) === id),
-        ),
-    ) &&
+    [w.stock?.gold, w.people].every((n) => Number.isSafeInteger(n) && n >= 0) &&
     Number.isFinite(w.elapsed) &&
     w.elapsed >= 0 &&
     w.elapsed < balance.stepMs &&

@@ -1,21 +1,10 @@
-import { useState } from 'react'
-import {
-  address,
-  balance,
-  foodGood,
-  goods,
-  prices,
-  tiers,
-  type Building,
-  type Good,
-  type Order,
-} from '../data/game'
+import { goods, prices, type Order } from '../data/game'
 import { services } from '../simulation/services'
-import { updatePolicy, useGame, set, addCaravan, removeCaravan } from './store'
+import { updatePolicy, useGame, set } from './store'
 import { it } from './it'
 import { Icon } from './Art'
 
-const tabs = ['budget', 'town', 'trade', 'caravans'] as const
+const tabs = ['budget', 'town', 'trade'] as const
 const signed = (value: number) => (value > 0 ? '+' + value : String(value))
 export function Advisor() {
   const w = useGame((s) => s.world)
@@ -25,11 +14,17 @@ export function Advisor() {
   const { orders } = policy
   const income = r.stock.gold - w.stock.gold
   const advice =
-    r.food.size < r.demand.bread
-      ? it.noServing
-      : r.next.bread < r.total.bread
-        ? it.deficit
-        : it.supplied
+    !r.active.size || (!r.growers.size && !r.trade.grain && !r.total.grain)
+      ? it.noField
+      : ![...r.active].some((b) => b.kind === 'granary')
+        ? it.noGranary
+        : ![...r.active].some((b) => b.kind === 'market')
+          ? it.noMarket
+          : r.next.grain < r.total.grain
+            ? it.deficit
+            : r.food.size < r.houses.length
+              ? it.noServing
+              : it.supplied
   return (
     <>
       <div className="tabs">
@@ -86,30 +81,21 @@ export function Advisor() {
             <Icon id="people" />
             {it.housing}
             <b>
-              {r.population} / {r.beds}
+              {w.people} / {r.beds}
             </b>
           </div>
-          {tiers.map((tier) => (
-            <div key={tier} className="row">
-              {it[tier]}
-              <b>{r.counts[tier]}</b>
-            </div>
-          ))}
           <div className="row">
-            {it.settlements}
-            <b>{r.settlements}</b>
+            {it.workersUsed}
+            <b>{r.jobs}</b>
           </div>
-          <h3>{it.workforce}</h3>
-          {tiers.map((tier) => (
-            <div key={tier} className="row">
-              {it[tier]}{' '}
-              <b>
-                {r.jobsByTier[tier]} {it.jobs.toLowerCase()} · {r.free[tier]}{' '}
-                {it.workers.toLowerCase()}
-              </b>
-            </div>
-          ))}
-          <small>{it.workersLocal}</small>
+          <div className="row">
+            {it.workers}
+            <b>{r.free}</b>
+          </div>
+          <div className="row total">
+            {it.happiness}
+            <b>{r.happiness}%</b>
+          </div>
           <h3>{it.services}</h3>
           {(
             [
@@ -122,7 +108,7 @@ export function Advisor() {
             <div key={k} className="row">
               {it[label]}
               <b>
-                {r.coverage[k]} / {k === 'furniture' ? r.artisans.length : r.houses.length}
+                {r.coverage[k]} / {r.houses.length}
               </b>
             </div>
           ))}
@@ -149,11 +135,6 @@ export function Advisor() {
                   <b title={it.stored}>{r.total[g]}</b>
                   <strong title={it.change}>{signed(r.next[g] - r.total[g])}</strong>
                 </div>
-                <small>
-                  {it.production} {r.production[g]} · {it.consumption} {r.consumption[g]}
-                  {(g === 'bread' || g === 'furniture') &&
-                    ` / ${r.demand[g]} ${it.demand.toLowerCase()}`}
-                </small>
                 <small>
                   {it.buyPrice} {price.buy} · {it.sellPrice} {price.sell} · {it.quota} {price.quota}
                 </small>
@@ -193,7 +174,7 @@ export function Advisor() {
                   <small>
                     {r.available.has(g)
                       ? it.forecast + ' · ' + signed(r.trade[g])
-                      : foodGood(g)
+                      : g === 'grain'
                         ? it.noGranaryRoute
                         : it.noStoreRoute}
                   </small>
@@ -203,149 +184,6 @@ export function Advisor() {
           })}
         </>
       )}
-      {tab === 'caravans' && <Caravans />}
-    </>
-  )
-}
-
-const postName = (b: Building) => `${it.depotLabel} (${b.x}, ${b.z})`
-function Caravans() {
-  const w = useGame((s) => s.world)
-  const report = services(w)
-  const posts = w.buildings.filter((b) => b.kind === 'depot')
-  const [departure, depart] = useState('')
-  const [arrival, arrive] = useState('')
-  const [good, cargo] = useState<Good>('bread')
-  const [amount, load] = useState(balance.caravanCapacity)
-  const [reserve, keep] = useState(4)
-  const find = (value: string) => posts.find((b) => String(address(b)) === value)
-  const from = find(departure),
-    to = find(arrival)
-  const sameNetwork = from && to && report.area(from) && report.area(from) === report.area(to)
-  const duplicate =
-    from &&
-    to &&
-    w.caravans.some((r) => r.from === address(from) && r.to === address(to) && r.good === good)
-  return (
-    <>
-      <p>{it.caravanHelp}</p>
-      {posts.length < 2 ? (
-        <p>{it.caravanSetup}</p>
-      ) : (
-        <form
-          className="caravan-form"
-          onSubmit={(event) => {
-            event.preventDefault()
-            if (from && to && from !== to && !sameNetwork && !duplicate)
-              addCaravan({ from: address(from), to: address(to), good, amount, reserve })
-          }}
-        >
-          {(
-            [
-              [it.from, departure, depart],
-              [it.to, arrival, arrive],
-            ] as const
-          ).map(([label, value, update]) => (
-            <label key={label}>
-              {label}
-              <select value={value} onChange={(event) => update(event.target.value)}>
-                <option value="">{it.selectDepot}</option>
-                {posts.map((post) => (
-                  <option key={address(post)} value={address(post)}>
-                    {postName(post)}
-                  </option>
-                ))}
-              </select>
-            </label>
-          ))}
-          <label>
-            {it.cargo}
-            <select value={good} onChange={(event) => cargo(event.target.value as Good)}>
-              {goods.map((g) => (
-                <option key={g} value={g}>
-                  {it[g]}
-                </option>
-              ))}
-            </select>
-          </label>
-          <label>
-            {it.amount}
-            <input
-              type="number"
-              inputMode="numeric"
-              min="1"
-              max={balance.caravanCapacity}
-              value={amount}
-              onChange={(event) =>
-                load(
-                  Math.max(
-                    1,
-                    Math.min(balance.caravanCapacity, Math.floor(Number(event.target.value) || 1)),
-                  ),
-                )
-              }
-            />
-          </label>
-          <label>
-            {it.reserve}
-            <input
-              type="number"
-              inputMode="numeric"
-              min="0"
-              max="9999"
-              value={reserve}
-              onChange={(event) =>
-                keep(Math.max(0, Math.min(9999, Math.floor(Number(event.target.value) || 0))))
-              }
-            />
-          </label>
-          {sameNetwork && <small className="bad">{it.separateRoads}</small>}
-          {duplicate && <small className="bad">{it.duplicateRoute}</small>}
-          <button
-            className="action"
-            disabled={!from || !to || from === to || !!sameNetwork || !!duplicate}
-          >
-            {it.createRoute}
-          </button>
-        </form>
-      )}
-      {w.caravans.length > 0 && <h3>{it.deliveries}</h3>}
-      {w.caravans.map((route) => {
-        const origin = posts.find((b) => address(b) === route.from)
-        const target = posts.find((b) => address(b) === route.to)
-        if (!origin || !target) return null
-        const moved = report.shipments.get(route) ?? 0
-        const active = report.active.has(origin) && report.active.has(target)
-        return (
-          <div key={`${route.from}/${route.to}/${route.good}`} className="good">
-            <b>
-              {postName(origin)} → {postName(target)}
-            </b>
-            <div className="row">
-              <Icon id={route.good} />
-              {it[route.good]}
-              <b>
-                {moved} / {route.amount}
-              </b>
-            </div>
-            <small>
-              {it.reserve} · {route.reserve}
-            </small>
-            {!moved && (
-              <small className="bad">
-                {!active
-                  ? it.inactiveRoute
-                  : report.area(origin) === report.area(target)
-                    ? it.separateRoads
-                    : it.noShipment}
-              </small>
-            )}
-            <button className="action" onClick={() => removeCaravan(route)}>
-              {it.deleteRoute}
-            </button>
-          </div>
-        )
-      })}
     </>
   )
 }

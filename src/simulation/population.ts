@@ -1,15 +1,4 @@
-import {
-  center,
-  key,
-  specs,
-  linear,
-  workerTier,
-  residence,
-  household,
-  type Households,
-  type Tier,
-  type Building,
-} from '../data/game'
+import { center, key, specs, linear, type Building } from '../data/game'
 import { footprint } from './construction'
 import { joins, occupancy } from './roads'
 export function distance(a: Building, b: Building) {
@@ -47,96 +36,56 @@ function flood(starts: Building[], edges: Map<Building, Building[]>, range = Inf
   }
   return paths
 }
-export function district(list: Building[], households: Households) {
-  const grid = occupancy(list)
-  const edges = joins(list, grid)
-  const houses = list.filter((b) => b.kind === 'house')
-  const roadGroups = new Map<Building, Building>()
-  for (const [road] of edges) {
-    if (road.kind !== 'road' || roadGroups.has(road)) continue
-    for (const member of flood([road], edges).keys()) roadGroups.set(member, road)
-  }
-  const doors = new Map(
-    list
-      .filter((b) => !linear(b.kind))
-      .map((b) => {
-        const roads = entrances(b, grid)
-        const group = roadGroups.get(roads[0])
-        // A house or workshop abutting two roads does not connect those roads.
-        return [b, roads.filter((road) => roadGroups.get(road) === group)] as const
-      }),
-  )
-  const area = (b: Building) => roadGroups.get(b.kind === 'road' ? b : (doors.get(b) ?? [])[0])
-  const counts = { settlers: 0, artisans: 0 }
-  const headcounts = new Map<Building, Record<Tier, number>>()
-  for (const house of houses) {
-    const home = household(households, house)
-    counts[home.tier] += home.people
-    const group = area(house)
-    if (!group) continue
-    const local = headcounts.get(group) ?? { settlers: 0, artisans: 0 }
-    local[home.tier] += home.people
-    headcounts.set(group, local)
-  }
-  const workers = new Map(
-    [...headcounts].map(([group, local]) => [
-      group,
-      {
-        settlers: Math.floor(local.settlers * residence.workforce),
-        artisans: Math.floor(local.artisans * residence.workforce),
-      },
-    ]),
-  )
+export function district(list: Building[], people: number) {
+  const grid = occupancy(list),
+    edges = joins(list, grid)
+  const houses = list.filter((b) => b.kind === 'house'),
+    wells = list.filter((b) => b.kind === 'well')
+  const doors = new Map(list.filter((b) => !linear(b.kind)).map((b) => [b, entrances(b, grid)]))
+  const access = (b: Building) => doors.get(b) ?? []
+  const network = flood(houses.flatMap(access), edges)
   const linked = new Set(
-    list.filter((b) => {
-      const group = area(b)
-      return group && headcounts.has(group)
-    }),
+    list.filter((b) =>
+      b.kind === 'road'
+        ? network.has(b)
+        : b.kind !== 'field' && access(b).some((r) => network.has(r)),
+    ),
   )
+  let free = Math.floor(people * 0.6)
   const active = new Set<Building>()
-  const jobsByTier = { settlers: 0, artisans: 0 }
-  function staff(b: Building, group: Building) {
-    const pool = workers.get(group)!
-    const tier = workerTier(b.kind)
+  function staff(b: Building) {
     const jobs = specs[b.kind].jobs
-    if (pool[tier] < jobs) return false
-    pool[tier] -= jobs
-    jobsByTier[tier] += jobs
-    active.add(b)
-    return true
+    if (free >= jobs) {
+      free -= jobs
+      active.add(b)
+    }
   }
-  // Serve essentials before assigning industrial jobs.
-  for (const kind of ['market', 'bakery', 'farm'] as const)
-    for (const b of linked) if (b.kind === kind) staff(b, area(b)!)
+  for (const b of linked) if (b.kind === 'farm') staff(b)
   const farms = [...active].filter((b) => b.kind === 'farm')
   const growers = new Map<Building, Building>()
-  for (const b of list) {
-    if (b.kind !== 'field') continue
-    const farm = farms
-      .filter((f) => distance(f, b) <= 6)
-      .sort((a, c) => distance(a, b) - distance(c, b))[0]
-    if (!farm) continue
-    linked.add(b)
-    if (staff(b, area(farm)!)) growers.set(b, farm)
-  }
-  for (const b of linked)
-    if (b.kind !== 'farm' && b.kind !== 'market' && b.kind !== 'bakery' && b.kind !== 'field')
-      staff(b, area(b)!)
-
-  const wells = list.filter((b) => b.kind === 'well')
+  for (const b of list)
+    if (b.kind === 'field') {
+      const nearby = farms.filter((f) => distance(f, b) <= 6)
+      if (nearby.length) {
+        linked.add(b)
+        staff(b)
+        if (active.has(b)) growers.set(b, nearby.sort((a, c) => distance(a, b) - distance(c, b))[0])
+      }
+    }
+  for (const b of linked) if (b.kind !== 'farm' && b.kind !== 'field') staff(b)
   const served = new Set(
     houses.filter((h) => wells.some((w) => distance(h, w) <= specs.well.capacity)),
   )
+
+  // Cache reachability only for outlets, workshops and storage buildings.
   const searches = new Map<Building, ReturnType<typeof flood>>()
   function path(a: Building, b: Building, trace = false) {
-    const group = area(a)
-    if (!group || group !== area(b)) return { steps: Infinity, route: [] }
     let paths = searches.get(a)
     if (!paths) {
-      paths = flood(doors.get(a) ?? [], edges)
+      paths = flood(access(a), edges)
       searches.set(a, paths)
     }
-    const closest = (doors.get(b) ?? [])
+    const closest = access(b)
       .filter((r) => paths.has(r))
       .sort((u, v) => paths.get(u)!.depth - paths.get(v)!.depth)[0]
     const route: Building[] = []
@@ -145,23 +94,12 @@ export function district(list: Building[], households: Households) {
         route.push(road)
     return { steps: closest ? paths.get(closest)!.depth : Infinity, route }
   }
-  const free = { settlers: 0, artisans: 0 }
-  for (const pool of workers.values()) {
-    free.settlers += pool.settlers
-    free.artisans += pool.artisans
-  }
-  return {
-    linked,
-    active,
-    free,
-    counts,
-    jobsByTier,
-    served,
-    houses,
-    growers,
-    path,
-    grid,
-    area,
-    settlements: headcounts.size,
-  }
+  return { linked, active, free, served, houses, growers, path, grid }
+}
+export function grow(people: number, beds: number, fed: boolean, happiness: number) {
+  if (people > beds) return Math.max(0, people - 1)
+  // Keep enough settlers to restart the food chain after a shortage.
+  if (!fed || happiness < 35) return people > 10 ? people - 1 : Math.min(beds, 10, people + 1)
+  if (happiness < 60) return people
+  return Math.min(beds, people + (happiness >= 90 ? 2 : 1))
 }

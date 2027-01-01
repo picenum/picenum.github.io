@@ -1,6 +1,6 @@
-# PICENUM · insediamenti e filiere
+# Il villaggio
 
-La partita inizia con 16 coloni in quattro case, un pozzo e una filiera del pane. Il tesoro contiene 1200 denari. Il giocatore può sviluppare il primo nucleo e fondarne altri con reti stradali autonome. Il riferimento economico è Anno 117: Pax Romana. Asculum, gli edifici, le regole e l’interfaccia sono quelli di PICENUM.
+La partita inizia con 16 abitanti, quattro case, un pozzo, un campo, una fattoria, un granaio con 36 cereali, un mercato e strade. Il tesoro contiene 1200 denari. Il giocatore decide come espandere la città.
 
 ## Costruzione
 
@@ -12,19 +12,13 @@ Rimuovi o Canc attiva la demolizione ripetuta. Toccare il pezzo da evidenziare i
 
 La pala libera anche singoli alberi. La posa confermata libera gli alberi nel lotto. Entrambi gli interventi sono permanenti e non producono legname. La demolizione di un deposito distrugge le merci contenute.
 
+## Economia e popolazione
 
-## Insediamenti e lavoro
+La simulazione avanza a intervalli di otto secondi. Il menu delle impostazioni la sospende. In Amministrazione si possono consultare il bilancio previsto, la copertura dei servizi e gli ordini commerciali. Il contatore dei denari apre Bilancio, quello degli abitanti apre Città.
 
-Ogni rete stradale con almeno una casa costituisce un insediamento. Le famiglie e le scorte si trovano nei singoli edifici. Il 60% di ogni fascia di abitanti può lavorare, arrotondato per difetto per rete. Mercati, forni, fattorie e campi hanno precedenza sulle altre attività. I campi usano gli addetti della fattoria attiva più vicina entro sei celle. Un ampliamento stradale può unire due insediamenti e riunire la forza lavoro.
-
-- Una casa su strada ospita tre coloni e arriva a sei quando il mercato consegna il pane. Con sei abitanti, pane e un pozzo vicino puoi promuoverla pagando 35 denari.
-- Una casa di artigiani può ospitare due persone con accesso alla rete, altre quattro con pane, due con acqua e due con mobili. La promozione assegna la famiglia al nuovo mestiere. Falegname e bottega richiedono due artigiani ciascuno. Le altre attività produttive impiegano coloni.
-- A ogni ciclo di otto secondi una famiglia può guadagnare o perdere un abitante in base alla capienza. I salari scoperti limitano l’immigrazione. Gli artigiani contano il doppio dei coloni nella base imponibile. Le aliquote sono 25%, 40% e 55%. I salari sono il 35%, 55% o 80% del numero di addetti.
-
-## Filiere e scambi
-
-1. Un campo produce dieci cereali. Il forno impiega un colono e trasforma otto cereali in otto pani. Granai da 160 posti condividono la capienza tra pane e cereali. Il mercato serve fino a otto case raggiungibili entro 16 passi stradali e preleva un pane per casa.
-2. Taglialegna e cava producono rispettivamente cinque unità di legname o quattro di pietra. Il falegname trasforma tre unità di legname in quattro mobili. La bottega serve fino a otto case di artigiani raggiungibili entro 14 passi, al ritmo di un mobile per casa. Ogni magazzino dispone di 120 posti condivisi per legname, pietra e mobili.
-3. Un emporio attivo apre sia il commercio con la costa sia le carovane. Per la costa puoi fissare una soglia di acquisto o vendita per merce. Gli ordini commerciali sono globali e operano sulle scorte raggiungibili dagli empori attivi.
-4. Per una carovana scegli due empori su reti separate, una merce, il carico e la riserva del mittente. Dopo i consumi locali si trasferiscono al massimo otto unità per emporio di partenza e per ciclo. Le merci arrivano nei depositi della rete di destinazione e sono utilizzabili dalle attività dal ciclo successivo. Il trasferimento avviene sulla base di disponibilità e capienza. La tratta è simulata come trasferimento di scorte.
-5. Il pannello Città riepiloga famiglie, addetti e servizi. Commercio mostra produzione, utilizzo e domanda dei beni per le case. Carovane mostra quante unità ogni tratta può spostare nel prossimo ciclo.
+1. Le strade raggiungibili dalle case alimentano la rete. Il 60% della popolazione lavora, arrotondato per difetto. Si assegnano prima le squadre complete delle fattorie, poi quelle dei campi e infine le altre attività in ordine di costruzione.
+2. Le imposte rendono il 15%, 25% o 38% del numero di abitanti, arrotondato per difetto. I salari costano il 35%, 55% o 80% degli addetti, arrotondato per eccesso. Se il tesoro si esaurisce, i salari non versati riducono la soddisfazione.
+3. Ogni granaio conserva 160 cereali. Ogni magazzino offre 120 posti condivisi tra legname, pietra e mobili. Le merci in un deposito isolato restano lì. Un emporio con due addetti apre gli scambi con la costa. Le importazioni colmano le scorte fino alla soglia scelta entro il limite della merce, dei denari e dello spazio disponibile. Ogni merce può avere un ordine di acquisto o di vendita oppure essere riservata alla città.
+4. Una fattoria con tre addetti serve i campi entro sei celle. Ogni campo con un addetto produce dieci cereali. Due addetti ricavano quattro pietre dalla cava oppure cinque unità di legname da un albero entro dieci celle. Un albero tagliato per la produzione ricresce dopo 30 cicli, salvo occupazione del lotto. Il falegname usa tre unità di legname per produrre fino a quattro mobili. La produzione richiede un deposito adatto raggiungibile su strada.
+5. Il mercato serve fino a quattro case entro 14 passi stradali, dando precedenza alle più vicine. Per ogni casa rifornita preleva dal granaio almeno un cereale, calcolando la razione come abitanti divisi per quattro e per il numero di case, arrotondata per eccesso. La bottega consegna un mobile a ciascuna delle quattro case già rifornite di cibo che può raggiungere. I carri illustrano i percorsi tra attività e depositi. Gli empori esportano solo le eccedenze oltre la riserva dopo i consumi locali.
+6. Una casa collegata ospita quattro persone, otto con un pozzo entro sei celle, dodici anche con cibo e sedici anche con mobili. La perdita di un servizio riduce la capienza. Strade, acqua, cibo e mobili valgono fino a 20, 20, 40 e 20 punti di soddisfazione. Incidono anche imposte e salari. Con almeno metà delle case rifornite e posti disponibili arriva un abitante da 60 punti e due da 90. Con una grave carenza di servizi o di cibo resta un nucleo di dieci persone se la capienza lo consente. La popolazione in eccesso lascia gradualmente la città.

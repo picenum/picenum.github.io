@@ -73,16 +73,6 @@ export function Icon({ id }: { id: string }) {
         <Logs />
       ) : id === 'grain' ? (
         <Wheat />
-      ) : id === 'bread' ? (
-        <g transform="rotate(-22 17 17)" stroke="#88542d" strokeWidth="1.5">
-          <ellipse cx="17" cy="17" rx="14" ry="9" fill="#d69648" />
-          <path
-            d="M10 11q3 4 2 7m4-8q3 4 2 7m4-6q3 4 2 7"
-            fill="none"
-            stroke="#ffe0a2"
-            strokeWidth="2"
-          />
-        </g>
       ) : id === 'furniture' ? (
         <g fill="#e1a962" stroke="#7d4626" strokeWidth="1.5">
           <rect x="7" y="4" width="20" height="13" rx="3" />

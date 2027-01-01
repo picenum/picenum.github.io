@@ -19,22 +19,10 @@ import {
 } from 'lucide-react'
 import { mount } from '../rendering/scene'
 import { view } from '../input/camera'
-import {
-  address,
-  foodGood,
-  residence,
-  household,
-  workerTier,
-  balance,
-  linear,
-  goods,
-  empty,
-  specs,
-  types,
-  type Kind,
-} from '../data/game'
+import { balance, linear, goods, empty, specs, types, type Kind } from '../data/game'
 import { terrain } from '../world/terrain'
 import { Advisor } from './Advisor'
+import { address } from '../simulation/economy'
 import { services } from '../simulation/services'
 import {
   useGame,
@@ -43,7 +31,6 @@ import {
   cancel,
   shortcut,
   persist,
-  promote,
   confirmBuild,
   demolish,
   plan,
@@ -155,13 +142,10 @@ function Panel() {
   const { linked, active, served, routes, food, furnished } = service
   const items = b ? (w.inventory[address(b)] ?? empty()) : empty()
   const issue = b ? service.blocked.get(b) : null
-  const home = b?.kind === 'house' ? household(w.households, b) : null
   return (
     <section key={panel} className="panel frame">
       <div className="heading">
-        <h2>
-          {b ? (home ? it[home.tier] : it[b.kind]) : panel === 'menu' ? it.settings : it.treasury}
-        </h2>
+        <h2>{b ? it[b.kind] : panel === 'menu' ? it.settings : it.treasury}</h2>
         <Button label={it.close} click={cancel}>
           <X />
         </Button>
@@ -179,9 +163,7 @@ function Panel() {
                   : !linked.has(b)
                     ? it.offline
                     : !active.has(b)
-                      ? workerTier(b.kind) === 'artisans'
-                        ? it.carpentryLabor
-                        : it.labor
+                      ? it.labor
                       : it.linked}
             {specs[b.kind].jobs > 0 && ` · ${it.jobs} ${specs[b.kind].jobs}`}
           </p>
@@ -193,7 +175,7 @@ function Panel() {
                 {specs[b.kind].capacity}
               </h3>
               {goods
-                .filter((g) => (b.kind === 'granary') === foodGood(g))
+                .filter((g) => (b.kind === 'granary') === (g === 'grain'))
                 .map((g) => (
                   <div className="row" key={g}>
                     <Icon id={g} />
@@ -214,43 +196,16 @@ function Panel() {
               {it.coverage} · {service.customers.get(b)?.length ?? 0}/{balance.marketHomes}
             </p>
           )}
-          {home && (
+          {b.kind === 'house' && (
             <>
-              <div className="row">
-                {it.housing}
-                <b>
-                  {home.people} / {service.capacity.get(b)}
-                </b>
-              </div>
               <p>
-                {served.has(b) ? it.wet : it.dry} · {food.has(b) ? it.hasBread : it.noFood}
+                {served.has(b) ? it.wet : it.dry} · {food.has(b) ? it.supplied : it.noFood}
               </p>
-              {home.tier === 'artisans' ? (
-                <p>{furnished.has(b) ? it.decorated : it.missingGoods}</p>
-              ) : (
-                <>
-                  <button
-                    className="action"
-                    disabled={!service.promotable.has(b) || w.stock.gold < residence.promotion}
-                    onClick={promote}
-                  >
-                    {it.promote} <Icon id="gold" /> {residence.promotion}
-                  </button>
-                  <small>
-                    {service.promotable.has(b)
-                      ? w.stock.gold < residence.promotion
-                        ? it.poor
-                        : it.promotionTradeoff
-                      : it.promotionNeeds}
-                  </small>
-                </>
-              )}
+              <p>
+                {it.level} {service.levels.get(b) ?? 0}/4 ·{' '}
+                {furnished.has(b) ? it.decorated : it.missingGoods}
+              </p>
             </>
-          )}
-          {b.kind === 'depot' && (
-            <button className="action" onClick={() => set({ selected: null, panel: 'caravans' })}>
-              {it.caravans}
-            </button>
           )}
           <button className="action red" onClick={demolish}>
             <Trash2 />
@@ -339,7 +294,7 @@ export function App() {
           </button>
           <button aria-label={it.people} title={it.town} onClick={() => toggle('town')}>
             <Icon id="people" />
-            <span>{services(w).population.toLocaleString('it-IT')}</span>
+            <span>{w.people.toLocaleString('it-IT')}</span>
             <span className="currency">{it.people}</span>
           </button>
         </div>
