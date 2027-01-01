@@ -1,27 +1,14 @@
-import { size, type Building } from '../data/game'
-import { district } from './population'
+import type { World } from './world'
+import { economy } from './economy'
 
-// Readable city-builder service model. This is a PICENUM rule set.
-export function services(buildings: Building[], people: number, grain: number) {
-  const network = district(buildings, people, grain)
-
-  const houses = buildings.filter((b) => b.kind === 'house')
-  const homes = houses.map((b) => {
-    const road = network.linked.has(b)
-    const water = network.served.has(b)
-    const food = network.food.has(b)
-    const level = network.levels.get(b) ?? 0
-    const { w, d } = size(b)
-    return { building: b, x: b.x + w / 2, z: b.z + d / 2, road, water, food, level }
-  })
-  return {
-    ...network,
-    homes,
-    coverage: {
-      road: homes.filter((h) => h.road).length,
-      water: homes.filter((h) => h.water).length,
-      food: homes.filter((h) => h.food).length,
-    },
-    total: homes.length,
+// The renderer and panels consume the same forecast for an immutable city snapshot.
+// The animation clock may change elapsed between settlements without changing goods.
+const reports = new WeakMap<World, ReturnType<typeof economy>>()
+export function services(world: World) {
+  let report = reports.get(world)
+  if (!report) {
+    report = economy(world)
+    reports.set(world, report)
   }
+  return report
 }

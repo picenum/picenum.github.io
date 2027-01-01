@@ -1,10 +1,10 @@
-import { type Building, type Stock, steps, key, specs, resources, linear } from '../data/game'
+import { type Building, type Treasury, steps, key, specs, linear } from '../data/game'
 import { validate, footprint, overlaps } from './construction'
 import { type Point } from '../world/terrain'
 
 type Line = 'road' | 'wall'
 const maxLength = 80
-const unlimited = { gold: Infinity, wood: Infinity, stone: Infinity, grain: Infinity }
+const unlimited = { gold: Infinity }
 const cellAt = (x: number, z: number, kind: Line): Building => ({ x, z, turn: 0, kind })
 export function occupancy(list: Building[]) {
   const map = new Map<number, Building>()
@@ -106,7 +106,7 @@ export function roadPlan(
 }
 export function roadIssue(
   list: Building[],
-  stock: Stock,
+  stock: Treasury,
   route: Building[],
 ): ReturnType<typeof validate> | 'noPath' {
   if (!route.length || route.length > maxLength) return 'noPath'
@@ -120,15 +120,15 @@ export function roadIssue(
   }
   const edges = joins(staged)
   if (route.some((b, i) => i && !edges.get(route[i - 1])?.includes(b))) return 'noPath'
-  if (resources.some((k) => stock[k] < fresh.length * specs[route[0].kind].cost[k])) return 'poor'
+  if (stock.gold < fresh.length * specs[route[0].kind].cost) return 'poor'
   return null
 }
-export function placeRoads(list: Building[], stock: Stock, route: Building[]) {
+export function placeRoads(list: Building[], stock: Treasury, route: Building[]) {
   if (roadIssue(list, stock, route)) return false
   for (const b of route)
     if (!list.includes(b)) {
       list.push(b)
-      for (const k of resources) stock[k] -= specs[b.kind].cost[k]
+      stock.gold -= specs[b.kind].cost
     }
   return true
 }

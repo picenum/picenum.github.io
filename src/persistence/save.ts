@@ -1,6 +1,6 @@
 import { type World } from '../simulation/world'
 import { terrain } from '../world/terrain'
-import { types, resources } from '../data/game'
+import { balance, types, goods, type Inventory } from '../data/game'
 export async function slot(world?: World): Promise<World | undefined> {
   const db = await new Promise<IDBDatabase>((resolve, reject) => {
     const open = indexedDB.open('picenum', 1)
@@ -20,11 +20,13 @@ export async function slot(world?: World): Promise<World | undefined> {
     db.close()
   }
 }
+
+function validInventory(items: Inventory) {
+  return goods.every((g) => Number.isSafeInteger(items?.[g]) && items[g] >= 0)
+}
 export function compatible(w: World) {
   return (
-    w.format === 2 &&
-    Number.isInteger(w.streak) &&
-    w.streak >= 0 &&
+    w.format === 3 &&
     w.terrain?.id === terrain.id &&
     w.terrain.version === terrain.version &&
     w.terrain.seed === terrain.seed &&
@@ -36,19 +38,23 @@ export function compatible(w: World) {
         b.turn < 8 &&
         [b.x, b.z, b.turn].every(Number.isInteger),
     ) &&
-    [...resources.map((k) => w.stock[k]), w.day, w.elapsed, w.people].every(
-      (n) => Number.isFinite(n) && n >= 0,
-    )
+    [w.stock?.gold, w.people].every((n) => Number.isSafeInteger(n) && n >= 0) &&
+    Number.isFinite(w.elapsed) &&
+    w.elapsed >= 0 &&
+    w.elapsed < balance.stepMs &&
+    !!w.inventory &&
+    Object.values(w.inventory).every(validInventory) &&
+    !!w.cleared &&
+    Object.values(w.cleared).every((n) => Number.isInteger(n) && n >= 0) &&
+    [w.policy?.tax, w.policy?.wage].every((n) => [0, 1, 2].includes(n)) &&
+    goods.every((g) => {
+      const order = w.policy.orders?.[g]
+      return (
+        order &&
+        ['buy', 'keep', 'sell'].includes(order.mode) &&
+        Number.isSafeInteger(order.limit) &&
+        order.limit >= 0
+      )
+    })
   )
-}
-
-// Prior roads encoded the two diagonals separately from building quarter turns.
-export function upgrade(w: World) {
-  if (w.format !== 1) return w
-  return {
-    ...w,
-    format: 2,
-    streak: 0,
-    buildings: w.buildings.map((b) => ({ ...b, turn: b.kind === 'road' ? b.turn : b.turn * 2 })),
-  }
 }

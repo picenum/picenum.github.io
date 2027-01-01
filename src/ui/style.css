@@ -100,27 +100,20 @@ h3 {
   letter-spacing: 2px;
 }
 .stock {
-  gap: 0;
-  min-width: 0;
-  flex: 1;
-  max-width: 660px;
-  margin: auto;
-  padding: 0 4px;
-  font-size: clamp(16px, 1.36vw, 22px);
+  margin-right: auto;
+  font-size: 19px;
+  font-variant-numeric: tabular-nums;
 }
-.stock span,
-.time span,
-.cost span {
-  display: flex;
-  align-items: center;
-  gap: 8px;
+.currency {
+  font-size: 15px;
+  color: #edc482;
 }
-.stock span {
-  flex: 1;
-  justify-content: center;
-  padding: 0 6px;
+.stock button {
+  height: 85%;
+  padding: 0 15px;
+  gap: 7px;
 }
-.stock span + span,
+.stock button + button,
 .actions button + button {
   border-left: 1px solid #ac845062;
   box-shadow: -1px 0 #150d08;
@@ -130,24 +123,9 @@ h3 {
   width: 32px;
   filter: drop-shadow(0 2px 2px #100a0477);
 }
-.time,
 .actions {
   padding: 6px;
 }
-.time {
-  gap: 3px;
-}
-.time span {
-  margin: 0 10px 0 6px;
-  font-weight: bold;
-  font-size: 17px;
-}
-.time span svg {
-  color: #ffcb54;
-  width: 25px;
-  height: 25px;
-}
-.time button,
 .preview button {
   width: 38px;
   height: 38px;
@@ -155,15 +133,11 @@ h3 {
   background: #1a110c88;
   border: 1px solid #91683b80;
 }
-.time button[aria-pressed='true'],
+
 .green {
   background: linear-gradient(#ffdb8d, #c58938);
   color: #32220f;
   box-shadow: inset 0 0 0 1px #ffdf97;
-}
-.time button svg {
-  width: 15px;
-  color: inherit;
 }
 .actions button {
   width: 46px;
@@ -275,6 +249,7 @@ nav {
   .tile:hover {
     transform: translateY(-2px);
   }
+  .stock button:hover,
   .nav button:hover,
   .actions button:hover {
     background: #ffffff18;
@@ -309,12 +284,10 @@ small {
 }
 .cost {
   display: inline-flex;
-  gap: 8px;
   vertical-align: middle;
   margin-left: 12px;
   font-size: 14px;
-}
-.cost span {
+  align-items: center;
   gap: 4px;
 }
 .cost svg {
@@ -408,43 +381,20 @@ output {
   h1 {
     font-size: 20px;
   }
-  .stock span {
-    gap: 4px;
-  }
   .resource {
     width: 25px;
     height: 25px;
-  }
-  .time button {
-    width: 34px;
   }
   .actions button {
     width: 38px;
   }
 }
 @media (max-width: 940px) {
-  header {
-    display: grid;
-    grid-template-columns: 1fr auto auto;
-    gap: 8px;
-  }
   header > * {
     height: 46px;
   }
-  .stock {
-    grid-area: 2/1/3/4;
-    width: 100%;
-    height: 42px;
-    max-width: none;
-  }
-  .brand {
-    width: max-content;
-  }
-  .time {
-    justify-self: end;
-  }
   aside {
-    top: calc(112px + env(safe-area-inset-top));
+    top: calc(70px + env(safe-area-inset-top));
     gap: 10px;
   }
   .compass svg {
@@ -452,8 +402,8 @@ output {
     height: 59px;
   }
   .panel {
-    top: calc(112px + env(safe-area-inset-top));
-    max-height: calc(100dvh - 128px - env(safe-area-inset-top));
+    top: calc(70px + env(safe-area-inset-top));
+    max-height: calc(100dvh - 85px - env(safe-area-inset-top));
   }
   .tile {
     flex-basis: 78px;
@@ -463,32 +413,19 @@ output {
     padding: 7px;
   }
 }
-@media (max-width: 620px) {
-  header {
-    grid-template-columns: auto 1fr;
-  }
-  .actions {
-    grid-area: 1/2;
-    justify-self: end;
-  }
-  .time {
-    grid-area: 3/1/4/3;
-    justify-self: start;
-    height: 44px;
-    padding: 3px 5px;
-  }
-  .time button {
-    height: 36px;
-    width: 39px;
+@media (max-width: 760px) {
+  .stock button {
+    padding: 0 10px;
+    gap: 5px;
   }
   .stock {
-    grid-area: 2/1/3/3;
-    font-size: 14px;
+    font-size: 17px;
   }
-  .stock span {
-    padding: 0 3px;
-    gap: 2px;
+  .currency {
+    display: none;
   }
+}
+@media (max-width: 620px) {
   .resource {
     width: 22px;
     height: 22px;
@@ -549,23 +486,6 @@ output {
   .brand {
     display: none;
   }
-  .time span {
-    font-size: 14px;
-    margin: 0 3px;
-  }
-  .time span svg {
-    display: none;
-  }
-  .time button {
-    width: 30px;
-    height: 33px;
-  }
-  .stock {
-    font-size: 13px;
-  }
-  .stock span {
-    padding: 0 3px;
-  }
   .resource {
     width: 20px;
     height: 20px;
@@ -607,92 +527,11 @@ output {
     max-width: 94vw;
   }
 }
-@media (max-width: 370px) and (orientation: portrait) {
-  .time button {
-    width: 32px;
-  }
-  .time span {
-    margin: 0 3px;
-    font-size: 14px;
-  }
-  .time span svg {
-    width: 19px;
-  }
-  .stock span {
-    padding: 0 1px;
-  }
-  .stock {
-    font-size: 13px;
-  }
-}
-@media (max-width: 700px) and (orientation: landscape) {
-  .time button {
-    width: 28px;
-  }
-  .actions button {
-    width: 30px;
-  }
-  .stock span {
-    padding: 0 1px;
-  }
-  .stock {
-    font-size: 12px;
-  }
-  .stock svg {
-    width: 16px;
-  }
-}
-
 .source {
   display: block;
   color: #ffdc91;
   margin-top: 8px;
   font-size: 13px;
-}
-
-.minimap {
-  position: fixed;
-  left: max(var(--pad), env(safe-area-inset-left));
-  top: calc(87px + env(safe-area-inset-top));
-  padding: 8px;
-  width: 180px;
-  z-index: 3;
-}
-.minimap > div {
-  display: flex;
-  justify-content: space-between;
-  font: 700 13px Cinzel;
-}
-.minimap canvas {
-  position: static;
-  width: 160px;
-  height: 160px;
-  touch-action: none;
-  cursor: crosshair;
-}
-.minimap small {
-  text-align: center;
-}
-.minimap button svg {
-  width: 17px;
-  height: 17px;
-}
-aside > button:first-child {
-  width: 43px;
-  height: 40px;
-  border-radius: 8px;
-  background: #302219;
-  border: 1px solid #e1ba76;
-}
-@media (max-width: 620px) {
-  .minimap {
-    top: calc(168px + env(safe-area-inset-top));
-    width: 150px;
-  }
-  .minimap canvas {
-    width: 130px;
-    height: 130px;
-  }
 }
 
 .tools {
@@ -702,32 +541,63 @@ aside > button:first-child {
 .tools .handle:last-child {
   color: #ffb899;
 }
-.objective {
-  position: fixed;
-  left: var(--pad);
-  top: calc(88px + env(safe-area-inset-top));
-  padding: 9px 14px;
-  gap: 12px;
-  font-size: 14px;
-}
-.objective strong {
-  color: #ffe09e;
-}
+
 .preview div {
   max-width: 330px;
 }
-@media (max-width: 940px) {
-  .objective {
-    top: calc(110px + env(safe-area-inset-top));
-  }
+.panel {
+  width: min(360px, 94vw);
+  scrollbar-width: thin;
+}
+.tabs {
+  display: flex;
+  gap: 4px;
+  margin: 12px 0;
+}
+.tabs button {
+  font-size: 14px;
+  min-height: 40px;
+  padding: 0 5px;
+  flex: 1;
+  background: #140e0955;
+  border-radius: 6px;
+  color: #ecd3ad;
+}
+.tabs button[aria-pressed='true'] {
+  background: #e8bc78;
+  color: #301f14;
+}
+.total {
+  border-top: 1px solid #d5ab6959;
+  color: #ffdc91;
+}
+.good {
+  padding: 6px 0 12px;
+  border-bottom: 1px solid #d5ab6959;
+}
+.good .row {
+  height: 32px;
+}
+.order {
+  display: flex;
+  gap: 10px;
+  margin-top: 8px;
+}
+.order select {
+  flex: 1;
+}
+.order input {
+  background: #26190e;
+  color: inherit;
+  font: inherit;
+  width: 85px;
+  height: 43px;
+  border: 1px solid #bf985c;
+  border-radius: 6px;
+  padding: 5px;
+  text-align: center;
 }
 @media (max-width: 620px) {
-  .objective {
-    top: calc(165px + env(safe-area-inset-top));
-    font-size: 12px;
-    gap: 6px;
-    padding: 7px;
-  }
   .tools .handle {
     padding: 0 10px;
     gap: 7px;
@@ -735,11 +605,60 @@ aside > button:first-child {
   .preview {
     width: 95vw;
   }
+  .panel {
+    width: calc(100% - 20px);
+  }
+  .brand h1 {
+    font-size: 16px;
+    letter-spacing: 1px;
+  }
+  .brand svg {
+    width: 25px;
+  }
 }
-@media (max-height: 600px) {
-  .objective {
-    top: calc(60px + env(safe-area-inset-top));
-    font-size: 12px;
-    padding: 6px;
+@media (max-width: 510px) {
+  .brand h1 {
+    display: none;
+  }
+  .brand svg {
+    width: 32px;
+  }
+}
+
+@media (max-width: 425px) {
+  .stock button {
+    padding: 0 7px;
+    gap: 4px;
+  }
+  .stock {
+    font-size: 16px;
+  }
+  .brand {
+    padding: 0 6px;
+  }
+  .brand svg {
+    width: 26px;
+  }
+}
+@media (max-width: 380px) {
+  .brand {
+    display: none;
+  }
+  header {
+    gap: 6px;
+  }
+}
+@media (max-width: 345px) {
+  .stock button {
+    padding: 0 5px;
+  }
+  .stock {
+    font-size: 15px;
+  }
+  .actions {
+    padding: 3px;
+  }
+  .actions button {
+    width: 36px;
   }
 }

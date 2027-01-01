@@ -1,4 +1,4 @@
-import { balance, center, key, specs, linear, type Building } from '../data/game'
+import { center, key, specs, linear, type Building } from '../data/game'
 import { footprint } from './construction'
 import { joins, occupancy } from './roads'
 export function distance(a: Building, b: Building) {
@@ -36,7 +36,7 @@ function flood(starts: Building[], edges: Map<Building, Building[]>, range = Inf
   }
   return paths
 }
-export function district(list: Building[], people: number, grain = Infinity) {
+export function district(list: Building[], people: number) {
   const grid = occupancy(list),
     edges = joins(list, grid)
   const houses = list.filter((b) => b.kind === 'house'),
@@ -62,69 +62,44 @@ export function district(list: Building[], people: number, grain = Infinity) {
   }
   for (const b of linked) if (b.kind === 'farm') staff(b)
   const farms = [...active].filter((b) => b.kind === 'farm')
-  const productive = new Set<Building>()
+  const growers = new Map<Building, Building>()
   for (const b of list)
     if (b.kind === 'field') {
       const nearby = farms.filter((f) => distance(f, b) <= 6)
       if (nearby.length) {
         linked.add(b)
         staff(b)
-        if (active.has(b)) nearby.forEach((f) => productive.add(f))
+        if (active.has(b)) growers.set(b, nearby.sort((a, c) => distance(a, b) - distance(c, b))[0])
       }
     }
   for (const b of linked) if (b.kind !== 'farm' && b.kind !== 'field') staff(b)
   const served = new Set(
     houses.filter((h) => wells.some((w) => distance(h, w) <= specs.well.capacity)),
   )
-  const harvest = flood([...productive].flatMap(access), edges)
-  const full = new Set(
-    [...active].filter(
-      (b) => b.kind === 'granary' && grain > 0 && access(b).some((r) => harvest.has(r)),
-    ),
-  )
-  const supplies = flood([...full].flatMap(access), edges)
-  const routes = new Map<Building, Building[]>()
-  const food = new Set<Building>()
-  const customers = new Map<Building, Building[]>()
-  for (const b of active)
-    if (b.kind === 'market') {
-      const start = access(b)
-        .filter((r) => supplies.has(r))
-        .sort((a, b) => supplies.get(a)!.depth - supplies.get(b)!.depth)[0]
-      if (!start) continue
-      const route: Building[] = []
-      for (let r: Building | null = start; r; r = supplies.get(r)!.previous) route.push(r)
-      routes.set(b, route.reverse())
-      const delivery = flood(access(b), edges, specs.market.capacity)
-      const nearest = houses
-        .filter((h) => !food.has(h))
-        .map((h) => ({
-          home: h,
-          steps: Math.min(...access(h).map((r) => delivery.get(r)?.depth ?? Infinity)),
-        }))
-        .filter((h) => Number.isFinite(h.steps))
-        .sort((a, b) => a.steps - b.steps)
-      const servedHomes = nearest.slice(0, balance.marketHomes).map((h) => h.home)
-      customers.set(b, servedHomes)
-      servedHomes.forEach((h) => food.add(h))
+
+  // Cache reachability only for outlets, workshops and storage buildings.
+  const searches = new Map<Building, ReturnType<typeof flood>>()
+  function path(a: Building, b: Building, trace = false) {
+    let paths = searches.get(a)
+    if (!paths) {
+      paths = flood(access(a), edges)
+      searches.set(a, paths)
     }
-  const levels = new Map<Building, number>()
-  for (const h of houses)
-    levels.set(h, !linked.has(h) ? 0 : !served.has(h) ? 1 : food.has(h) ? 3 : 2)
-  const beds = houses.reduce((sum, h) => sum + 4 * levels.get(h)!, 0)
-  const happiness = houses.length
-    ? Math.round(
-        (100 *
-          (0.25 * houses.filter((h) => linked.has(h)).length +
-            0.3 * served.size +
-            0.25 * food.size)) /
-          houses.length +
-          Math.min(20, (grain * 4) / Math.max(1, people)),
-      )
-    : 0
-  return { linked, active, free, served, beds, levels, food, routes, customers, full, happiness }
+    const closest = access(b)
+      .filter((r) => paths.has(r))
+      .sort((u, v) => paths.get(u)!.depth - paths.get(v)!.depth)[0]
+    const route: Building[] = []
+    if (trace && closest)
+      for (let road: Building | null = closest; road; road = paths.get(road)!.previous)
+        route.push(road)
+    return { steps: closest ? paths.get(closest)!.depth : Infinity, route }
+  }
+  return { linked, active, free, served, houses, growers, path, grid }
 }
-export function grow(people: number, beds: number, fed: boolean, day: number, happiness = 60) {
-  if (!fed || people > beds || happiness < 35) return Math.max(0, people - 1)
-  return Math.min(beds, people + (happiness >= 90 ? 1 : Number(day % 2 === 0)))
+export function grow(people: number, beds: number, fed: boolean, happiness: number) {
+  if (people > beds) return Math.max(0, people - 1)
+  // Keep enough settlers to restart the food chain after a shortage.
+  if (!fed || happiness < 35) return people > 10 ? people - 1 : Math.min(beds, 10, people + 1)
+  if (happiness < 60) return people
+  return Math.min(beds, people + (happiness >= 90 ? 2 : 1))
 }

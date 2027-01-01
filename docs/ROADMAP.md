@@ -11,8 +11,8 @@
 
 ## Sviluppo successivo
 
-Sono disponibili posa in otto orientamenti, mura, raccordi, mercato, distribuzione su strada e primo obiettivo. Per i futuri ponti a una o due arcate occorre selezionare due spalle compatibili per mantenere l’impalcato orizzontale.
+Sono disponibili posa in otto orientamenti, mura, raccordi, mercato, distribuzione su strada, inventari per deposito, produzione di mobili, emporio, imposte e salari. Per i futuri ponti a una o due arcate occorre selezionare due spalle compatibili per mantenere l’impalcato orizzontale.
 
-Verificare il DSM e i tracciati attuali con punti di controllo e, se possibile, sostituirli con un DTM regionale a risoluzione superiore. Convalidare sponde e terrazzo del centro storico. Misurare errori e copertura delle celle edificabili, accordare il villaggio iniziale e confrontare il risultato con il terreno provvisorio. Provare su Android di fascia media e Safari iOS con misure di fluidità durante pan, zoom e posa. Verificare il workflow su GitHub e, con autorizzazione, il sito Pages.
+Verificare il DSM e i tracciati attuali con punti di controllo e, se possibile, sostituirli con un DTM regionale a risoluzione superiore. Convalidare sponde e terrazzo del centro storico. Confrontare il rilievo levigato con punti quotati sul terreno. Provare su Android di fascia media e Safari iOS con misure di fluidità durante pan, zoom e posa. Verificare il workflow su GitHub e, con autorizzazione, il sito Pages.
 
 Dopo la validazione geografica, estendere la ricerca sulle tipologie edilizie, valutare percorsi logistici e più slot di salvataggio. Politica, diplomazia, guerra e multiplayer restano fuori ambito.

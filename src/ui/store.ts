@@ -1,23 +1,25 @@
 import { create } from 'zustand'
-import { type World, start, advance } from '../simulation/world'
-import { type Building, type Kind, types, linear } from '../data/game'
+import { type World, start, advance, clearLots } from '../simulation/world'
+import { type Building, type Kind, types, linear, key, type Policy } from '../data/game'
 import { covers, place, validate } from '../simulation/construction'
+import { woods } from '../world/forest'
+import { address } from '../simulation/economy'
 import { type Point } from '../world/terrain'
 import { view } from '../input/camera'
-import { slot, compatible, upgrade } from '../persistence/save'
+import { slot, compatible } from '../persistence/save'
 import { it } from './it'
 import { roadPlan, placeRoads, roadIssue } from '../simulation/roads'
 export type Quality = 'auto' | 'low' | 'medium' | 'high'
 type State = {
   world: World
-  speed: number
+  tree: number | null
   tool: Kind | null
   removing: boolean
   turn: number
   point: Point | null
   hover: Point | null
   selected: Building | null
-  panel: 'menu' | 'city' | null
+  panel: 'menu' | 'budget' | 'town' | 'trade' | null
   open: boolean
   quality: Quality
   shadows: boolean
@@ -26,6 +28,7 @@ type State = {
 }
 const clear = {
   removing: false,
+  tree: null,
   tool: null,
   turn: 0,
   point: null,
@@ -36,7 +39,7 @@ const clear = {
 export const useGame = create<State>(() => ({
   ...clear,
   world: start(),
-  speed: 1,
+
   open: true,
   quality: 'auto',
   shadows: true,
@@ -55,7 +58,7 @@ export const cancel = () => set(clear)
 export function choose(tool: Kind) {
   set({ ...clear, open: true, tool: get().tool === tool ? null : tool })
 }
-export function pick(p: Point, tap: boolean, hit?: Building) {
+export function pick(p: Point, tap: boolean, hit?: Building, treeHit?: number) {
   const s = get()
   if (s.panel) {
     if (tap) cancel()
@@ -67,7 +70,12 @@ export function pick(p: Point, tap: boolean, hit?: Building) {
       else set({ point: p, hover: p })
     } else if ((!s.point || s.tool === 'road') && (p.x !== s.hover?.x || p.z !== s.hover?.z))
       set({ hover: p })
-  } else if (tap) set({ selected: hit ?? s.world.buildings.find((b) => covers(b, p)) ?? null })
+  } else if (tap) {
+    const id = treeHit ?? key(p.x, p.z)
+    const selected = hit ?? s.world.buildings.find((b) => covers(b, p)) ?? null
+    const tree = s.removing && !selected && woods.has(id) && !(id in s.world.cleared) ? id : null
+    set({ selected, tree })
+  }
 }
 export function draft(s: State): Building | null {
   const p = s.point ?? s.hover
@@ -97,25 +105,45 @@ export function confirmBuild() {
   const buildings = [...w.buildings],
     stock = { ...w.stock }
   if (route ? placeRoads(buildings, stock, route) : place(buildings, stock, b))
-    set({ ...clear, tool: s.tool, turn: s.turn, world: { ...w, buildings, stock } })
+    set({
+      ...clear,
+      tool: s.tool,
+      turn: s.turn,
+      world: {
+        ...w,
+        buildings,
+        stock,
+        cleared: clearLots(w.cleared, buildings.slice(w.buildings.length)),
+      },
+    })
 }
 export function toggleRemoval() {
   set({ ...clear, removing: !get().removing })
 }
 export function demolish() {
-  const { world, selected, removing } = get()
-  if (selected && (removing || confirm(it.destroy)))
-    set({
-      ...clear,
-      removing,
-      world: { ...world, buildings: world.buildings.filter((b) => b !== selected) },
-    })
+  const { world, selected, removing, tree } = get()
+  if (removing && tree !== null) {
+    set({ ...clear, removing, world: { ...world, cleared: { ...world.cleared, [tree]: 0 } } })
+    return
+  }
+  if (!selected || (!removing && !confirm(it.destroy))) return
+  const inventory = { ...world.inventory }
+  delete inventory[address(selected)]
+  set({
+    ...clear,
+    removing,
+    world: { ...world, inventory, buildings: world.buildings.filter((b) => b !== selected) },
+  })
+}
+export function updatePolicy(changes: Partial<Policy>) {
+  const { world } = get()
+  set({ world: { ...world, policy: { ...world.policy, ...changes } } })
 }
 export function shortcut(key: string) {
   const s = get()
   if (key === 'escape') cancel()
   if (s.panel) return
-  if (key === ' ') set({ speed: s.speed ? 0 : 1 })
+
   if (key === 'delete') toggleRemoval()
   if (key === 'r' && s.tool) set({ turn: (s.turn + 1) % 8 })
   if (key === 'enter' && (s.point || s.removing)) confirmBuild()
@@ -125,7 +153,7 @@ export async function persist(action: 'save' | 'load' | 'fresh') {
   try {
     if (action === 'fresh') {
       if (confirm(it.discard)) {
-        set({ ...clear, world: start(), speed: 1 })
+        set({ ...clear, world: start() })
         view.reset()
       }
       return
@@ -137,10 +165,10 @@ export async function persist(action: 'save' | 'load' | 'fresh') {
       notify(it.saved)
     } else {
       if (!saved) return notify(it.empty)
-      const restored = upgrade(saved)
-      if (!compatible(restored)) return notify(it.invalid)
+
+      if (!compatible(saved)) return notify(it.invalid)
       if (!confirm(it.discard)) return
-      set({ ...clear, world: restored })
+      set({ ...clear, world: saved })
       view.reset()
       notify(it.loaded)
     }
@@ -152,13 +180,12 @@ export function clock() {
   let last = performance.now()
   setInterval(() => {
     const now = performance.now(),
-      { world, speed, panel } = get()
-    const day = world.day
-    const dt = (now - last) * speed
-    const next = { ...world, stock: { ...world.stock } }
-    if (!document.hidden && !panel && speed) advance(next, dt)
+      { world, panel } = get()
+    const dt = now - last
     last = now
-    if (day !== next.day) set({ world: next })
+    if (document.hidden || panel === 'menu') return
+    const next = { ...world }
+    if (advance(next, dt)) set({ world: next })
     else world.elapsed = next.elapsed
   }, 100)
 }

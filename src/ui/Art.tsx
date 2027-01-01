@@ -73,6 +73,11 @@ export function Icon({ id }: { id: string }) {
         <Logs />
       ) : id === 'grain' ? (
         <Wheat />
+      ) : id === 'furniture' ? (
+        <g fill="#e1a962" stroke="#7d4626" strokeWidth="1.5">
+          <rect x="7" y="4" width="20" height="13" rx="3" />
+          <path d="M7 16h20l4 6H3zM5 22h4v8H5zM25 22h4v8h-4z" />
+        </g>
       ) : id === 'stone' ? (
         <>
           <path fill="#a2a19d" d="M1 22L5 12L16 5L25 9L32 24L21 30L5 28Z" />

@@ -65,9 +65,7 @@ export function input(
   window.onkeydown = (e) => {
     if (e.metaKey || e.ctrlKey || e.altKey) return
     const key = e.key.toLowerCase()
-    if (key === ' ' && e.target instanceof HTMLButtonElement && e.target.matches(':focus-visible'))
-      return
-    if (key === ' ') e.preventDefault()
+    if (e.target instanceof HTMLSelectElement || e.target instanceof HTMLInputElement) return
     view.keys.add(key)
     if (!e.repeat) shortcut(key)
   }

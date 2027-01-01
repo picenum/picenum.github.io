@@ -17,12 +17,33 @@ try {
   const dir = 'screenshots'
   await mkdir(dir, { recursive: true })
   const picture = (name) => page.screenshot({ path: dir + '/' + name + '.jpg', quality: 90 })
+  // Keep the economy still during price assertions even on software WebGL.
+  // Resume it for the rest of the playthrough.
+  await page.addInitScript(() => {
+    const interval = window.setInterval.bind(window)
+    window.setInterval = (callback, ms, ...args) =>
+      interval(
+        ms === 100
+          ? () => {
+              if (window.runEconomy) callback(...args)
+            }
+          : callback,
+        ms,
+        ...args,
+      )
+  })
   await page.goto('http://localhost:4173')
   await page.waitForSelector('nav img')
-  await button('Pausa').click()
+  assert.equal(await page.locator('.objective, .minimap').count(), 0)
+  assert.equal(await button('Pausa').count(), 0)
   await picture('desktop')
-  const money = () => page.locator('[aria-label="Tesoro"]').innerText()
+  const money = () => page.locator('[aria-label="Denari"]').innerText()
   assert.equal(await money(), '1200')
+  const residents = button('Abitanti').locator('span').first()
+  assert.equal(await residents.innerText(), '16')
+  await button('Abitanti').click()
+  assert.equal(await button('Città').getAttribute('aria-pressed'), 'true')
+  await button('Chiudi').click()
   await button('Salva partita').click()
   await page.getByText('Partita salvata').waitFor()
   await button('Strada').click()
@@ -39,28 +60,32 @@ try {
   await page.mouse.click(550, 550)
   await button('Demolisci').click()
   await button('Mura').click()
-  await page.mouse.click(550,550)
+  await page.mouse.click(550, 550)
   await button('Ruota').click()
   await page.getByText('Mura · 45°').waitFor()
   await button('Conferma').click()
-  assert.equal(await money(),'1192')
+  assert.equal(await money(), '1192')
   await button('Annulla').click()
   await button('Rimuovi').click()
-  await page.mouse.click(550,550)
+  await page.mouse.click(550, 550)
   await button('Conferma').click()
-  assert.equal(await button('Conferma').isDisabled(),true)
+  assert.equal(await button('Conferma').isDisabled(), true)
   await button('Annulla').click()
   await button('Mura').click()
-  await page.mouse.click(550,550)
-  await page.mouse.click(550,400)
+  await page.mouse.click(550, 550)
+  await page.mouse.click(550, 400)
   await picture('wall-preview')
-  assert.equal(await button('Conferma').isEnabled(),true)
+  assert.equal(await button('Conferma').isEnabled(), true)
   await button('Conferma').click()
-  assert.ok(Number(await money())<1186)
+  assert.ok(Number(await money()) < 1186)
   await button('Annulla').click()
   await picture('wall')
-  await page.locator('.objective').click()
-  await page.getByText('Filiera dei cereali').waitFor()
+  await button('Amministrazione').click()
+  await button('Commercio').click()
+  const wood = page.getByLabel('Commercio · Legname')
+  await wood.selectOption('sell')
+  await page.getByLabel('Soglia · Legname').fill('12')
+  await picture('trade')
   await button('Chiudi').click()
   await button('Menu').click()
   await button('Carica partita').click()
@@ -69,6 +94,9 @@ try {
   await button('Menu').click()
   await page.locator('select').selectOption('low')
   await button('Chiudi').click()
+  await page.evaluate(() => {
+    window.runEconomy = true
+  })
   async function benchmark(label) {
     await page.keyboard.down('e')
     const frames = await page.evaluate(async () => {
@@ -91,6 +119,7 @@ try {
   for (const [width, height] of [
     [768, 1024],
     [844, 390],
+    [320, 640],
     [390, 844],
   ]) {
     await page.setViewportSize({ width, height })
@@ -99,7 +128,7 @@ try {
     await picture(width)
     assert.equal(
       await page.evaluate(() =>
-        [...document.querySelectorAll('header,aside,footer')].every((e) => {
+        [...document.querySelectorAll('header,.stock button,.actions,aside,footer')].every((e) => {
           const r = e.getBoundingClientRect()
           return r.left >= 0 && r.right <= innerWidth && r.bottom <= innerHeight
         }),
@@ -128,9 +157,14 @@ try {
   assert.equal(await page.getByText('Tocca il terreno').count(), 0)
   await picture('touch')
   await button('Annulla').tap()
-  assert.equal(await money(), '1200')
-  await button('4×').tap()
-  await page.getByText('Giorno 2', { exact: true }).waitFor()
+  await button('Amministrazione').tap()
+  await button('Commercio').tap()
+  assert.equal(await wood.inputValue(), 'keep')
+  await picture('trade-mobile')
+  assert.ok(Number(await residents.innerText()) > 16)
+  await button('Abitanti').tap()
+  await page.getByText('Abitanti e posti letto').waitFor()
+  await picture('city-mobile')
   assert.deepEqual(errors, [])
   console.log('UI OK')
 } finally {

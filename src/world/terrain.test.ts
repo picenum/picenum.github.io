@@ -1,6 +1,7 @@
 import { describe, it, expect } from 'vitest'
 import { bank, cell, height, waterLevel, sample, base, limit, backdrop } from './terrain'
-import { checkSite, validate, rules } from '../simulation/construction'
+import { steepCells } from './slopes'
+import { bounds, checkSite, validate, rules } from '../simulation/construction'
 import { balance } from '../data/game'
 describe('griglia e morfologia', () => {
   it('usa il bordo inferiore anche per valori negativi', () =>
@@ -19,13 +20,11 @@ describe('griglia e morfologia', () => {
     const road = { kind: 'road', turn: 0, x: 33, z: -36 } as const
     expect(validate([], balance.stock, road)).toBe('water')
     expect(validate([], balance.stock, { ...road, x: 150 })).toBe('outside')
-    const site = { lo: 1, hi: 1.2, grade: 0.2, shore: 1.5, rock: false }
-    expect(checkSite(site, 'road')).toBeNull()
-    expect(checkSite({ ...site, grade: rules.maxSlope + 0.01 }, 'road')).toBe('slope')
-    expect(checkSite({ ...site, hi: site.lo + rules.maxRise + 0.01 }, 'road')).toBe('slope')
-    expect(checkSite({ ...site, shore: 0.3 }, 'road')).toBe('shore')
-    expect(checkSite({ ...site, rock: true }, 'road')).toBe('rock')
-    expect(checkSite({ ...site, rock: true }, 'quarry')).toBeNull()
+    const site = { lo: 1, hi: 1.2, grade: 0.2, shore: 1.5 }
+    expect(checkSite(site)).toBeNull()
+    expect(checkSite({ ...site, grade: rules.maxSlope + 0.01 })).toBe('slope')
+    expect(checkSite({ ...site, hi: 2, grade: rules.maxSlope })).toBeNull()
+    expect(checkSite({ ...site, shore: 0.3 })).toBe('shore')
   })
 })
 
@@ -49,4 +48,18 @@ it('mantiene inciso tutto il corso dei due fiumi anche fuori dal limite', () => 
       last = water
     }
   }
+})
+
+it('evidenzia le pendenze con gli stessi limiti dei lotti singoli', () => {
+  const steep = steepCells()
+  let blocked = 0
+  for (let z = -limit; z < limit; z += 11)
+    for (let x = -limit; x < limit; x += 7) {
+      const { grade } = bounds({ kind: 'road', x, z, turn: 0 })
+      const value = steep[(z + limit) * 2 * limit + x + limit]
+      expect(!!value).toBe(grade > rules.maxSlope)
+      blocked += value
+    }
+  expect(blocked).toBeGreaterThan(0)
+  expect(steep[limit * 2 * limit + limit]).toBe(0)
 })

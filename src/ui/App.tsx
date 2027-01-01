@@ -1,9 +1,8 @@
-import { useEffect, useRef, useState, type ReactNode } from 'react'
+import { useEffect, useRef, type ReactNode } from 'react'
 import {
   Settings,
   Save,
-  Sun,
-  Pause,
+  Shovel,
   Plus,
   Minus,
   RotateCcw,
@@ -17,13 +16,13 @@ import {
   Trash2,
   FolderOpen,
   MapPlus,
-  Map,
 } from 'lucide-react'
 import { mount } from '../rendering/scene'
 import { view } from '../input/camera'
-import { balance, linear, resources, specs, types, type Kind } from '../data/game'
-import { terrain, base, bank, limit, clamp } from '../world/terrain'
-import { economy } from '../simulation/economy'
+import { balance, linear, goods, empty, specs, types, type Kind } from '../data/game'
+import { terrain } from '../world/terrain'
+import { Advisor } from './Advisor'
+import { address } from '../simulation/economy'
 import { services } from '../simulation/services'
 import {
   useGame,
@@ -57,81 +56,16 @@ function Button({
   )
 }
 function Cost({ kind, count = 1 }: { kind: Kind; count?: number }) {
-  const { cost } = specs[kind]
   return (
     <span className="cost">
-      {resources
-        .filter((k) => cost[k])
-        .map((k) => (
-          <span key={k}>
-            <Icon id={k} />
-            {cost[k] * count}
-          </span>
-        ))}
+      <Icon id="gold" />
+      {specs[kind].cost * count}
     </span>
   )
 }
-function Minimap({ world }: { world: ReturnType<typeof useGame.getState>['world'] }) {
-  const canvas = useRef<HTMLCanvasElement>(null)
-  useEffect(() => {
-    const ctx = canvas.current?.getContext('2d')
-    if (!ctx) return
-    const image = ctx.createImageData(160, 160)
-    for (let y = 0; y < 160; y++)
-      for (let x = 0; x < 160; x++) {
-        const wx = ((x / 159) * 2 - 1) * limit,
-          wz = ((y / 159) * 2 - 1) * limit
-        const h = base(wx, wz),
-          river = bank(wx, wz) < 0.5
-        const i = (y * 160 + x) * 4
-        image.data[i] = river ? 39 : Math.min(190, 108 + Math.max(0, h - 4) * 5)
-        image.data[i + 1] = river ? 147 : Math.min(177, 130 + Math.max(0, h - 4) * 2)
-        image.data[i + 2] = river ? 175 : 82
-        image.data[i + 3] = 255
-      }
-    ctx.putImageData(image, 0, 0)
-    for (const b of world.buildings) {
-      ctx.fillStyle = b.kind === 'road' ? '#f0d7a4' : '#b24829'
-      ctx.fillRect(
-        (b.x / limit + 1) * 80,
-        (b.z / limit + 1) * 80,
-        b.kind === 'road' ? 1.5 : 3,
-        b.kind === 'road' ? 1.5 : 3,
-      )
-    }
-    ctx.strokeStyle = '#ffe2a5'
-    ctx.strokeRect(0.5, 0.5, 159, 159)
-  }, [world.buildings])
-  return (
-    <div className="minimap frame">
-      <div>
-        ASCVLVM{' '}
-        <button onClick={() => view.reset()} aria-label={it.reset}>
-          <Focus />
-        </button>
-      </div>
-      <canvas
-        ref={canvas}
-        width={160}
-        height={160}
-        aria-label="Minimappa"
-        onPointerDown={(e) => {
-          const r = e.currentTarget.getBoundingClientRect()
-          view.target.x = clamp((((e.clientX - r.left) / r.width) * 2 - 1) * limit, -limit, limit)
-          view.target.z = clamp((((e.clientY - r.top) / r.height) * 2 - 1) * limit, -limit, limit)
-          view.dirty = true
-        }}
-      />
-      <small>3 × 3 km · N ↑</small>
-    </div>
-  )
-}
-function Controls({ onMap }: { onMap: () => void }) {
+function Controls() {
   return (
     <aside>
-      <Button label="Mappa" click={onMap}>
-        <Map />
-      </Button>
       <button
         className="compass"
         aria-label={it.north}
@@ -204,26 +138,14 @@ function Panel() {
     { world: w, panel, selected: b } = s
   if ((!panel && !b) || s.removing) return null
 
-  const service = services(w.buildings, w.people, w.stock.grain)
-  const { linked, active, free, served, beds, happiness, routes, full, food } = service
-  const { cap, delta } = economy(active, w.people)
-  const advice = !w.stock.grain
-    ? it.shortage
-    : ![...active].some((b) => b.kind === 'field')
-      ? it.noField
-      : !full.size
-        ? it.noGranary
-        : !routes.size
-          ? it.noMarket
-          : food.size < service.total
-            ? it.noServing
-            : delta.grain < 0
-              ? it.deficit
-              : it.supplied
+  const service = services(w)
+  const { linked, active, served, routes, food, furnished } = service
+  const items = b ? (w.inventory[address(b)] ?? empty()) : empty()
+  const issue = b ? service.blocked.get(b) : null
   return (
-    <section className="panel frame">
+    <section key={panel} className="panel frame">
       <div className="heading">
-        <h2>{b ? it[b.kind] : panel === 'menu' ? it.settings : it.city}</h2>
+        <h2>{b ? it[b.kind] : panel === 'menu' ? it.settings : it.treasury}</h2>
         <Button label={it.close} click={cancel}>
           <X />
         </Button>
@@ -245,15 +167,31 @@ function Panel() {
                       : it.linked}
             {specs[b.kind].jobs > 0 && ` · ${it.jobs} ${specs[b.kind].jobs}`}
           </p>
-          {b.kind === 'granary' && <p>{full.has(b) ? it.supplied : it.noGranary}</p>}
-          {b.kind === 'market' && (
+          {issue && <p className="bad">{it[issue]}</p>}
+          {(b.kind === 'granary' || b.kind === 'store') && (
+            <>
+              <h3>
+                {it.stored} · {Object.values(items).reduce((a, c) => a + c, 0)}/
+                {specs[b.kind].capacity}
+              </h3>
+              {goods
+                .filter((g) => (b.kind === 'granary') === (g === 'grain'))
+                .map((g) => (
+                  <div className="row" key={g}>
+                    <Icon id={g} />
+                    {it[g]}
+                    <b>{items[g]}</b>
+                  </div>
+                ))}
+              {Object.values(items).some((n) => n > 0) && <small>{it.stockLoss}</small>}
+            </>
+          )}
+          {routes.has(b) && (
             <p>
-              {routes.has(b)
-                ? it.routeLength + ' · ' + routes.get(b)!.length + ' ' + it.cells
-                : it.noMarket}
+              {it.journey} · {routes.get(b)!.length} {it.cells}
             </p>
           )}
-          {b.kind === 'market' && (
+          {(b.kind === 'market' || b.kind === 'shop') && (
             <p>
               {it.coverage} · {service.customers.get(b)?.length ?? 0}/{balance.marketHomes}
             </p>
@@ -264,7 +202,8 @@ function Panel() {
                 {served.has(b) ? it.wet : it.dry} · {food.has(b) ? it.supplied : it.noFood}
               </p>
               <p>
-                {it.level} {service.homes.find((h) => h.building === b)?.level ?? 0}/3
+                {it.level} {service.levels.get(b) ?? 0}/4 ·{' '}
+                {furnished.has(b) ? it.decorated : it.missingGoods}
               </p>
             </>
           )}
@@ -303,28 +242,9 @@ function Panel() {
           <h3>{it.help}</h3>
           <p>{it.instructions}</p>
           <p>{it.guide}</p>
-          <h3>{it.services}</h3>
-          <div className="row">
-            {it.happiness} <b>{happiness}%</b>
-          </div>
-          <div className="row">
-            {it.roadCoverage}{' '}
-            <b>
-              {service.coverage.road}/{service.total}
-            </b>
-          </div>
-          <div className="row">
-            {it.waterCoverage}{' '}
-            <b>
-              {service.coverage.water}/{service.total}
-            </b>
-          </div>
-          <div className="row">
-            {it.coverage}{' '}
-            <b>
-              {service.coverage.food}/{service.total}
-            </b>
-          </div>
+          <p>{it.toolsHelp}</p>
+          <p>{it.slopeHelp}</p>
+          <p>{it.woodHelp}</p>
           <small>
             {terrain.provisional
               ? it.provisional
@@ -335,74 +255,16 @@ function Panel() {
           </a>
         </>
       ) : (
-        <>
-          <h3>{w.streak === balance.targetDays ? it.done : it.goal}</h3>
-          <p>{it.goalText}</p>
-          <div className="row">
-            <b>
-              {w.people} / {balance.target} {it.residents}
-            </b>
-            <b>
-              {w.streak} / {balance.targetDays} {it.goalDays}
-            </b>
-          </div>
-          <h3>{it.supply}</h3>
-          <p className={advice === it.supplied ? '' : 'bad'}>{advice}</p>
-          <p>
-            {it.people} {w.people} / {beds} · {it.beds}
-          </p>
-          <p>
-            {it.workers} · {free}
-          </p>
-          <h3>{it.daily}</h3>
-          <small>{it.income}</small>
-          {resources.map((k) => (
-            <div className="row" key={k}>
-              <Icon id={k} />
-              {it[k]}{' '}
-              <b>
-                {w.stock[k]}
-                {k !== 'gold' && ' / ' + cap[k]}
-              </b>{' '}
-              <strong>
-                {delta[k] >= 0 ? '+' : ''}
-                {delta[k]}
-              </strong>
-            </div>
-          ))}
-          <p>{it.guide}</p>
-          <h3>{it.services}</h3>
-          <div className="row">
-            {it.happiness} <b>{happiness}%</b>
-          </div>
-          <div className="row">
-            {it.roadCoverage}{' '}
-            <b>
-              {service.coverage.road}/{service.total}
-            </b>
-          </div>
-          <div className="row">
-            {it.waterCoverage}{' '}
-            <b>
-              {service.coverage.water}/{service.total}
-            </b>
-          </div>
-          <div className="row">
-            {it.coverage}{' '}
-            <b>
-              {service.coverage.food}/{service.total}
-            </b>
-          </div>
-        </>
+        <Advisor />
       )}
     </section>
   )
 }
 export function App() {
   const s = useGame(),
-    { world: w, tool, speed, point } = s
+    { world: w, tool, point } = s
   const canvas = useRef<HTMLCanvasElement>(null)
-  const [mapOpen, setMapOpen] = useState(false)
+
   useEffect(() => {
     if (!canvas.current!.getContext('webgl2', { alpha: true, antialias: true })) {
       set({ message: it.noGL })
@@ -412,7 +274,7 @@ export function App() {
     clock()
   }, [])
   const { route, fresh, issue } = plan(s)
-  function toggle(panel: 'menu' | 'city') {
+  function toggle(panel: 'menu' | 'budget' | 'town') {
     cancel()
     set({ panel: s.panel === panel ? null : panel })
   }
@@ -424,29 +286,17 @@ export function App() {
           <Emblem />
           <h1>PICENUM</h1>
         </div>
-        <button className="stock frame" onClick={() => toggle('city')}>
-          {[...resources, 'people' as const].map((k) => (
-            <span title={it[k]} aria-label={it[k]} key={k}>
-              <Icon id={k} />
-              {k === 'people' ? w.people : w.stock[k].toLocaleString('it-IT')}
-            </span>
-          ))}
-        </button>
-        <div className="time frame">
-          <span>
-            <Sun fill="#ffcd55" />
-            {it.day} {w.day}
-          </span>
-          {[0, 1, 2, 4].map((v) => (
-            <button
-              key={v}
-              title={v ? v + '×' : it.pause}
-              aria-pressed={speed === v}
-              onClick={() => set({ speed: v })}
-            >
-              {v ? v + '×' : <Pause fill="currentColor" />}
-            </button>
-          ))}
+        <div className="stock frame">
+          <button aria-label={it.treasury} title={it.budget} onClick={() => toggle('budget')}>
+            <Icon id="gold" />
+            <span aria-label={it.gold}>{w.stock.gold.toLocaleString('it-IT')}</span>
+            <span className="currency">{it.gold}</span>
+          </button>
+          <button aria-label={it.people} title={it.town} onClick={() => toggle('town')}>
+            <Icon id="people" />
+            <span>{w.people.toLocaleString('it-IT')}</span>
+            <span className="currency">{it.people}</span>
+          </button>
         </div>
         <div className="actions frame">
           <Button label={it.save} click={() => persist('save')}>
@@ -457,32 +307,31 @@ export function App() {
           </Button>
         </div>
       </header>
-      <Controls onMap={() => setMapOpen(!mapOpen)} />
-      {mapOpen && <Minimap world={w} />}
-      {!s.panel && !s.selected && !tool && !s.removing && (
-        <button className="objective frame" onClick={() => toggle('city')}>
-          <span>{w.streak === balance.targetDays ? it.done : it.goal}</span>
-          <strong>
-            {w.people}/{balance.target} · {w.streak}/{balance.targetDays} {it.goalDays}
-          </strong>
-        </button>
-      )}
+      <Controls />
       <footer>
         {s.removing && (
           <div className="preview frame">
             <div>
               <strong>
                 {it.remove}
-                {s.selected ? ' · ' + it[s.selected.kind] : ''}
+                {s.selected ? ' · ' + it[s.selected.kind] : s.tree !== null ? ' · ' + it.tree : ''}
               </strong>
-              <small>{s.selected ? it.noRefund : it.pickRemoval}</small>
+              <small>
+                {s.selected
+                  ? s.selected.kind === 'granary' || s.selected.kind === 'store'
+                    ? it.stockLoss
+                    : it.noRefund
+                  : s.tree !== null
+                    ? it.clearTree
+                    : it.pickRemoval}
+              </small>
             </div>
             <Button label={it.cancel} click={cancel}>
               <X />
             </Button>
             <button
               className="red"
-              disabled={!s.selected}
+              disabled={!s.selected && s.tree === null}
               aria-label={it.confirm}
               onClick={demolish}
             >
@@ -544,7 +393,7 @@ export function App() {
               {s.open ? <ChevronDown /> : <ChevronUp />}
             </button>
             <button className="handle frame" onClick={toggleRemoval}>
-              <Trash2 />
+              <Shovel />
               {it.remove}
             </button>
           </div>

@@ -116,6 +116,35 @@ export function model(k: Kit, b: Building, icon = false, level = 1) {
       k.rock('#617839', s * 0.54, 0.33, 0.63, 0.35, 0.4, 0.34)
     }
   }
+  if (kind === 'house' && level === 4) {
+    for (const side of [-1, 1]) k.log('#fff3cd', side * 0.43, 0.48, 0.64, 0.105, 0.95, 0.105)
+    roof(k, 0, 1.02, 0.66, 1.03, 0.47, '#923d27')
+    k.box('#b24e2d', 0, 0.06, 0.81, 0.95, 0.08, 0.23)
+  }
+  if (kind === 'carpenter') {
+    logs(k, -0.55, -0.16)
+    for (const side of [-1, 1])
+      for (const end of [-1, 1])
+        k.box(timber, 0.31 + side * 0.4, 0.26, end * 0.22, 0.08, 0.49, 0.08)
+    k.box('#b46638', 0.31, 0.53, 0, 1.04, 0.09, 0.63)
+    for (let i = 0; i < 4; i++) k.box('#e2ba80', 0.32, 0.59, -0.18 + i * 0.105, 0.87, 0.05, 0.077)
+    for (const side of [-1, 1]) k.box(timber, side * 0.77, 0.66, -0.61, 0.12, 1.3, 0.12)
+    roof(k, 0, 1.31, -0.42, 1.9, 0.95, reed)
+    k.box('#c98e52', 0.04, 0.39, 0.69, 1.53, 0.1, 0.32)
+    for (const x of [-0.6, 0.6]) k.box(dark, x, 0.2, 0.69, 0.14, 0.4, 0.24)
+  }
+  if (kind === 'depot') {
+    hut(k, -0.52, -0.17, '#95442e')
+    for (let i = 0; i < 3; i++) {
+      const x = 0.53 + (i % 2) * 0.49,
+        z = -0.45 + Math.floor(i / 2) * 0.48
+      k.box('#bf8046', x, 0.26, z, 0.45, 0.52, 0.45)
+      for (const s of [-1, 1]) k.box(dark, x + s * 0.16, 0.265, z, 0.043, 0.55, 0.47)
+    }
+    k.log(dark, 1.22, 0.91, 0.59, 0.07, 1.82, 0.07)
+    k.box('#953329', 0.97, 1.56, 0.59, 0.48, 0.46, 0.05)
+    k.box('#efb745', 0.97, 1.37, 0.59, 0.5, 0.055, 0.06)
+  }
   if (kind === 'field') {
     k.box('#8f542b', 0, 0.03, 0, 2.95, 0.05, 1.96)
     for (let i = -5; i <= 5; i++) {
@@ -162,18 +191,22 @@ export function model(k: Kit, b: Building, icon = false, level = 1) {
       k.cone(reed, x, 1.46, 0, 1.12, 0.61, 1.12)
     }
   }
-  if (kind === 'market') {
+  if (kind === 'market' || kind === 'shop') {
     for (const i of [-1, 1])
       for (const j of [-1, 1]) k.box(timber, i * 0.73, 0.57, j * 0.52, 0.08, 1.12, 0.08)
     for (let i = -4; i <= 4; i++)
       for (const side of [-1, 1]) {
-        const cloth = i % 2 ? '#ac3927' : '#fff0c4'
+        const cloth = i % 2 ? (kind === 'shop' ? '#21675f' : '#ac3927') : '#fff0c4'
         k.box(cloth, i * 0.203, 1.18, side * 0.34, 0.207, 0.045, 0.76, 0, side * 0.38)
         k.box(cloth, i * 0.203, 0.97, side * 0.69, 0.207, 0.17, 0.04)
       }
     k.box(timber, 0, 0.23, 0.42, 1.58, 0.44, 0.49)
     for (let i = -2; i <= 2; i++) {
       k.box('#c98e4c', i * 0.3, 0.47, 0.42, 0.28, 0.13, 0.43)
+      if (kind === 'shop') {
+        k.box('#8d5527', i * 0.3, 0.67, 0.42, 0.26, 0.4, 0.34)
+        continue
+      }
       for (let j = 0; j < 6; j++)
         k.rock(
           ['#9b4122', '#f4bd45', '#6f963a'][Math.abs(i)],

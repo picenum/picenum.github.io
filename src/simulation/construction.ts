@@ -1,6 +1,6 @@
-import { type Building, type Stock, center, linear, specs, resources } from '../data/game'
-import { height, bank, rocky, slope, limit, type Point } from '../world/terrain'
-export const rules = { maxSlope: 0.38, maxRise: 0.46, shore: 0.85 }
+import { type Building, type Treasury, center, linear, specs } from '../data/game'
+import { height, bank, slope, limit, type Point } from '../world/terrain'
+export const rules = { maxSlope: 0.6, shore: 0.85 }
 
 // All line pieces reserve one grid cell. Lots use their rotated rectangle.
 export function footprint(b: Building) {
@@ -40,8 +40,7 @@ export function bounds(b: Building) {
   let lo = Infinity,
     hi = -Infinity,
     grade = 0,
-    shore = Infinity,
-    rock = false
+    shore = Infinity
   for (let u = -w / 2; u <= w / 2; u += 0.5)
     for (let v = -d / 2; v <= d / 2; v += 0.5) {
       const i = x + c * u + s * v,
@@ -51,36 +50,31 @@ export function bounds(b: Building) {
       hi = Math.max(hi, h)
       grade = Math.max(grade, slope(i, j))
       shore = Math.min(shore, bank(i, j))
-      rock ||= rocky(i, j)
     }
-  return { lo, hi, grade, shore, rock }
+  return { lo, hi, grade, shore }
 }
 export function validate(
   list: Building[],
-  stock: Stock,
+  stock: Treasury,
   b: Building,
-): 'outside' | 'occupied' | 'poor' | 'rock' | 'slope' | 'water' | 'shore' | null {
+): 'outside' | 'occupied' | 'poor' | 'slope' | 'water' | 'shore' | null {
   const { x, z, rx, rz } = footprint(b)
   if (Math.abs(x) + rx > limit + 1e-7 || Math.abs(z) + rz > limit + 1e-7) return 'outside'
   if (list.some((a) => overlaps(a, b))) return 'occupied'
-  const terrainIssue = checkSite(bounds(b), b.kind)
+  const terrainIssue = checkSite(bounds(b))
   if (terrainIssue) return terrainIssue
-  if (resources.some((k) => stock[k] < specs[b.kind].cost[k])) return 'poor'
+  if (stock.gold < specs[b.kind].cost) return 'poor'
   return null
 }
-export function checkSite(
-  { lo, hi, grade, shore, rock }: ReturnType<typeof bounds>,
-  kind: Building['kind'],
-) {
+export function checkSite({ grade, shore }: ReturnType<typeof bounds>) {
   if (shore <= 0) return 'water'
   if (shore < rules.shore) return 'shore'
-  if (grade > rules.maxSlope || hi - lo > rules.maxRise) return 'slope'
-  if (rock && kind !== 'quarry') return 'rock'
+  if (grade > rules.maxSlope) return 'slope'
   return null
 }
-export function place(list: Building[], stock: Stock, b: Building) {
+export function place(list: Building[], stock: Treasury, b: Building) {
   if (validate(list, stock, b)) return false
-  for (const k of resources) stock[k] -= specs[b.kind].cost[k]
+  stock.gold -= specs[b.kind].cost
   list.push(b)
   return true
 }

@@ -54,13 +54,40 @@ function gridSample(
 export const terrain = {
   id: 'asculum',
   seed: 725,
-  version: dem ? dem.version + (rivers?.version ?? '') + (farDem?.version ?? '') : 'dev-1',
+  version: dem
+    ? 'smooth-1' + dem.version + (rivers?.version ?? '') + (farDem?.version ?? '')
+    : 'dev-1',
   provisional: !dem || !rivers,
 }
+// Low-pass each survey at the same physical scale before carving the rivers.
+// A separable Gaussian removes small surface features without averaging every query.
+function smooth(g: Dem) {
+  const sigma = (4 * (g.samples - 1)) / (2 * g.extent),
+    radius = Math.ceil(sigma * 3)
+  const weights = Array.from({ length: radius * 2 + 1 }, (_, i) =>
+    Math.exp(-0.5 * ((i - radius) / sigma) ** 2),
+  )
+  const total = weights.reduce((sum, n) => sum + n)
+  function pass(src: number[][], horizontal: boolean) {
+    return src.map((row, z) =>
+      row.map((_, x) => {
+        let value = 0
+        for (let i = -radius; i <= radius; i++) {
+          const j = clamp((horizontal ? x : z) + i, 0, g.samples - 1)
+          value += weights[i + radius] * (horizontal ? row[j] : src[j][x])
+        }
+        return value / total
+      }),
+    )
+  }
+  return pass(pass(g.heights, true), false)
+}
+const nearSurface = dem && smooth(dem),
+  farSurface = farDem && smooth(farDem)
 export function base(x: number, z: number) {
   if (dem) {
-    const near = gridSample(dem, dem.heights, x, z)
-    const far = farDem ? gridSample(farDem, farDem.heights, x, z) : near
+    const near = gridSample(dem, nearSurface, x, z)
+    const far = farDem ? gridSample(farDem, farSurface, x, z) : near
     const edge = Math.max(Math.abs(x), Math.abs(z))
     const blend = clamp((edge - 40) / (dem.extent - 40))
     return ((mix(near, far, blend * blend * (3 - 2 * blend)) - dem.datum) * dem.vertical) / dem.tile
@@ -145,7 +172,7 @@ export function height(x: number, z: number, r = river(x, z)) {
   return mix(r.water + Math.min(0, r.bank) * 0.25 - 0.045, rim, t * t * (3 - 2 * t))
 }
 export function rocky(x: number, z: number) {
-  return Math.hypot(x, z) > 9 && noise(x * 0.52, z * 0.52) > 0.79
+  return Math.hypot(x, z) > 9 && noise(x * 0.17, z * 0.17) > 0.87
 }
 export function slope(x: number, z: number) {
   return (

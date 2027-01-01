@@ -8,7 +8,8 @@ import { plan, get, pick, set, shortcut, useGame } from '../ui/store'
 import { size, specs, types, linear, balance, type Building } from '../data/game'
 import { cell, height, waterLevel, limit } from '../world/terrain'
 import { bounds } from '../simulation/construction'
-import { district } from '../simulation/population'
+import { services } from '../simulation/services'
+import { woods } from '../world/forest'
 
 function lights(scene: T.Scene) {
   const sun = new T.DirectionalLight(0xffedcf, 2.55)
@@ -93,7 +94,7 @@ export function mount(canvas: HTMLCanvasElement) {
   }
   function plant() {
     dispose(trees)
-    trees = vegetation(get().world.buildings, density)
+    trees = vegetation(get().world.buildings, density, get().world.cleared)
     scene.add(trees)
     renderer.shadowMap.needsUpdate = true
   }
@@ -101,7 +102,9 @@ export function mount(canvas: HTMLCanvasElement) {
     return (
       [...levels.values()].join(',') +
       '|' +
-      [...routes.keys()].map((b) => b.x + ':' + b.z).join(',')
+      [...routes]
+        .map(([b, r]) => [b.x, b.z, r[0]?.x, r[0]?.z, r.at(-1)?.x, r.at(-1)?.z].join(':'))
+        .join(',')
     )
   }
   let levelSignature = ''
@@ -129,7 +132,7 @@ export function mount(canvas: HTMLCanvasElement) {
     dispose(town)
     const k = new Kit()
     const world = get().world
-    const { levels, routes } = district(world.buildings, world.people, world.stock.grain)
+    const { levels, routes } = services(world)
     deliveries(routes)
     levelSignature = signature(levels, routes)
     world.buildings.forEach((b) => {
@@ -182,9 +185,9 @@ export function mount(canvas: HTMLCanvasElement) {
   const overlay = new T.MeshBasicMaterial({ transparent: true, opacity: 0.65, depthWrite: false })
   function highlight(b?: Building | null) {
     dispose(highlights)
-    if (b?.kind !== 'market') return
+    if (!b || !['market', 'shop', 'farm', 'forest', 'quarry', 'carpenter'].includes(b.kind)) return
     const w = get().world
-    const { routes, customers } = district(w.buildings, w.people, w.stock.grain)
+    const { routes, customers } = services(w)
     const k = new Kit()
     for (const r of routes.get(b) ?? []) {
       k.at(r.x + 0.5, bounds(r).hi + 0.11, r.z + 0.5)
@@ -214,7 +217,15 @@ export function mount(canvas: HTMLCanvasElement) {
       b = pending ?? s.selected
     dispose(ghost)
     grid.visible = !!s.tool
-    cells.visible = !!b
+    const tree = s.tree !== null ? woods.get(s.tree) : undefined
+    cells.visible = !!b || !!tree
+    if (tree) {
+      cells.material.color.set('#ff432a')
+      cells.position.set(tree.x, height(tree.x, tree.z) + 0.82, tree.z)
+      cells.rotation.y = 0
+      cells.scale.set(1.05, 1.8, 1.05)
+      return
+    }
     if (!b) return
     const { w, d } = size(b)
     const { hi } = bounds(b)
@@ -269,6 +280,17 @@ export function mount(canvas: HTMLCanvasElement) {
       )
       if (tap && !get().tool) {
         const hit = ray.intersectObject(town)[0]
+        if (get().removing) {
+          const tree = ray
+            .intersectObject(trees)
+            .find((h) => h.object.userData.trees?.[h.instanceId ?? -1] !== undefined)
+          if (tree && (!hit || tree.distance < hit.distance)) {
+            const id = tree.object.userData.trees[tree.instanceId!]
+            const p = woods.get(id)!
+            pick(cell(p.x, p.z), true, undefined, id)
+            return
+          }
+        }
         if (hit) {
           const p = hit.point
           pick(cell(p.x, p.z), true, hit.object.userData.owners?.[hit.instanceId ?? -1])
@@ -300,17 +322,26 @@ export function mount(canvas: HTMLCanvasElement) {
       build()
       redraw = true
     } else if (s.world !== old.world) {
-      const { levels, routes } = district(s.world.buildings, s.world.people, s.world.stock.grain)
+      const { levels, routes } = services(s.world)
       if (signature(levels, routes) !== levelSignature) {
         build(false)
         redraw = true
       }
+    }
+    if (
+      s.world.buildings === old.world.buildings &&
+      s.world.cleared !== old.world.cleared &&
+      Object.keys(s.world.cleared).join() !== Object.keys(old.world.cleared).join()
+    ) {
+      plant()
+      redraw = true
     }
     if (s.selected !== old.selected || (s.selected && s.world !== old.world)) {
       highlight(s.removing ? null : s.selected)
       redraw = true
     }
     if (
+      s.tree !== old.tree ||
       s.tool !== old.tool ||
       s.hover !== old.hover ||
       s.point !== old.point ||
@@ -328,15 +359,15 @@ export function mount(canvas: HTMLCanvasElement) {
     view.move(Math.min(0.06, (now - last) / 1000))
     last = now
     if (carts.length) {
-      const { world, speed, panel } = get()
-      const t = world.elapsed / balance.dayMs
+      const { world, panel } = get()
+      const t = world.elapsed / balance.stepMs
       for (const { mesh, path } of carts) {
         const u = (1 - Math.abs(2 * t - 1)) * (path.length - 1)
         const i = Math.min(Math.floor(u), path.length - 2)
         mesh.position.lerpVectors(path[i], path[i + 1], u - i)
         mesh.rotation.y = Math.atan2(path[i + 1].x - path[i].x, path[i + 1].z - path[i].z)
       }
-      if (speed && !panel && t !== lastCartTime) redraw = true
+      if (panel !== 'menu' && t !== lastCartTime) redraw = true
       lastCartTime = t
     }
     if (!view.dirty && !redraw) return

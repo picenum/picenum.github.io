@@ -8,6 +8,12 @@ Il DEM è un modello di superficie a risoluzione nominale di circa 30 m, con eff
 
 I campi `src/world/rivers.json` e `src/world/far_rivers.json` derivano dalle way OSM 318749235, 521036914, 904887220 e 904887222 acquisite tramite Overpass il 31 dicembre 2026. Contengono assi fluviali, distanza dalle linee e quote d'acqua campionate sul DSM. Il gioco ricava gli assi da `channels.json` e calcola la distanza dai segmenti. Le semilarghezze di 1,14 e 0,78 celle e le incisioni nominali di 15,2 e 8,6 m per Tronto e Castellano sono parametri visivi. La quota segue il DEM filtrato, con vincolo di discesa lungo il corso e raccordo alla confluenza. L'idrografia è georeferenziata, ma le sponde e la profondità non sono misurate. Su alcune zone il DSM può dare quote d'acqua inesatte. Rocce, vegetazione e villaggio sono generati dal gioco.
 
+## Superficie di gioco
+
+All’avvio un filtro gaussiano separabile con deviazione standard di 40 m attenua il rumore del DSM su entrambe le griglie. Le quote restano continue, senza fasce altimetriche. I profili dei fiumi e le incisioni vengono calcolati dopo il filtraggio.
+
+La pendenza locale è il modulo del gradiente misurato con differenze centrate a ±2,5 m. Si campiona il lotto ruotato ogni 5 m, estremi compresi. Il limite è 0,60 (circa 31°). La differenza fra quota massima e minima serve alla fondazione. Le rocce sparse sono decorative. Sulla mappa una maschera delle celle da 10 m usa gli stessi nove campioni di un pezzo singolo e il grigio bruno della roccia fluviale. A ridosso dell’acqua rimangono le sfumature delle sponde. Per ogni lotto l’anteprima verifica anche la distanza minima di 8,5 m dalla riva.
+
 ## Licenze
 
 Copernicus GLO-30-F permette riproduzione, distribuzione, comunicazione e adattamento secondo l'articolo 4 della licenza pubblica. L'articolo 6 richiede attribuzione, avviso per modifiche e dichiarazione di responsabilità. I tracciati OSM sono © OpenStreetMap contributors e il database derivato è distribuito sotto ODbL 1.0. Avvisi, URL e responsabilità sono in `public/licenses/terrain.txt`, accessibile anche dall'interfaccia del gioco. Non è stato inserito il GeoTIFF originale da 43 MB nella build.

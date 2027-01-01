@@ -15,10 +15,12 @@ Aprire l'indirizzo indicato da Vite. Per le installazioni da lockfile usare `npm
 
 ## Prima partita
 
-- Sposta la vista trascinando, con WASD o con le frecce. Usa pinch o rotella per lo zoom, Q/E o i pulsanti per ruotare. La bussola orienta a nord, il mirino ripristina la vista. Il pulsante mappa apre una minimappa toccabile per raggiungere altre zone della città.
+- Sposta la vista trascinando, con WASD o con le frecce. Usa pinch o rotella per lo zoom, Q/E o i pulsanti per ruotare. La bussola orienta a nord, il mirino ripristina la vista.
 - Scorri la barra in basso per scegliere un edificio, una strada o le mura. I tasti 1–9 richiamano i nove strumenti originali. Indica una cella, ruota con R o con la freccia curva e conferma con ✓ o Invio. Ogni pressione di R ruota di 45°. Per strade e mura puoi confermare il pezzo singolo o indicare anche la fine di un percorso. Rosso indica una posizione non valida. Esci con X o Esc. Lo strumento resta attivo dopo la posa. Rimuovi o Canc attiva la demolizione ripetuta con conferma.
-- Prolunga la rete, affianca una casa e un pozzo. Costruisci un campo di taglio e una cava per reintegrare i materiali. Tocca gli edifici per verificarne lo stato o demolirli. Tocca l’obiettivo o le risorse per aprire il bilancio. Collega un granaio alla fattoria, aggiungi un mercato e un secondo campo. Seleziona il mercato per vedere il percorso del carretto e le case raggiunte.
-- Usa spazio per pausa e ripresa. Il dischetto salva, l'ingranaggio gestisce caricamento, nuova partita e grafica. Un solo salvataggio manuale per origine e profilo browser. Cambiare dominio, porta o dispositivo non trasferisce il salvataggio.
+- Le costruzioni costano solo denari. Le scarpate grigio-brune e le sponde troppo vicine all’acqua restano libere. Puoi togliere un albero con la pala oppure costruirci sopra. Solo il taglialegna ricava legname e permette la ricrescita.
+- Aggiungi un secondo campo vicino alla fattoria quando i consumi superano il raccolto. Tocca il mercato per vedere il percorso verso il granaio e le case raggiunte. Collega un magazzino, un taglialegna, un falegname e una bottega per distribuire mobili.
+- Tocca gli abitanti per controllare i servizi della città. Tocca i denari per regolare salari e imposte e impostare le soglie di acquisto e vendita. Gli scambi richiedono un emporio attivo e depositi collegati.
+- Il dischetto salva. L’ingranaggio sospende la simulazione e apre le impostazioni, dove puoi caricare o ricominciare. È disponibile un salvataggio manuale per origine e profilo browser.
 
 ## Verifiche
 
@@ -48,4 +50,4 @@ Il sito di destinazione è [picenum.github.io](https://picenum.github.io/). La b
 
 Modelli, terreno, stemma e illustrazioni delle risorse sono generati dal codice del progetto. Le icone dei comandi sono di Lucide. Cinzel e Lato sono distribuiti localmente tramite Fontsource. Avvisi e licenze dei componenti distribuiti in [public/licenses](public/licenses/).
 
-L’area edificabile copre circa 3 × 3 km con celle da 10 m. Un DEM a bassa densità estende il paesaggio fino a 6,5 km dal centro in ogni direzione. I salvataggi della mappa da 3 km vengono convertiti al caricamento. Quelli della vecchia mappa da 1,6 km sono incompatibili.
+L’area edificabile copre circa 3 × 3 km con celle da 10 m. Un DEM a bassa densità estende il paesaggio fino a 6,5 km dal centro in ogni direzione. Il nuovo terreno e gli inventari locali richiedono una nuova partita. Sono accettati solo salvataggi di formato 3 con la stessa versione geografica.

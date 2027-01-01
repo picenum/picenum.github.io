@@ -17,8 +17,9 @@ type Args = [
   rx?: number,
   rz?: number,
 ]
-type Part = { owner?: Building; m: T.Matrix4; c: T.Color }
+type Part = { tree?: number; owner?: Building; m: T.Matrix4; c: T.Color }
 export class Kit {
+  tree?: number
   owner?: Building
   parts = new Map<T.BufferGeometry, Part[]>()
   origin = new T.Matrix4()
@@ -47,7 +48,7 @@ export class Kit {
       .setPosition(x, y, z)
       .premultiply(this.origin)
     if (!this.parts.has(g)) this.parts.set(g, [])
-    this.parts.get(g)!.push({ owner: this.owner, m, c: new T.Color(c) })
+    this.parts.get(g)!.push({ tree: this.tree, owner: this.owner, m, c: new T.Color(c) })
   }
   box(...args: Args) {
     this.shape(cube, ...args)
@@ -65,6 +66,7 @@ export class Kit {
     const group = new T.Group()
     this.parts.forEach((parts, g) => {
       const mesh = new T.InstancedMesh(g, mat, parts.length)
+      mesh.userData.trees = parts.map((p) => p.tree)
       mesh.userData.owners = parts.map((p) => p.owner)
       parts.forEach(({ m, c }, i) => {
         mesh.setMatrixAt(i, m)

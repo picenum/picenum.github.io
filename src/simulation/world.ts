@@ -1,8 +1,10 @@
 import { terrain } from '../world/terrain'
-import { balance, type Building, type Kind } from '../data/game'
+import { balance, empty, policy, key, type Inventory, type Building, type Kind } from '../data/game'
 import { validate } from './construction'
-import { district, grow } from './population'
-import { economy, transact } from './economy'
+import { woods, type Clearing } from '../world/forest'
+import { occupancy } from './roads'
+import { grow } from './population'
+import { economy } from './economy'
 export function start() {
   const buildings: Building[] = []
   function add(kind: Kind, x: number, z: number, turn = 0) {
@@ -18,38 +20,54 @@ export function start() {
   add('well', 1, 1)
   add('farm', -5, -2)
   add('field', -5, 1, 4)
+  add('granary', 3, -2)
+  add('market', -2, -4)
+  const inventory: Record<number, Inventory> = { [key(3, -2)]: { ...empty(), grain: 36 } }
   return {
-    format: 2,
-    streak: 0,
+    format: 3,
     terrain,
     buildings,
     stock: { ...balance.stock },
     people: 16,
-    day: 1,
     elapsed: 0,
+    inventory,
+    policy: policy(),
+    cleared: clearLots({}, buildings),
   }
+}
+export function clearLots(cleared: Clearing, buildings: Building[]) {
+  const result = { ...cleared }
+  for (const id of occupancy(buildings).keys()) if (woods.has(id)) result[id] = 0
+  return result
 }
 export type World = ReturnType<typeof start>
 export function advance(world: World, ms: number) {
   world.elapsed += ms
-  while (world.elapsed >= balance.dayMs) {
-    world.elapsed -= balance.dayMs
-    const { active, beds, happiness, food, levels } = district(
-      world.buildings,
+  let changed = false
+  while (world.elapsed >= balance.stepMs) {
+    changed = true
+    world.elapsed -= balance.stepMs
+    const report = economy(world)
+    const { inventory, stock, beds, food, houses, happiness, cuts } = report
+    const cleared = { ...world.cleared }
+    let replant = cuts.size > 0
+    for (const id of Object.keys(cleared).map(Number)) {
+      if (cleared[id] > 0 && --cleared[id] === 0) {
+        delete cleared[id]
+        replant = true
+      }
+    }
+    for (const id of cuts) cleared[id] = balance.regrow
+    if (replant || Object.values(cleared).some((t) => t > 0)) world.cleared = cleared
+    world.inventory = inventory
+    world.stock = stock
+
+    world.people = grow(
       world.people,
-      world.stock.grain,
+      beds,
+      food.size > 0 && food.size * 2 >= houses.length,
+      happiness,
     )
-    const daily = economy(active, world.people)
-    const fed = transact(world.stock, daily)
-    world.people = grow(world.people, beds, fed, ++world.day, happiness)
-    if (world.streak < balance.targetDays)
-      world.streak =
-        fed &&
-        world.people >= balance.target &&
-        daily.delta.grain >= 0 &&
-        food.size === levels.size &&
-        levels.size > 0
-          ? world.streak + 1
-          : 0
   }
+  return changed
 }
