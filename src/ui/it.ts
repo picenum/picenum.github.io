@@ -18,7 +18,7 @@ export const it = {
   forum: 'Foro',
   curia: 'Curia',
   plaza: 'Piazza',
-  gate: 'Porta romana',
+  gate: 'Porta',
   bridge: 'Ponte',
   bread: 'Pane',
   grapes: 'Uva',

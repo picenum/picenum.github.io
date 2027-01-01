@@ -138,6 +138,7 @@ try {
   }
   await benchmark('auto · 390x844')
   await button('Ripristina visuale').tap()
+  assert.equal(await button('Porta').count(), 1)
   await button('Casa').tap()
   const cdp = await page.context().newCDPSession(page)
   const touch = (type, ...xs) =>
