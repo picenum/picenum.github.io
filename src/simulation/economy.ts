@@ -10,6 +10,7 @@ export function economy(active: Set<Building>, people: number) {
   }
   for (const b of active) {
     const { kind } = b
+    delta.gold -= Math.ceil(specs[kind].jobs / 2)
     switch (kind) {
       case 'field':
         if ([...active].some((f) => f.kind === 'farm' && distance(f, b) <= 6))

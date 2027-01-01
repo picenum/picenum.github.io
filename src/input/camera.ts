@@ -9,8 +9,8 @@ export class View {
   keys = new Set<string>()
   reset() {
     this.angle = -0.5
-    this.radius = innerWidth / innerHeight < 0.7 ? 47 : 40
-    this.target.set(0, 1, -6)
+    this.radius = innerWidth / innerHeight < 0.7 ? 51 : 40
+    this.target.set(0, 1, Math.min(innerWidth, innerHeight) < 700 ? 0 : -6)
     this.dirty = true
   }
   zoom(scale: number) {

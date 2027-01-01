@@ -10,6 +10,8 @@ export const types = [
   'granary',
   'store',
   'well',
+  'wall',
+  'market',
 ] as const
 export type Kind = (typeof types)[number]
 export type Building = { kind: Kind; x: number; z: number; turn: number }
@@ -25,6 +27,8 @@ function def(
   return { w, d, cost: { gold, wood, stone, grain: 0 }, jobs, capacity }
 }
 export const specs = {
+  wall: def(1, 1, 6, 1, 3),
+  market: def(2, 2, 55, 14, 4, 2, 14),
   road: def(1, 1, 2, 0, 1),
   house: def(2, 2, 30, 8, 2, 0, 8),
   farm: def(3, 2, 45, 12, 4, 3),
@@ -40,9 +44,29 @@ export const balance = {
   storage: { gold: Infinity, wood: 200, stone: 150, grain: 300 },
   yield: { farm: 6, field: 4, forest: 5, quarry: 4 },
   foodPerPerson: 0.25,
+  marketHomes: 4,
+  target: 40,
+  targetDays: 5,
   dayMs: 8000,
 }
 export function size({ kind, turn }: Building) {
   const { w, d } = specs[kind]
-  return turn % 2 ? { w: d, d: w } : { w, d }
+  return turn % 4 === 2 ? { w: d, d: w } : { w, d }
 }
+
+export const linear = (kind: Kind): kind is 'wall' | 'road' => kind === 'wall' || kind === 'road'
+export function center(b: Building) {
+  const { w, d } = size(b)
+  return { x: b.x + w / 2, z: b.z + d / 2 }
+}
+export const steps = [
+  [0, 1],
+  [1, 1],
+  [1, 0],
+  [1, -1],
+  [0, -1],
+  [-1, -1],
+  [-1, 0],
+  [-1, 1],
+]
+export const key = (x: number, z: number) => x * 1024 + z

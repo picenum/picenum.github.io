@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest'
-import { cell, height, waterLevel, sample, base, limit, backdrop } from './terrain'
+import { bank, cell, height, waterLevel, sample, base, limit, backdrop } from './terrain'
 import { checkSite, validate, rules } from '../simulation/construction'
 import { balance } from '../data/game'
 describe('griglia e morfologia', () => {
@@ -27,4 +27,26 @@ describe('griglia e morfologia', () => {
     expect(checkSite({ ...site, rock: true }, 'road')).toBe('rock')
     expect(checkSite({ ...site, rock: true }, 'quarry')).toBeNull()
   })
+})
+
+it('mantiene inciso tutto il corso dei due fiumi anche fuori dal limite', () => {
+  const { paths } = import.meta.glob<{ paths: { name: string; coordinates: number[][] }[] }>(
+    './far_rivers.json',
+    { eager: true, import: 'default' },
+  )['./far_rivers.json']
+  for (const { coordinates, name } of paths) {
+    let last = Infinity
+    for (const [i, [x, z]] of coordinates.entries()) {
+      if (i > 0) {
+        const [a, b] = coordinates[i - 1]
+        expect(bank((a + x) / 2, (b + z) / 2)).toBeLessThan(-0.7)
+      }
+      expect(bank(x, z)).toBeLessThan(-0.7)
+      const water = waterLevel(x, z)
+      expect(water).toBeLessThanOrEqual(last + 0.001)
+      expect(height(x, z)).toBeLessThan(water)
+      expect(base(x, z) - water).toBeGreaterThan(name === 'Fiume Tronto' ? 0.95 : 0.5)
+      last = water
+    }
+  }
 })

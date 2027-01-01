@@ -6,7 +6,7 @@ La mappa usa il DSM Copernicus GLO-30-F, tassello N42 E013, e le geometrie OpenS
 
 Il DEM è un modello di superficie a risoluzione nominale di circa 30 m, con effetti di vegetazione ed edifici. Non equivale a un DTM del terreno nudo. Le quote vengono riproiettate da WGS84 EPSG:4326 a UTM 33N EPSG:32633 e ricampionate su 257 × 257 punti. Il passo di circa 11,7 m serve all'interpolazione della mesh e non aumenta il dettaglio della sorgente. La quota locale usa 100 m come riferimento e la scala verticale 1:1. Gli asset `src/world/dem.json` e `src/world/far_dem.json` conservano sorgente, licenza, datum, CRS, risoluzione, scala e versione.
 
-I campi `src/world/rivers.json` e `src/world/far_rivers.json` derivano dalle way OSM 521036914, 904887220 e 904887222 acquisite tramite Overpass il 31 dicembre 2026. Contengono assi fluviali, distanza dalle linee e quote d'acqua campionate sul DSM. Le larghezze di 0,95 e 0,56 celle, l'incisione del letto e il raccordo delle sponde sono adattamenti visivi. L'idrografia è georeferenziata, ma le sponde e la profondità non sono misurate. Su alcune zone il DSM può dare quote d'acqua inesatte. Rocce, vegetazione e villaggio sono generati dal gioco.
+I campi `src/world/rivers.json` e `src/world/far_rivers.json` derivano dalle way OSM 318749235, 521036914, 904887220 e 904887222 acquisite tramite Overpass il 31 dicembre 2026. Contengono assi fluviali, distanza dalle linee e quote d'acqua campionate sul DSM. Il gioco ricava gli assi da `channels.json` e calcola la distanza dai segmenti. Le semilarghezze di 1,14 e 0,78 celle e le incisioni nominali di 15,2 e 8,6 m per Tronto e Castellano sono parametri visivi. La quota segue il DEM filtrato, con vincolo di discesa lungo il corso e raccordo alla confluenza. L'idrografia è georeferenziata, ma le sponde e la profondità non sono misurate. Su alcune zone il DSM può dare quote d'acqua inesatte. Rocce, vegetazione e villaggio sono generati dal gioco.
 
 ## Licenze
 
@@ -27,11 +27,13 @@ python scripts/terrain/import_dem.py copernicus.tif src/world/far_dem.json \
   --version 'cop30-asculum-far-1' --lon 13.575 --lat 42.854 --tile 10 --extent-m 13000 --datum 100 --vertical 1
 python scripts/terrain/import_rivers.py overpass.json src/world/dem.json src/world/rivers.json --extent-cells 150
 python scripts/terrain/import_rivers.py overpass.json src/world/far_dem.json src/world/far_rivers.json --extent-cells 650
+node scripts/terrain/export_paths.mjs
+npm run format
 npm run test
 npm run build
 ```
 
-Il JSON Overpass deve includere le geometrie complete con `out geom` per `waterway=river` e `waterway=stream` nel rettangolo 42.82,13.53,42.88,13.62. Il secondo script seleziona i due nomi, conserva gli identificativi delle way e genera griglie di distanze e quote. La mappa lontana usa una campionatura DEM distinta su 13 × 13 km. Le quote dei due raster sono raccordate gradualmente ai bordi dell’area edificabile. I corsi d’acqua lontani sono nastri 3D derivati dalle linee OSM. Il browser carica solo asset statici locali. La versione geografica fa parte dei salvataggi e una variazione richiede migrazione o una nuova partita.
+Il JSON Overpass deve includere le geometrie complete con `out geom` per `waterway=river` e `waterway=stream` nel rettangolo 42.82,13.53,42.88,13.62. Il secondo script seleziona i due nomi, conserva gli identificativi delle way e genera griglie di distanze e quote. La mappa lontana usa una campionatura DEM distinta su 13 × 13 km. Le quote dei due raster sono raccordate gradualmente ai bordi dell’area edificabile. Il gioco usa le geometrie complete dei due corsi su tutta la superficie. L’esportazione conserva fonte, licenza e coordinate ed esclude le due griglie di distanze e quote dal pacchetto del browser. La triangolazione presso il pelo dell’acqua raggiunge un passo di 3,75 m anche oltre il limite edificabile, in ogni profilo grafico. Il browser carica solo asset statici locali. La versione geografica fa parte dei salvataggi e una variazione richiede migrazione o una nuova partita.
 
 ## Limiti e prossime verifiche
 

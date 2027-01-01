@@ -694,3 +694,52 @@ aside > button:first-child {
     height: 130px;
   }
 }
+
+.tools {
+  display: flex;
+  gap: 6px;
+}
+.tools .handle:last-child {
+  color: #ffb899;
+}
+.objective {
+  position: fixed;
+  left: var(--pad);
+  top: calc(88px + env(safe-area-inset-top));
+  padding: 9px 14px;
+  gap: 12px;
+  font-size: 14px;
+}
+.objective strong {
+  color: #ffe09e;
+}
+.preview div {
+  max-width: 330px;
+}
+@media (max-width: 940px) {
+  .objective {
+    top: calc(110px + env(safe-area-inset-top));
+  }
+}
+@media (max-width: 620px) {
+  .objective {
+    top: calc(165px + env(safe-area-inset-top));
+    font-size: 12px;
+    gap: 6px;
+    padding: 7px;
+  }
+  .tools .handle {
+    padding: 0 10px;
+    gap: 7px;
+  }
+  .preview {
+    width: 95vw;
+  }
+}
+@media (max-height: 600px) {
+  .objective {
+    top: calc(60px + env(safe-area-inset-top));
+    font-size: 12px;
+    padding: 6px;
+  }
+}

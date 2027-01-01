@@ -1,7 +1,6 @@
 import * as T from 'three'
 import {
-  waterLevel,
-  mix,
+  river,
   limit,
   backdrop,
   bank,
@@ -10,99 +9,143 @@ import {
   height,
   noise,
   rocky,
-  slope,
   cell,
 } from '../world/terrain'
-import { size, type Building } from '../data/game'
+import { key as cellKey, type Building } from '../data/game'
 
+import { occupancy } from '../simulation/roads'
 import { Kit } from './shapes'
 
-export function landscape(low: boolean, water = false) {
-  const n = low ? 64 : 128,
-    steps = (n + 80) * 2
-  const g = new T.PlaneGeometry(1, 1, steps, steps).rotateX(-Math.PI / 2)
-  const p = g.attributes.position
-  const colors = [],
-    shore = new Float32Array(p.count)
-  const pos = (i: number) =>
-    Math.sign(i) *
-    ((Math.min(Math.abs(i), n) * limit) / n +
-      (Math.max(0, Math.abs(i) - n) * (backdrop - limit)) / 48)
-  const color = new T.Color()
-  const distant = new T.Color()
-  const valley = new T.Color('#8da955'),
-    hill = new T.Color('#aaa573')
-  for (let i = 0; i < p.count; i++) {
-    const x = pos((i % (steps + 1)) - steps / 2),
-      z = pos(Math.floor(i / (steps + 1)) - steps / 2)
-    const h = water ? 0 : height(x, z),
-      b = bank(x, z),
-      v = hash(x, z)
-    shore[i] = b
-    p.setXYZ(i, x, water ? waterLevel(x, z) - 0.02 : h, z)
-    if (water) {
-      color
-        .set('#178195')
-        .lerp(new T.Color('#4cc6bd'), clamp(1 + b))
-        .lerp(new T.Color('#bfe9cd'), clamp(1 + b * 4))
-        .multiplyScalar(0.89 + 0.22 * v)
-    } else {
-      const fade = clamp((Math.max(Math.abs(x), Math.abs(z)) - 50) / 160)
-      const nearTone =
-        0.19 + noise(x * 0.22, z * 0.22) * 0.65 + noise(x * 0.93, z * 0.93) * 0.4 - 0.26
-      const farTone =
-        0.19 + noise(x * 0.012, z * 0.012) * 0.65 + noise(x * 0.043, z * 0.043) * 0.4 - 0.26
-      const t = clamp(mix(nearTone, farTone, fade))
-      color.set('#65934a').lerp(new T.Color('#c7c75d'), t)
-      color.lerp(
-        new T.Color('#e6bf6e'),
-        clamp(
-          (mix(noise(x * 0.35 + 4, z * 0.35), noise(x * 0.025 + 4, z * 0.025), fade) - 0.62) * 2.1,
-        ),
-      )
-      color.lerp(new T.Color('#ae987a'), rocky(x, z) ? 0.85 : clamp((slope(x, z) - 0.48) * 1.62))
-      color.lerp(new T.Color('#e8d099'), clamp(1.46 - b * 2.35))
-      color.multiplyScalar(mix(0.92 + 0.16 * v, 0.98, fade))
-      distant.copy(valley).lerp(hill, clamp((h - 8) / 18))
-      color.lerp(distant, fade)
-    }
-    colors.push(color.r, color.g, color.b)
-  }
-  g.setAttribute('color', new T.Float32BufferAttribute(colors, 3))
-  if (water) {
-    const wet: number[] = []
-    const indices = g.index!.array
-    for (let i = 0; i < indices.length; i += 3) {
-      const a = indices[i],
-        b = indices[i + 1],
-        c = indices[i + 2]
-      if (
-        [a, b, c].some(
-          (j) => shore[j] < 0.5 && Math.abs(p.getX(j)) < limit && Math.abs(p.getZ(j)) < limit,
-        )
-      )
-        wet.push(a, b, c)
-    }
-    g.setIndex(wet)
-  }
-  g.computeVertexNormals()
-  g.computeBoundingSphere()
-  const mesh = new T.Mesh(
-    g,
-    water
-      ? new T.MeshBasicMaterial({ vertexColors: true })
-      : new T.MeshStandardMaterial({ vertexColors: true }),
+// Split only near waterways and the city. Identical edge samples stitch adjacent tiles.
+function split(x: number, z: number, step: number) {
+  return (
+    step > 0.375 &&
+    ((step > 1.5 && Math.max(Math.abs(x), Math.abs(z)) < 156) ||
+      bank(x, z) < 0.71 * step + (step > 0.75 ? 1.8 : 0.52))
   )
-  mesh.receiveShadow = true
-  return mesh
+}
+export function landscape() {
+  const group = new T.Group()
+  const soil = new T.MeshStandardMaterial({ vertexColors: true })
+  const stream = new T.MeshBasicMaterial({ vertexColors: true })
+  const color = new T.Color(),
+    straw = new T.Color('#cabd68'),
+    rock = new T.Color('#967f64'),
+    shore = new T.Color('#dfc391'),
+    shallow = new T.Color('#70c4b8'),
+    foam = new T.Color('#d6ead6')
+  for (let tx = -672; tx < 672; tx += 96)
+    for (let tz = -672; tz < 672; tz += 96) {
+      const xyz: number[] = [],
+        colors: number[] = [],
+        wet: number[] = [],
+        triangles: number[] = []
+      const water: number[] = [],
+        blues: number[] = [],
+        banks: number[] = []
+      const ids = new Map<number, number>()
+      function vertex(x: number, z: number) {
+        const key = x * 100000 + z
+        const old = ids.get(key)
+        if (old !== undefined) return old
+        const id = ids.size
+        ids.set(key, id)
+        const r = river(x, z),
+          b = r.bank,
+          h = height(x, z, r),
+          v = hash(x, z)
+        xyz.push(x, h, z)
+        banks.push(b)
+        color
+          .set('#639349')
+          .lerp(
+            straw,
+            clamp(
+              noise(x * 0.19, z * 0.19) * 0.55 +
+                noise(x * 0.026, z * 0.026) * 0.55 +
+                (v - 0.5) * 0.24,
+            ),
+          )
+        color.lerp(rock, rocky(x, z) ? 0.75 : clamp((h - 9) / 22))
+        if (b < 1.6) {
+          color
+            .lerp(rock, clamp((1.6 - b) * 2))
+            .lerp(shore, clamp((0.9 - b) * 1.6))
+            .multiplyScalar(0.77 + 0.3 * v)
+        }
+        colors.push(color.r, color.g, color.b)
+        water.push(x, b < 1.5 ? r.water : h - 1, z)
+        color
+          .set('#126575')
+          .lerp(shallow, clamp(1 + b))
+          .lerp(foam, clamp(1 + b * 4) * 0.83)
+          .multiplyScalar(0.87 + 0.22 * v)
+        blues.push(color.r, color.g, color.b)
+        return id
+      }
+      function face(a: number, b: number, c: number) {
+        triangles.push(a, b, c)
+        if (Math.min(banks[a], banks[b], banks[c]) < 0.08) wet.push(a, b, c)
+      }
+      // Include a ring of neighbours so both sides of each chunk boundary agree
+      // on every subdivision, including changes by more than one level.
+      const corners = new Set<number>(),
+        leaves: number[] = []
+      function tile(x: number, z: number, s: number) {
+        const h = s / 2
+        if (split(x, z, s)) {
+          for (const i of [-h, h]) for (const j of [-h, h]) tile(x + i / 2, z + j / 2, h)
+          return
+        }
+
+        for (const i of [-h, h]) for (const j of [-h, h]) corners.add((x + i) * 100000 + z + j)
+        if (x > tx && x < tx + 96 && z > tz && z < tz + 96) leaves.push(x, z, h)
+      }
+      for (let i = -3; i < 102; i += 6) for (let j = -3; j < 102; j += 6) tile(tx + i, tz + j, 6)
+      const rim: number[] = []
+      function edge(x: number, z: number, dx: number, dz: number) {
+        const mx = x + dx / 2,
+          mz = z + dz / 2
+        if (corners.has(mx * 100000 + mz)) {
+          edge(x, z, dx / 2, dz / 2)
+          edge(mx, mz, dx / 2, dz / 2)
+        } else rim.push(vertex(x, z))
+      }
+      for (let i = 0; i < leaves.length; i += 3) {
+        const x = leaves[i],
+          z = leaves[i + 1],
+          h = leaves[i + 2]
+        rim.length = 0
+        edge(x - h, z - h, 0, h * 2)
+        edge(x - h, z + h, h * 2, 0)
+        edge(x + h, z + h, 0, -h * 2)
+        edge(x + h, z - h, -h * 2, 0)
+        if (rim.length === 4) {
+          face(rim[0], rim[1], rim[3])
+          face(rim[1], rim[2], rim[3])
+        } else {
+          const center = vertex(x, z)
+          rim.forEach((v, i) => face(center, v, rim[(i + 1) % rim.length]))
+        }
+      }
+      function add(pos: number[], rgb: number[], indices: number[], material: T.Material) {
+        const g = new T.BufferGeometry()
+        g.setAttribute('position', new T.Float32BufferAttribute(pos, 3))
+        g.setAttribute('color', new T.Float32BufferAttribute(rgb, 3))
+        g.setIndex(indices)
+        if (material === soil) g.computeVertexNormals()
+        const mesh = new T.Mesh(g, material)
+        mesh.receiveShadow = material === soil
+        group.add(mesh)
+      }
+      add(xyz, colors, triangles, soil)
+      if (wet.length) add(water, blues, wet, stream)
+    }
+  return group
 }
 export function vegetation(buildings: Building[], density: number) {
   const groups = new Map<number, Kit>()
-  const occupied = new Set<number>()
-  for (const b of buildings) {
-    const { w, d } = size(b)
-    for (let i = 0; i < w; i++) for (let j = 0; j < d; j++) occupied.add((b.x + i) * 1000 + b.z + j)
-  }
+  const occupied = occupancy(buildings)
   for (let i = 0; i < 68000 * density; i++) {
     const core = i < 12000 * density
     const outer = i >= 53000 * density
@@ -119,15 +162,9 @@ export function vegetation(buildings: Building[], density: number) {
     const b = bank(x, z),
       v = hash(i, 2),
       s = 0.6 + hash(i, 3) * 0.84
-    if (b < -0.12) {
-      if (!far && v < 0.48) {
-        k.at(x, 0.014, z, v * 0.6)
-        k.rock('#90dbd4', 0, 0, 0, 0.38 * s, 0.009, 0.038)
-      }
-      continue
-    }
+    if (b < 0.16) continue
     const tile = cell(x, z)
-    if (occupied.has(tile.x * 1000 + tile.z)) continue
+    if (occupied.has(cellKey(tile.x, tile.z))) continue
     const h = height(x, z)
     k.at(x, h, z, hash(i, 0) * 6, s)
     if (rocky(x, z) || b < 0.86) {
@@ -187,64 +224,4 @@ export function vegetation(buildings: Building[], density: number) {
   const group = new T.Group()
   for (const k of groups.values()) group.add(k.build())
   return group
-}
-
-export function distantWaterways() {
-  type Path = { name: string; coordinates: number[][] }
-  const files = import.meta.glob<{ paths: Path[] }>('../world/far_rivers.json', {
-    eager: true,
-    import: 'default',
-  })
-  const paths = files['../world/far_rivers.json']?.paths ?? []
-  const positions: number[] = [],
-    colors: number[] = []
-  const blue = new T.Color('#44b8c5')
-  for (const path of paths) {
-    const coords = path.coordinates
-    for (let i = 1; i < coords.length; i++) {
-      const a = coords[i - 1],
-        b = coords[i]
-      if (Math.max(Math.abs(a[0]), Math.abs(a[1]), Math.abs(b[0]), Math.abs(b[1])) < limit - 2)
-        continue
-      const dx = b[0] - a[0],
-        dz = b[1] - a[1],
-        length = Math.hypot(dx, dz)
-      if (length < 0.001) continue
-      const width = path.name === 'Fiume Tronto' ? 0.58 : 0.34
-      const sx = (-dz / length) * width,
-        sz = (dx / length) * width
-      const ax = a[0],
-        az = a[1],
-        bx = b[0],
-        bz = b[1]
-      const ay = height(ax, az) + 0.11,
-        by = height(bx, bz) + 0.11
-      positions.push(
-        ax + sx,
-        ay,
-        az + sz,
-        ax - sx,
-        ay,
-        az - sz,
-        bx + sx,
-        by,
-        bz + sz,
-        bx + sx,
-        by,
-        bz + sz,
-        ax - sx,
-        ay,
-        az - sz,
-        bx - sx,
-        by,
-        bz - sz,
-      )
-      for (let j = 0; j < 6; j++) colors.push(blue.r, blue.g, blue.b)
-    }
-  }
-  const geometry = new T.BufferGeometry()
-  geometry.setAttribute('position', new T.Float32BufferAttribute(positions, 3))
-  geometry.setAttribute('color', new T.Float32BufferAttribute(colors, 3))
-  geometry.computeVertexNormals()
-  return new T.Mesh(geometry, new T.MeshBasicMaterial({ vertexColors: true, side: T.DoubleSide }))
 }

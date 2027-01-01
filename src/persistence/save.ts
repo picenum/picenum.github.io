@@ -22,16 +22,33 @@ export async function slot(world?: World): Promise<World | undefined> {
 }
 export function compatible(w: World) {
   return (
-    w.format === 1 &&
+    w.format === 2 &&
+    Number.isInteger(w.streak) &&
+    w.streak >= 0 &&
     w.terrain?.id === terrain.id &&
     w.terrain.version === terrain.version &&
     w.terrain.seed === terrain.seed &&
     Array.isArray(w.buildings) &&
     w.buildings.every(
-      (b) => types.includes(b.kind) && [b.x, b.z, b.turn].every(Number.isInteger),
+      (b) =>
+        types.includes(b.kind) &&
+        b.turn >= 0 &&
+        b.turn < 8 &&
+        [b.x, b.z, b.turn].every(Number.isInteger),
     ) &&
     [...resources.map((k) => w.stock[k]), w.day, w.elapsed, w.people].every(
       (n) => Number.isFinite(n) && n >= 0,
     )
   )
+}
+
+// Prior roads encoded the two diagonals separately from building quarter turns.
+export function upgrade(w: World) {
+  if (w.format !== 1) return w
+  return {
+    ...w,
+    format: 2,
+    streak: 0,
+    buildings: w.buildings.map((b) => ({ ...b, turn: b.kind === 'road' ? b.turn : b.turn * 2 })),
+  }
 }

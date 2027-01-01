@@ -31,20 +31,11 @@ const files = import.meta.glob<Dem>('./dem.json', { eager: true, import: 'defaul
 const dem = files['./dem.json']
 const farFiles = import.meta.glob<Dem>('./far_dem.json', { eager: true, import: 'default' })
 const farDem = farFiles['./far_dem.json']
-type Rivers = {
-  version: string
-  extent: number
-  samples: number
-  bank: number[][]
-  water: number[][]
-}
-const riverFiles = import.meta.glob<Rivers>('./rivers.json', { eager: true, import: 'default' })
-const rivers = riverFiles['./rivers.json']
-const farRiverFiles = import.meta.glob<Rivers>('./far_rivers.json', {
+type Path = { name: string; coordinates: number[][] }
+const rivers = import.meta.glob<{ version: string; paths: Path[] }>('./channels.json', {
   eager: true,
   import: 'default',
-})
-const farRivers = farRiverFiles['./far_rivers.json']
+})['./channels.json']
 function grid(g: { extent: number; samples: number }, x: number, z: number) {
   const k = (g.samples - 1) / (2 * g.extent),
     m = (g.samples - 1) / 2
@@ -79,31 +70,79 @@ export function base(x: number, z: number) {
     Math.max(0, r - 7) * 0.32 * (0.24 + noise(x * 0.13, z * 0.13)) + Math.max(0, r - 26) * 0.23
   return 1.12 + hills + 0.085 * noise(x * 0.45, z * 0.45) + 0.06 * Math.sin(x * 0.71 + z * 0.39)
 }
-// The river field is an OSM-derived centerline distance grid. Its widths are visual estimates.
-export function waterLevel(x: number, z: number) {
-  const source =
-    rivers && Math.max(Math.abs(x), Math.abs(z)) <= rivers.extent ? rivers : (farRivers ?? rivers)
-  return source ? gridSample(source, source.water, x, z) : 0
+// Index short segments once. Both the renderer and site checks project onto the same axes.
+type Segment = {
+  x: number
+  z: number
+  dx: number
+  dz: number
+  y: number
+  dy: number
+  width: number
 }
-// Stylised fallback while no vector river asset is present.
-export function bank(x: number, z: number) {
-  const source =
-    rivers && Math.max(Math.abs(x), Math.abs(z)) <= rivers.extent ? rivers : (farRivers ?? rivers)
-  if (source) return gridSample(source, source.bank, x, z)
-  const tronto = Math.abs(z + 7.6 - 1.6 * Math.sin(x * 0.36 - 1) - 0.9 * Math.sin(x * 0.64)) - 1.32
-  const cast =
-    Math.abs(x - 8.5 + Math.pow(Math.max(0, z), 2) * 0.082 - 0.7 * Math.sin(z * 0.82)) /
-      Math.max(1, Math.hypot(1, z * 0.14)) -
-    0.92
-  return Math.min(tronto, z >= -7 ? cast : 99) + 0.42 * (noise(x * 1.45, z * 1.45) - 0.5)
+const channels = new Map<number, Segment[]>()
+const bucket = (x: number, z: number) => Math.floor(x / 4) * 1000 + Math.floor(z / 4)
+const paths = (name: string) =>
+  rivers.paths.filter((p) => p.name === name).flatMap((p) => p.coordinates)
+function channel(points: number[][], width: number, cut: number, outlet?: number) {
+  const raw = points.map(([x, z]) => base(x, z) - cut)
+  const levels = raw.map((_, i) => {
+    const window = raw.slice(Math.max(0, i - 12), i + 13)
+    return window.reduce((a, b) => a + b) / window.length
+  })
+  // The DSM can include buildings and trees. Clamp the profile below the valley
+  // floor before constraining the downstream grade, then tie in the tributary.
+  for (let i = 0; i < levels.length; i++)
+    levels[i] = Math.min(levels[i], raw[i] + cut * 0.35, i ? levels[i - 1] : Infinity)
+  if (outlet !== undefined) levels[levels.length - 1] = outlet
+  for (let i = levels.length - 2; i >= 0; i--)
+    levels[i] = clamp(levels[i], levels[i + 1], levels[i + 1] + 0.18)
+  for (let i = 1; i < levels.length; i++) {
+    const [x, z] = points[i - 1],
+      dx = points[i][0] - x,
+      dz = points[i][1] - z
+    if (!dx && !dz) continue
+    const seg = { x, z, dx, dz, y: levels[i - 1], dy: levels[i] - levels[i - 1], width }
+    for (let u = Math.floor((x - 9) / 4); u <= Math.floor((x + 9) / 4); u++)
+      for (let v = Math.floor((z - 9) / 4); v <= Math.floor((z + 9) / 4); v++) {
+        const key = u * 1000 + v
+        if (!channels.has(key)) channels.set(key, [])
+        channels.get(key)!.push(seg)
+      }
+  }
 }
-export function height(x: number, z: number) {
-  const b = bank(x, z)
-  const t = clamp(b / 1.65)
-  const water = waterLevel(x, z)
-  return rivers
-    ? mix(water + Math.min(0, b) * 0.16 - 0.08, base(x, z), t * t * (3 - 2 * t))
-    : mix(0.36 * b, Math.max(0.35, base(x, z)), t * t * (3 - 2 * t))
+export function river(x: number, z: number) {
+  let bank = 7,
+    water = -Infinity
+  const lines = channels.get(bucket(x, z))
+  if (lines)
+    for (const s of lines) {
+      const a = x - s.x,
+        b = z - s.z
+      if (Math.abs(a) > bank + 3 || Math.abs(b) > bank + 3) continue
+      const t = clamp((a * s.dx + b * s.dz) / (s.dx * s.dx + s.dz * s.dz))
+      const dist = Math.sqrt((a - t * s.dx) ** 2 + (b - t * s.dz) ** 2) - s.width
+      if (dist < bank) {
+        bank = dist
+        water = s.y + t * s.dy
+      }
+    }
+  return { bank, water }
+}
+if (rivers) {
+  channel(paths('Fiume Tronto'), 1.14, 1.52)
+  const stream = paths('Torrente Castellano')
+  const [x, z] = stream[stream.length - 1]
+  channel(stream, 0.78, 0.86, river(x, z).water)
+}
+export const bank = (x: number, z: number) => river(x, z).bank
+export const waterLevel = (x: number, z: number) => river(x, z).water
+export function height(x: number, z: number, r = river(x, z)) {
+  if (r.bank >= 2.6) return base(x, z)
+  const t = clamp(r.bank / 1.55)
+  const ground = base(x, z)
+  const rim = mix(Math.max(ground, r.water + 0.45), ground, clamp((r.bank - 1.55) / 1.05))
+  return mix(r.water + Math.min(0, r.bank) * 0.25 - 0.045, rim, t * t * (3 - 2 * t))
 }
 export function rocky(x: number, z: number) {
   return Math.hypot(x, z) > 9 && noise(x * 0.52, z * 0.52) > 0.79

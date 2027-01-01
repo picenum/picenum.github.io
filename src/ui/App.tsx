@@ -21,13 +21,10 @@ import {
 } from 'lucide-react'
 import { mount } from '../rendering/scene'
 import { view } from '../input/camera'
-import { resources, specs, types, type Kind } from '../data/game'
+import { balance, linear, resources, specs, types, type Kind } from '../data/game'
 import { terrain, base, bank, limit, clamp } from '../world/terrain'
-import { district } from '../simulation/population'
 import { economy } from '../simulation/economy'
 import { services } from '../simulation/services'
-import { validate } from '../simulation/construction'
-import { roadPlan, roadIssue } from '../simulation/roads'
 import {
   useGame,
   set,
@@ -37,7 +34,8 @@ import {
   persist,
   confirmBuild,
   demolish,
-  draft,
+  plan,
+  toggleRemoval,
   clock,
   type Quality,
 } from './store'
@@ -204,20 +202,24 @@ function Controls({ onMap }: { onMap: () => void }) {
 function Panel() {
   const s = useGame(),
     { world: w, panel, selected: b } = s
-  if (!panel && !b) return null
-  const { linked, active, free, served, beds } = district(w.buildings, w.people, w.stock.grain)
-  const { cap, delta } = economy(active, w.people)
+  if ((!panel && !b) || s.removing) return null
+
   const service = services(w.buildings, w.people, w.stock.grain)
-  const happiness = service.total
-    ? Math.round(
-        (100 *
-          (service.coverage.road * 0.25 +
-            service.coverage.water * 0.3 +
-            service.coverage.food * 0.2)) /
-          service.total +
-          Math.min(25, (w.stock.grain / w.people) * 5),
-      )
-    : 0
+  const { linked, active, free, served, beds, happiness, routes, full, food } = service
+  const { cap, delta } = economy(active, w.people)
+  const advice = !w.stock.grain
+    ? it.shortage
+    : ![...active].some((b) => b.kind === 'field')
+      ? it.noField
+      : !full.size
+        ? it.noGranary
+        : !routes.size
+          ? it.noMarket
+          : food.size < service.total
+            ? it.noServing
+            : delta.grain < 0
+              ? it.deficit
+              : it.supplied
   return (
     <section className="panel frame">
       <div className="heading">
@@ -230,20 +232,39 @@ function Panel() {
         <>
           <p>{it.details[b.kind]}</p>
           <p>
-            {b.kind === 'well'
-              ? it.active
-              : !linked.has(b)
-                ? it.offline
-                : !active.has(b)
-                  ? it.labor
-                  : it.linked}
+            {b.kind === 'wall'
+              ? it.wallState
+              : b.kind === 'field' && !linked.has(b)
+                ? it.needFarm
+                : b.kind === 'well'
+                  ? it.active
+                  : !linked.has(b)
+                    ? it.offline
+                    : !active.has(b)
+                      ? it.labor
+                      : it.linked}
             {specs[b.kind].jobs > 0 && ` · ${it.jobs} ${specs[b.kind].jobs}`}
           </p>
+          {b.kind === 'granary' && <p>{full.has(b) ? it.supplied : it.noGranary}</p>}
+          {b.kind === 'market' && (
+            <p>
+              {routes.has(b)
+                ? it.routeLength + ' · ' + routes.get(b)!.length + ' ' + it.cells
+                : it.noMarket}
+            </p>
+          )}
+          {b.kind === 'market' && (
+            <p>
+              {it.coverage} · {service.customers.get(b)?.length ?? 0}/{balance.marketHomes}
+            </p>
+          )}
           {b.kind === 'house' && (
             <>
-              <p>{served.has(b) ? it.wet : it.dry}</p>
               <p>
-                Livello del quartiere {service.homes.find((h) => h.building === b)?.level ?? 0}/3
+                {served.has(b) ? it.wet : it.dry} · {food.has(b) ? it.supplied : it.noFood}
+              </p>
+              <p>
+                {it.level} {service.homes.find((h) => h.building === b)?.level ?? 0}/3
               </p>
             </>
           )}
@@ -282,24 +303,24 @@ function Panel() {
           <h3>{it.help}</h3>
           <p>{it.instructions}</p>
           <p>{it.guide}</p>
-          <h3>Servizi e quartieri</h3>
+          <h3>{it.services}</h3>
           <div className="row">
-            Soddisfazione <b>{happiness}%</b>
+            {it.happiness} <b>{happiness}%</b>
           </div>
           <div className="row">
-            Case collegate{' '}
+            {it.roadCoverage}{' '}
             <b>
               {service.coverage.road}/{service.total}
             </b>
           </div>
           <div className="row">
-            Case con acqua{' '}
+            {it.waterCoverage}{' '}
             <b>
               {service.coverage.water}/{service.total}
             </b>
           </div>
           <div className="row">
-            Case servite dal granaio{' '}
+            {it.coverage}{' '}
             <b>
               {service.coverage.food}/{service.total}
             </b>
@@ -315,6 +336,18 @@ function Panel() {
         </>
       ) : (
         <>
+          <h3>{w.streak === balance.targetDays ? it.done : it.goal}</h3>
+          <p>{it.goalText}</p>
+          <div className="row">
+            <b>
+              {w.people} / {balance.target} {it.residents}
+            </b>
+            <b>
+              {w.streak} / {balance.targetDays} {it.goalDays}
+            </b>
+          </div>
+          <h3>{it.supply}</h3>
+          <p className={advice === it.supplied ? '' : 'bad'}>{advice}</p>
           <p>
             {it.people} {w.people} / {beds} · {it.beds}
           </p>
@@ -322,6 +355,7 @@ function Panel() {
             {it.workers} · {free}
           </p>
           <h3>{it.daily}</h3>
+          <small>{it.income}</small>
           {resources.map((k) => (
             <div className="row" key={k}>
               <Icon id={k} />
@@ -337,24 +371,24 @@ function Panel() {
             </div>
           ))}
           <p>{it.guide}</p>
-          <h3>Servizi e quartieri</h3>
+          <h3>{it.services}</h3>
           <div className="row">
-            Soddisfazione <b>{happiness}%</b>
+            {it.happiness} <b>{happiness}%</b>
           </div>
           <div className="row">
-            Case collegate{' '}
+            {it.roadCoverage}{' '}
             <b>
               {service.coverage.road}/{service.total}
             </b>
           </div>
           <div className="row">
-            Case con acqua{' '}
+            {it.waterCoverage}{' '}
             <b>
               {service.coverage.water}/{service.total}
             </b>
           </div>
           <div className="row">
-            Case servite dal granaio{' '}
+            {it.coverage}{' '}
             <b>
               {service.coverage.food}/{service.total}
             </b>
@@ -377,11 +411,7 @@ export function App() {
     mount(canvas.current!)
     clock()
   }, [])
-  const b = draft(s)
-  const route = tool === 'road' && point ? roadPlan(point, s.hover ?? point, s.turn) : null
-  const issue = route
-    ? roadIssue(w.buildings, w.stock, route)
-    : b && validate(w.buildings, w.stock, b)
+  const { route, fresh, issue } = plan(s)
   function toggle(panel: 'menu' | 'city') {
     cancel()
     set({ panel: s.panel === panel ? null : panel })
@@ -429,22 +459,66 @@ export function App() {
       </header>
       <Controls onMap={() => setMapOpen(!mapOpen)} />
       {mapOpen && <Minimap world={w} />}
+      {!s.panel && !s.selected && !tool && !s.removing && (
+        <button className="objective frame" onClick={() => toggle('city')}>
+          <span>{w.streak === balance.targetDays ? it.done : it.goal}</span>
+          <strong>
+            {w.people}/{balance.target} · {w.streak}/{balance.targetDays} {it.goalDays}
+          </strong>
+        </button>
+      )}
       <footer>
+        {s.removing && (
+          <div className="preview frame">
+            <div>
+              <strong>
+                {it.remove}
+                {s.selected ? ' · ' + it[s.selected.kind] : ''}
+              </strong>
+              <small>{s.selected ? it.noRefund : it.pickRemoval}</small>
+            </div>
+            <Button label={it.cancel} click={cancel}>
+              <X />
+            </Button>
+            <button
+              className="red"
+              disabled={!s.selected}
+              aria-label={it.confirm}
+              onClick={demolish}
+            >
+              <Trash2 />
+            </button>
+          </div>
+        )}
         {tool && (
           <div className="preview frame">
             <div>
               <strong>
                 {it[tool]}
-                {route && route.length > 1 ? ` · ${route.length} celle` : null}
+                {route && route.length > 1
+                  ? ' · ' + fresh?.length + ' ' + it.pieces
+                  : ' · ' + s.turn * 45 + '°'}
               </strong>
-              <Cost kind={tool} count={route?.length ?? 1} />
+              <Cost kind={tool} count={fresh?.length ?? 1} />
               <small className={issue ? 'bad' : ''}>
-                {issue ? it[issue] : point ? it.details[tool] : it.select}
+                {issue
+                  ? it[issue]
+                  : linear(tool)
+                    ? !point
+                      ? it.line
+                      : route && route.length > 1
+                        ? it.path
+                        : it.piece
+                    : point
+                      ? it.details[tool]
+                      : it.select}
               </small>
             </div>
-            <Button label={it.rotate} click={() => shortcut('r')}>
-              <RotateCw />
-            </Button>
+            {(!route || route.length < 2) && (
+              <Button label={it.rotate} click={() => shortcut('r')}>
+                <RotateCw />
+              </Button>
+            )}
             <Button label={it.cancel} click={cancel}>
               <X />
             </Button>
@@ -458,31 +532,45 @@ export function App() {
             </button>
           </div>
         )}
-        {!tool && (
-          <button
-            className="handle frame"
-            aria-expanded={s.open}
-            onClick={() => set({ open: !s.open })}
-          >
-            <Hammer />
-            {it.construction}
-            {s.open ? <ChevronDown /> : <ChevronUp />}
-          </button>
+        {!tool && !s.removing && (
+          <div className="tools">
+            <button
+              className="handle frame"
+              aria-expanded={s.open}
+              onClick={() => set({ open: !s.open })}
+            >
+              <Hammer />
+              {it.construction}
+              {s.open ? <ChevronDown /> : <ChevronUp />}
+            </button>
+            <button className="handle frame" onClick={toggleRemoval}>
+              <Trash2 />
+              {it.remove}
+            </button>
+          </div>
         )}
-        {s.open && (
+        {s.open && !s.removing && (
           <nav className="frame">
-            {types.map((k, i) => (
-              <button
-                key={k}
-                className="tile"
-                aria-pressed={tool === k}
-                onClick={() => choose(k)}
-                title={it.details[k]}
-              >
-                {s.icons[i] && <img alt="" draggable="false" src={s.icons[i]} />}
-                <span>{it[k]}</span>
-              </button>
-            ))}
+            {[...types]
+              .sort(
+                (a, b) =>
+                  Number(b === 'wall' || b === 'road' || b === 'market') -
+                  Number(a === 'wall' || a === 'road' || a === 'market'),
+              )
+              .map((k) => (
+                <button
+                  key={k}
+                  className="tile"
+                  aria-pressed={tool === k}
+                  onClick={() => choose(k)}
+                  title={it.details[k]}
+                >
+                  {s.icons[types.indexOf(k)] && (
+                    <img alt="" draggable="false" src={s.icons[types.indexOf(k)]} />
+                  )}
+                  <span>{it[k]}</span>
+                </button>
+              ))}
           </nav>
         )}
       </footer>

@@ -1,3 +1,4 @@
+import type { Building } from '../data/game'
 import * as T from 'three'
 const cube = new T.BoxGeometry()
 const ball = new T.IcosahedronGeometry(0.5)
@@ -16,8 +17,9 @@ type Args = [
   rx?: number,
   rz?: number,
 ]
-type Part = { m: T.Matrix4; c: T.Color }
+type Part = { owner?: Building; m: T.Matrix4; c: T.Color }
 export class Kit {
+  owner?: Building
   parts = new Map<T.BufferGeometry, Part[]>()
   origin = new T.Matrix4()
   at(x: number, y: number, z: number, turn = 0, scale = 1) {
@@ -45,7 +47,7 @@ export class Kit {
       .setPosition(x, y, z)
       .premultiply(this.origin)
     if (!this.parts.has(g)) this.parts.set(g, [])
-    this.parts.get(g)!.push({ m, c: new T.Color(c) })
+    this.parts.get(g)!.push({ owner: this.owner, m, c: new T.Color(c) })
   }
   box(...args: Args) {
     this.shape(cube, ...args)
@@ -63,6 +65,7 @@ export class Kit {
     const group = new T.Group()
     this.parts.forEach((parts, g) => {
       const mesh = new T.InstancedMesh(g, mat, parts.length)
+      mesh.userData.owners = parts.map((p) => p.owner)
       parts.forEach(({ m, c }, i) => {
         mesh.setMatrixAt(i, m)
         mesh.setColorAt(i, c)

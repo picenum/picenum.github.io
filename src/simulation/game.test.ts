@@ -6,7 +6,7 @@ import { district, grow } from './population'
 import { economy, transact } from './economy'
 import { useGame, choose, pick, confirmBuild, shortcut } from '../ui/store'
 const house: Building = { kind: 'house', x: 0, z: 0, turn: 0 }
-const farm: Building = { ...house, kind: 'farm', turn: 1 }
+const farm: Building = { ...house, kind: 'farm', turn: 2 }
 it('ruota la superficie e rileva collisioni anche parziali', () => {
   expect(size(farm)).toEqual({ w: 2, d: 3 })
   expect(validate([farm], balance.stock, { ...house, x: 1, z: 2 })).toBe('occupied')
@@ -93,30 +93,64 @@ it('servizi di quartiere dipendono da strade, acqua e granaio', async () => {
   const store = { ...house, kind: 'granary' as const, x: 2, z: 1 }
   expect(services([home], 8, 10).homes[0].level).toBe(0)
   const linked = services([home, road, well, store], 8, 10)
-  expect(linked.coverage).toEqual({ road: 1, water: 1, food: 1 })
+  expect(linked.coverage).toEqual({ road: 1, water: 1, food: 0 })
   expect(linked.homes[0].level).toBe(2)
 })
-it('collega le strade diagonali lungo l’orientamento', async () => {
-  const { roadsTouch } = await import('./population')
-  const a = { kind: 'road' as const, x: 0, z: 0, turn: 1 }
-  expect(roadsTouch(a, { ...a, x: 1, z: 1 })).toBe(true)
-  expect(roadsTouch(a, { ...a, x: 1, z: -1 })).toBe(false)
-  expect(roadsTouch(a, { ...a, x: 1, z: 1, turn: 3 })).toBe(false)
+
+it('blocca i raccordi che tagliano lo spigolo di un muro', async () => {
+  const { joins } = await import('./roads')
+  const a = { kind: 'road' as const, x: 0, z: 0, turn: 1 },
+    b = { ...a, x: 1, z: 1 }
+  expect(joins([a, b]).get(a)).toContain(b)
+  expect(joins([a, b, { ...a, x: 1, kind: 'wall' }]).get(a)).not.toContain(b)
 })
-it('le case crescono quando ricevono acqua e distribuzione alimentare', () => {
-  const home = { ...house }
-  const road = { ...house, kind: 'road' as const, x: 2 }
-  const well = { ...house, kind: 'well' as const, x: 3 }
-  const granary = { ...house, kind: 'granary' as const, x: 2, z: 1 }
-  const neighbors = [
-    { ...house, x: -3 },
-    { ...house, x: 0, z: -3 },
-  ]
-  const list = [home, road, well, granary, ...neighbors]
-  const before = district(list, 20, 20)
-  expect(before.levels.get(home)).toBe(3)
-  expect(before.beds).toBeGreaterThan(8)
-  expect(district(list, 20, 0).levels.get(home)).toBe(2)
+it('rifornisce il mercato solo lungo una strada continua e premia cinque giorni di autonomia', () => {
+  const w = start()
+  const granary = { ...house, kind: 'granary' as const, x: 3, z: -2 }
+  const market = { ...house, kind: 'market' as const, x: -2, z: -4 }
+  for (const b of [granary, market]) expect(place(w.buildings, w.stock, b)).toBe(true)
+  const before = district(w.buildings, w.people, w.stock.grain)
+  expect(before.routes.get(market)?.length).toBeGreaterThan(1)
+  expect(before.food.size).toBe(4)
+  expect(before.beds).toBe(48)
+  const fifth = { ...house, x: 1, z: -4 }
+  expect(district([...w.buildings, fifth], 20, 20).food.size).toBe(4)
+  expect(district(w.buildings, 8, 50).routes.size).toBe(0)
+  expect(district(w.buildings, 20, 0).food.size).toBe(0)
+  expect(place(w.buildings, w.stock, { ...house, kind: 'field', x: -5, z: -4 })).toBe(true)
+  w.people = 40
+  advance(w, balance.dayMs * 4)
+  expect(w.streak).toBe(4)
+  const complete = structuredClone(w)
+  advance(complete, balance.dayMs)
+  expect(complete.streak).toBe(5)
+  w.buildings = w.buildings.filter((b) => !(b.kind === 'road' && b.x === 0 && b.z === 0))
+  advance(w, balance.dayMs)
+  expect(w.streak).toBe(0)
+  expect(district(w.buildings, w.people, w.stock.grain).food.size).toBe(0)
+})
+it('aggira un lotto con strade e mura e riusa i capi già pagati', async () => {
+  const { roadPlan, placeRoads, joins } = await import('./roads')
+  for (const kind of ['road', 'wall'] as const) {
+    const start = { x: -3, z: 0 },
+      end = { x: 4, z: 0 }
+    const list: Building[] = [house, { kind, ...start, turn: 2 }]
+    const route = roadPlan(start, end, 0, list, kind)
+    const stock = { ...balance.stock }
+    expect(route.length).toBeGreaterThan(1)
+    expect(placeRoads(list, stock, route)).toBe(true)
+    expect(stock.gold).toBe(balance.stock.gold - (route.length - 1) * specs[kind].cost.gold)
+    const connected = joins(list)
+    for (let i = 1; i < route.length; i++) expect(connected.get(route[i - 1])).toContain(route[i])
+    expect(roadPlan(start, { x: 1, z: 1 }, 0, list, kind)).toEqual([])
+  }
+})
+it('blocca le collisioni sulle punte dei lotti obliqui', () => {
+  const rotated = { ...house, turn: 1 }
+  expect(validate([rotated], balance.stock, { ...house, kind: 'road', x: 2, z: 0 })).toBe(
+    'occupied',
+  )
+  expect(validate([rotated], balance.stock, { ...house, kind: 'road', x: 2, z: 2 })).toBeNull()
 })
 it('traccia una strada continua con posa atomica', async () => {
   const { roadPlan, roadIssue, placeRoads } = await import('./roads')
@@ -135,4 +169,16 @@ it('traccia una strada continua con posa atomica', async () => {
   expect(roadIssue(list, stock, route)).toBe('occupied')
   expect(placeRoads(list, stock, route)).toBe(false)
   expect(stock).toEqual(copy)
+})
+
+it('offre otto orientamenti prima della conferma per tutti i tipi di posa', () => {
+  for (const kind of ['house', 'farm', 'road', 'wall'] as const) {
+    choose(kind)
+    for (let turn = 0; turn < 8; turn++) {
+      expect(useGame.getState().turn).toBe(turn)
+      shortcut('r')
+    }
+    expect(useGame.getState().turn).toBe(0)
+    shortcut('escape')
+  }
 })

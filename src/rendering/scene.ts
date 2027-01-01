@@ -1,15 +1,14 @@
 import * as T from 'three'
-import { landscape, vegetation, distantWaterways } from './landscape'
+import { landscape, vegetation } from './landscape'
 import { Kit, dispose } from './shapes'
-import { model } from './buildings'
+import { model, fittings } from './buildings'
 import { view } from '../input/camera'
 import { input } from '../input/events'
-import { draft, get, pick, set, shortcut, useGame } from '../ui/store'
-import { size, types } from '../data/game'
+import { plan, get, pick, set, shortcut, useGame } from '../ui/store'
+import { size, specs, types, linear, balance, type Building } from '../data/game'
 import { cell, height, waterLevel, limit } from '../world/terrain'
-import { bounds, validate } from '../simulation/construction'
+import { bounds } from '../simulation/construction'
 import { district } from '../simulation/population'
-import { roadPlan, roadIssue } from '../simulation/roads'
 
 function lights(scene: T.Scene) {
   const sun = new T.DirectionalLight(0xffedcf, 2.55)
@@ -61,10 +60,8 @@ export function mount(canvas: HTMLCanvasElement) {
   sun.shadow.bias = -0.00022
   renderer.shadowMap.type = T.PCFShadowMap
   renderer.shadowMap.autoUpdate = false
-  let ground: T.Mesh | undefined, water: T.Mesh | undefined
-  const low = landscape(true),
-    lowWater = landscape(true, true)
-  scene.add(low, lowWater, distantWaterways())
+  scene.add(landscape())
+  let density = 1
   let town = new T.Group(),
     trees = new T.Group()
   function resize() {
@@ -76,7 +73,7 @@ export function mount(canvas: HTMLCanvasElement) {
         devicePixelRatio,
         level === 'low'
           ? 0.75
-          : quality === 'auto' && innerWidth < 700
+          : quality === 'auto' && Math.min(innerWidth, innerHeight) < 700
             ? 0.8
             : level === 'medium'
               ? 1
@@ -85,41 +82,66 @@ export function mount(canvas: HTMLCanvasElement) {
     )
     renderer.setSize(innerWidth, innerHeight, false)
     renderer.shadowMap.enabled =
-      shadows && level !== 'low' && !(quality === 'auto' && innerWidth < 700)
+      shadows && level !== 'low' && !(quality === 'auto' && Math.min(innerWidth, innerHeight) < 700)
     sun.shadow.mapSize.setScalar(level === 'high' ? 2048 : 1024)
     sun.shadow.map?.dispose()
     sun.shadow.map = null
-    if (level === 'high' && !ground) {
-      ground = landscape(false)
-      water = landscape(false, true)
-      scene.add(ground, water)
-    }
-    if (ground && water) ground.visible = water.visible = level === 'high'
-    low.visible = lowWater.visible = level !== 'high'
+    density = level === 'high' ? 1 : 0.3
     view.camera.aspect = innerWidth / innerHeight
     view.camera.updateProjectionMatrix()
     view.dirty = true
   }
   function plant() {
     dispose(trees)
-    trees = vegetation(
-      get().world.buildings,
-      !ground?.visible ? 0.3 : sun.shadow.mapSize.x === 1024 ? 0.42 : 1,
-    )
+    trees = vegetation(get().world.buildings, density)
     scene.add(trees)
     renderer.shadowMap.needsUpdate = true
   }
+  function signature(levels: Map<Building, number>, routes: Map<Building, Building[]>) {
+    return (
+      [...levels.values()].join(',') +
+      '|' +
+      [...routes.keys()].map((b) => b.x + ':' + b.z).join(',')
+    )
+  }
   let levelSignature = ''
-  function build() {
+  const carts: { mesh: T.Group; path: T.Vector3[] }[] = []
+  function deliveries(routes: Map<Building, Building[]>) {
+    for (const { mesh } of carts) dispose(mesh)
+    carts.length = 0
+    for (const route of routes.values()) {
+      if (route.length < 2) continue
+      const k = new Kit()
+      k.box('#814625', 0, 0.19, 0, 0.32, 0.16, 0.47)
+      for (const side of [-1, 1]) {
+        k.log('#483425', side * 0.17, 0.12, 0, 0.24, 0.055, 0.24, 0, 0, Math.PI / 2)
+        k.rock('#efc567', 0, 0.3, side * 0.11, 0.23, 0.2, 0.2)
+      }
+      const mesh = k.build()
+      scene.add(mesh)
+      carts.push({
+        mesh,
+        path: route.map((b) => new T.Vector3(b.x + 0.5, bounds(b).hi + 0.06, b.z + 0.5)),
+      })
+    }
+  }
+  function build(replant = true) {
     dispose(town)
     const k = new Kit()
     const world = get().world
-    const levels = district(world.buildings, world.people, world.stock.grain).levels
-    levelSignature = world.buildings.map((b) => levels.get(b) ?? 0).join(',')
-    world.buildings.forEach((b) => model(k, b, false, levels.get(b) ?? 1))
+    const { levels, routes } = district(world.buildings, world.people, world.stock.grain)
+    deliveries(routes)
+    levelSignature = signature(levels, routes)
+    world.buildings.forEach((b) => {
+      k.owner = b
+      model(k, b, false, levels.get(b) ?? 1)
+    })
+    k.owner = undefined
+    fittings(k, world.buildings)
     town = k.build()
     scene.add(town)
-    plant()
+    if (replant) plant()
+    renderer.shadowMap.needsUpdate = true
   }
   const cells = new T.Mesh(
     new T.BoxGeometry(),
@@ -156,6 +178,30 @@ export function mount(canvas: HTMLCanvasElement) {
       new T.Float32BufferAttribute(verts, 3),
     )
   }
+  let highlights = new T.Group()
+  const overlay = new T.MeshBasicMaterial({ transparent: true, opacity: 0.65, depthWrite: false })
+  function highlight(b?: Building | null) {
+    dispose(highlights)
+    if (b?.kind !== 'market') return
+    const w = get().world
+    const { routes, customers } = district(w.buildings, w.people, w.stock.grain)
+    const k = new Kit()
+    for (const r of routes.get(b) ?? []) {
+      k.at(r.x + 0.5, bounds(r).hi + 0.11, r.z + 0.5)
+      k.log('#ffda50', 0, 0, 0, 0.4, 0.04, 0.4)
+    }
+    for (const h of customers.get(b) ?? []) {
+      k.at(h.x + 1, bounds(h).hi + 0.08, h.z + 1, (h.turn * Math.PI) / 4)
+      k.box('#50ffb0', 0, 0, 0, 2, 0.08, 2)
+    }
+    highlights = k.build()
+    for (const m of highlights.children)
+      if (m instanceof T.Mesh) {
+        m.material = overlay
+        m.castShadow = false
+      }
+    scene.add(highlights)
+  }
   let ghost = new T.Group()
   const transparent = new T.MeshStandardMaterial({
     transparent: true,
@@ -164,7 +210,8 @@ export function mount(canvas: HTMLCanvasElement) {
   })
   function preview() {
     const s = get(),
-      b = draft(s) ?? s.selected
+      { b: pending, fresh, issue } = plan(s),
+      b = pending ?? s.selected
     dispose(ghost)
     grid.visible = !!s.tool
     cells.visible = !!b
@@ -172,16 +219,16 @@ export function mount(canvas: HTMLCanvasElement) {
     const { w, d } = size(b)
     const { hi } = bounds(b)
     cells.position.set(b.x + w / 2, Math.max(hi + 0.066, 0.05), b.z + d / 2)
-    cells.scale.set(w + 0.08, 0.06, d + 0.08)
-    const route =
-      s.tool === 'road' && s.point ? roadPlan(s.point, s.hover ?? s.point, s.turn) : null
-    const issue = route
-      ? roadIssue(s.world.buildings, s.world.stock, route)
-      : validate(s.world.buildings, s.world.stock, b)
-    cells.material.color.set(s.selected ? '#ffd442' : issue ? '#ff2920' : '#45ff68')
-    if (!s.selected) {
+
+    cells.rotation.y = linear(b.kind) ? 0 : (b.turn * Math.PI) / 4
+    cells.scale.set(specs[b.kind].w + 0.08, 0.06, specs[b.kind].d + 0.08)
+    cells.material.color.set(s.removing || issue ? '#ff2920' : s.selected ? '#ffd442' : '#45ff68')
+    transparent.color.set(issue || s.removing ? '#ff6450' : '#ffffff')
+    if (!s.selected || s.removing) {
       const k = new Kit()
-      for (const path of route ?? [b]) model(k, path)
+      const pieces = fresh?.length ? fresh : [b]
+      for (const piece of pieces) model(k, piece)
+      if (fresh?.length) fittings(k, [...s.world.buildings, ...fresh], new Set(fresh))
       ghost = k.build()
       ghost.position.y = Math.max(0.086, 0.08 - hi)
       ghost.children.forEach((m) => {
@@ -224,7 +271,7 @@ export function mount(canvas: HTMLCanvasElement) {
         const hit = ray.intersectObject(town)[0]
         if (hit) {
           const p = hit.point
-          pick(cell(p.x, p.z), true)
+          pick(cell(p.x, p.z), true, hit.object.userData.owners?.[hit.instanceId ?? -1])
           return
         }
       }
@@ -249,10 +296,19 @@ export function mount(canvas: HTMLCanvasElement) {
       resize()
       plant()
     }
-    if (s.world.buildings !== old.world.buildings) build()
-    else if (s.world !== old.world && s.world.stock.grain !== old.world.stock.grain) {
-      const levels = district(s.world.buildings, s.world.people, s.world.stock.grain).levels
-      if (s.world.buildings.map((b) => levels.get(b) ?? 0).join(',') !== levelSignature) build()
+    if (s.world.buildings !== old.world.buildings) {
+      build()
+      redraw = true
+    } else if (s.world !== old.world) {
+      const { levels, routes } = district(s.world.buildings, s.world.people, s.world.stock.grain)
+      if (signature(levels, routes) !== levelSignature) {
+        build(false)
+        redraw = true
+      }
+    }
+    if (s.selected !== old.selected || (s.selected && s.world !== old.world)) {
+      highlight(s.removing ? null : s.selected)
+      redraw = true
     }
     if (
       s.tool !== old.tool ||
@@ -266,10 +322,23 @@ export function mount(canvas: HTMLCanvasElement) {
       redraw = true
     }
   })
+  let lastCartTime = -1
   function frame(now: number) {
     requestAnimationFrame(frame)
     view.move(Math.min(0.06, (now - last) / 1000))
     last = now
+    if (carts.length) {
+      const { world, speed, panel } = get()
+      const t = world.elapsed / balance.dayMs
+      for (const { mesh, path } of carts) {
+        const u = (1 - Math.abs(2 * t - 1)) * (path.length - 1)
+        const i = Math.min(Math.floor(u), path.length - 2)
+        mesh.position.lerpVectors(path[i], path[i + 1], u - i)
+        mesh.rotation.y = Math.atan2(path[i + 1].x - path[i].x, path[i + 1].z - path[i].z)
+      }
+      if (speed && !panel && t !== lastCartTime) redraw = true
+      lastCartTime = t
+    }
     if (!view.dirty && !redraw) return
     view.update()
     document.documentElement.style.setProperty('--angle', view.angle + 'rad')

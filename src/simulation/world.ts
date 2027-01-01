@@ -9,17 +9,18 @@ export function start() {
     const b = { kind, x, z, turn }
     if (!validate(buildings, balance.stock, b)) buildings.push(b)
   }
-  for (let x = -6; x <= 5; x++) add('road', x, 0)
+  for (let x = -6; x <= 5; x++) add('road', x, 0, 2)
   for (let z = -4; z <= 4; z++) if (z) add('road', 0, z)
   add('house', -2, -2)
   add('house', 1, -2)
-  add('house', -2, 1, 2)
-  add('house', 2, 1, 2)
+  add('house', -2, 1, 4)
+  add('house', 2, 1, 4)
   add('well', 1, 1)
   add('farm', -5, -2)
-  add('field', -5, 1, 2)
+  add('field', -5, 1, 4)
   return {
-    format: 1,
+    format: 2,
+    streak: 0,
     terrain,
     buildings,
     stock: { ...balance.stock },
@@ -33,8 +34,22 @@ export function advance(world: World, ms: number) {
   world.elapsed += ms
   while (world.elapsed >= balance.dayMs) {
     world.elapsed -= balance.dayMs
-    const { active, beds } = district(world.buildings, world.people, world.stock.grain)
-    const fed = transact(world.stock, economy(active, world.people))
-    world.people = grow(world.people, beds, fed, ++world.day)
+    const { active, beds, happiness, food, levels } = district(
+      world.buildings,
+      world.people,
+      world.stock.grain,
+    )
+    const daily = economy(active, world.people)
+    const fed = transact(world.stock, daily)
+    world.people = grow(world.people, beds, fed, ++world.day, happiness)
+    if (world.streak < balance.targetDays)
+      world.streak =
+        fed &&
+        world.people >= balance.target &&
+        daily.delta.grain >= 0 &&
+        food.size === levels.size &&
+        levels.size > 0
+          ? world.streak + 1
+          : 0
   }
 }

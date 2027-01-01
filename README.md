@@ -16,8 +16,8 @@ Aprire l'indirizzo indicato da Vite. Per le installazioni da lockfile usare `npm
 ## Prima partita
 
 - Sposta la vista trascinando, con WASD o con le frecce. Usa pinch o rotella per lo zoom, Q/E o i pulsanti per ruotare. La bussola orienta a nord, il mirino ripristina la vista. Il pulsante mappa apre una minimappa toccabile per raggiungere altre zone della città.
-- Scorri la barra in basso per scegliere uno dei nove strumenti, oppure usa 1–9. Indica una cella, ruota con R o con la freccia curva e conferma con ✓ o Invio. Con lo strumento strada indica inizio e fine per tracciare un percorso, anche diagonale. Rosso indica una posizione non valida. Esci con X o Esc. Lo strumento strada resta attivo dopo la posa.
-- Prolunga la rete, affianca una casa e un pozzo. Costruisci un campo di taglio e una cava per reintegrare i materiali. Tocca gli edifici per verificarne lo stato o demolirli. Tocca le risorse per aprire il bilancio.
+- Scorri la barra in basso per scegliere un edificio, una strada o le mura. I tasti 1–9 richiamano i nove strumenti originali. Indica una cella, ruota con R o con la freccia curva e conferma con ✓ o Invio. Ogni pressione di R ruota di 45°. Per strade e mura puoi confermare il pezzo singolo o indicare anche la fine di un percorso. Rosso indica una posizione non valida. Esci con X o Esc. Lo strumento resta attivo dopo la posa. Rimuovi o Canc attiva la demolizione ripetuta con conferma.
+- Prolunga la rete, affianca una casa e un pozzo. Costruisci un campo di taglio e una cava per reintegrare i materiali. Tocca gli edifici per verificarne lo stato o demolirli. Tocca l’obiettivo o le risorse per aprire il bilancio. Collega un granaio alla fattoria, aggiungi un mercato e un secondo campo. Seleziona il mercato per vedere il percorso del carretto e le case raggiunte.
 - Usa spazio per pausa e ripresa. Il dischetto salva, l'ingranaggio gestisce caricamento, nuova partita e grafica. Un solo salvataggio manuale per origine e profilo browser. Cambiare dominio, porta o dispositivo non trasferisce il salvataggio.
 
 ## Verifiche
@@ -34,7 +34,7 @@ Per la prova del browser, lasciare attiva la preview sulla porta 4173 ed eseguir
 
 ## GitHub Pages
 
-Il sito di destinazione è [picenum.github.io](https://picenum.github.io/). La build statica in `dist/` usa la radice del dominio. In **Settings → Pages → Build and deployment → Source** scegliere **GitHub Actions**. Verificare che Actions sia abilitato e che l'ambiente github-pages consenta main. Il workflow in `.github/workflows/pages.yml` controlla push e pull request con Node 24, cache npm, installazione da lockfile, lint, test e build con typecheck. Solo un push a main con controlli superati pubblica l'artefatto con i permessi Pages e OIDC. Lo smoke test WebGL è locale. Non è stato eseguito alcun deploy durante lo sviluppo del prototipo.
+Il sito di destinazione è [picenum.github.io](https://picenum.github.io/). La build statica in `dist/` usa la radice del dominio. In **Settings → Pages → Build and deployment → Source** scegliere **GitHub Actions**. Verificare che Actions sia abilitato e che l'ambiente github-pages consenta main. Il workflow in `.github/workflows/pages.yml` controlla push e pull request con Node 24, cache npm, installazione da lockfile, lint, test e build con typecheck. Solo un push a main con controlli superati pubblica l'artefatto con i permessi Pages e OIDC. Lo smoke test WebGL è locale. Se Pages usa ancora la sorgente da ramo, il processo automatico può pubblicare temporaneamente i sorgenti al posto della build Vite.
 
 ## Documentazione
 
@@ -48,4 +48,4 @@ Il sito di destinazione è [picenum.github.io](https://picenum.github.io/). La b
 
 Modelli, terreno, stemma e illustrazioni delle risorse sono generati dal codice del progetto. Le icone dei comandi sono di Lucide. Cinzel e Lato sono distribuiti localmente tramite Fontsource. Avvisi e licenze dei componenti distribuiti in [public/licenses](public/licenses/).
 
-L’area edificabile copre circa 3 × 3 km con celle da 10 m. Un DEM a bassa densità estende il paesaggio fino a 6,5 km dal centro in ogni direzione. La versione geografica dei salvataggi precedenti non è compatibile con questa scala.
+L’area edificabile copre circa 3 × 3 km con celle da 10 m. Un DEM a bassa densità estende il paesaggio fino a 6,5 km dal centro in ogni direzione. I salvataggi della mappa da 3 km vengono convertiti al caricamento. Quelli della vecchia mappa da 1,6 km sono incompatibili.

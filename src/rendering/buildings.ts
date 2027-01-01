@@ -1,6 +1,7 @@
-import { type Building, size } from '../data/game'
+import { type Building, size, specs, linear } from '../data/game'
 import { bounds } from '../simulation/construction'
 import { hash } from '../world/terrain'
+import { joins } from '../simulation/roads'
 import { Kit } from './shapes'
 const timber = '#81502c',
   dark = '#4f3424',
@@ -60,41 +61,37 @@ export function model(k: Kit, b: Building, icon = false, level = 1) {
     { w, d } = size(b)
   const { hi, lo } = icon ? { hi: 0, lo: 0 } : bounds(b)
   const road = kind === 'road'
-  k.at(
-    icon ? 0 : x + w / 2,
-    icon ? 0 : hi + 0.02,
-    icon ? 0 : z + d / 2,
-    kind === 'road' && turn % 2 ? (turn === 1 ? Math.PI / 4 : -Math.PI / 4) : (turn * Math.PI) / 2,
-  )
-  const a = turn % 2 ? d : w,
-    l = turn % 2 ? w : d
+  k.at(icon ? 0 : x + w / 2, icon ? 0 : hi + 0.02, icon ? 0 : z + d / 2, (turn * Math.PI) / 4)
+  const { w: a, d: l } = specs[kind]
   const depth = hi - lo + 0.09
-  k.box(
-    road ? '#d9b786' : '#b59a68',
-    0,
-    -depth / 2,
-    0,
-    road && turn % 2 ? 0.28 : a,
-    depth,
-    road && turn % 2 ? 1.38 : l,
-  )
-  if (road) {
-    for (let i = 0; i < 8; i++)
-      k.rock(
-        i % 2 ? '#e7c89b' : '#b69872',
-        hash(x + i, z) * 0.89 - 0.45,
-        0.004,
-        hash(z - i, x) * 0.9 - 0.45,
-        0.13,
-        0.02,
-        0.08,
-        i,
-      )
-    if (icon)
+  if (linear(kind)) {
+    if (road) {
+      k.box('#d9b786', 0, -depth / 2, 0, 0.68, depth, 1)
       for (const i of [-1, 1])
-        for (let j = 0; j < 4; j++) k.box(stone, i * 0.43, 0.06, j * 0.25 - 0.38, 0.14, 0.12, 0.22)
+        for (let j = 0; j < 4; j++)
+          k.box(stone, i * 0.318, 0.014, j * 0.25 - 0.375, 0.064, 0.035, 0.23)
+      for (let j = 0; j < 5; j++)
+        k.box(j % 2 ? '#dec49c' : '#d2b185', 0, 0.007, j * 0.19 - 0.38, 0.55, 0.014, 0.174)
+    } else {
+      k.box('#93816b', 0, (0.82 - depth) / 2, 0, 0.39, 0.82 + depth, 1)
+      for (let j = 0; j < 4; j++)
+        for (const side of [-1, 1])
+          for (let i = 0; i < 3; i++)
+            k.box(
+              (i + j) % 2 ? '#bfa687' : '#cfbda3',
+              side * 0.196,
+              j * 0.19 + 0.105,
+              i * 0.333 - 0.333,
+              0.026,
+              0.172,
+              0.315,
+            )
+      k.box(stone, 0, 0.84, 0, 0.46, 0.09, 1)
+      for (const i of [-1, 1]) k.box('#decbb0', 0, 0.965, i * 0.25, 0.41, 0.19, 0.26)
+    }
     return
   }
+  k.box('#b59a68', 0, -depth / 2, 0, a, depth, l)
   k.box('#cfb37a', 0, 0.006, 0, a - 0.05, 0.022, l - 0.05)
   if (kind === 'house' || kind === 'farm' || kind === 'store') {
     hut(
@@ -165,6 +162,30 @@ export function model(k: Kit, b: Building, icon = false, level = 1) {
       k.cone(reed, x, 1.46, 0, 1.12, 0.61, 1.12)
     }
   }
+  if (kind === 'market') {
+    for (const i of [-1, 1])
+      for (const j of [-1, 1]) k.box(timber, i * 0.73, 0.57, j * 0.52, 0.08, 1.12, 0.08)
+    for (let i = -4; i <= 4; i++)
+      for (const side of [-1, 1]) {
+        const cloth = i % 2 ? '#ac3927' : '#fff0c4'
+        k.box(cloth, i * 0.203, 1.18, side * 0.34, 0.207, 0.045, 0.76, 0, side * 0.38)
+        k.box(cloth, i * 0.203, 0.97, side * 0.69, 0.207, 0.17, 0.04)
+      }
+    k.box(timber, 0, 0.23, 0.42, 1.58, 0.44, 0.49)
+    for (let i = -2; i <= 2; i++) {
+      k.box('#c98e4c', i * 0.3, 0.47, 0.42, 0.28, 0.13, 0.43)
+      for (let j = 0; j < 6; j++)
+        k.rock(
+          ['#9b4122', '#f4bd45', '#6f963a'][Math.abs(i)],
+          i * 0.3 + 0.118 * (j % 2) - 0.06,
+          0.56,
+          0.295 + Math.floor(j / 2) * 0.12,
+          0.14,
+          0.15,
+          0.13,
+        )
+    }
+  }
   if (kind === 'well') {
     k.log(stone, 0, 0.24, 0, 0.74, 0.46, 0.74)
     k.log('#245053', 0, 0.476, 0, 0.53, 0.012, 0.53)
@@ -176,4 +197,25 @@ export function model(k: Kit, b: Building, icon = false, level = 1) {
       k.box(timber, -a * 0.5 + 0.05 + (i * (a - 0.1)) / (a * 2), 0.2, -0.92, 0.055, 0.4, 0.055)
     for (const y of [0.14, 0.31]) k.box('#986336', 0, y, -0.92, a, 0.045, 0.043)
   }
+}
+
+// Short couplings follow the same connections as transport and span height differences.
+export function fittings(k: Kit, list: Building[], fresh?: Set<Building>) {
+  const edges = joins(list)
+  for (const [a, neighbors] of edges)
+    for (const b of neighbors) {
+      if (a.x > b.x || (a.x === b.x && a.z > b.z)) continue
+      if (fresh && !fresh.has(a) && !fresh.has(b)) continue
+      const dx = b.x - a.x,
+        dz = b.z - a.z,
+        ya = bounds(a).hi,
+        yb = bounds(b).hi
+      const len = Math.hypot(dx, dz, yb - ya),
+        pitch = Math.atan2(ya - yb, Math.hypot(dx, dz))
+      k.at(a.x + 0.5 + dx / 2, (ya + yb) / 2 + 0.02, a.z + 0.5 + dz / 2, Math.atan2(dx, dz))
+      if (a.kind === 'wall') {
+        k.box('#b49b7e', 0, 0.33, 0, 0.385, 0.98, len, 0, pitch)
+        k.box(stone, 0, 0.837, 0, 0.45, 0.09, len, 0, pitch)
+      } else k.box('#d9b786', 0, -0.061, 0, 0.64, 0.12, len, 0, pitch)
+    }
 }
