@@ -1,4 +1,4 @@
-// PICENUM figure atlas v2. Original models and animation, local Three.js only.
+// PICENUM figure atlas v3. Original models and animation, local Three.js only.
 // CHROMIUM=/usr/bin/chromium node scripts/figures.mjs
 import { chromium } from 'playwright'
 import { writeFile } from 'node:fs/promises'
@@ -92,7 +92,7 @@ try {
               : 0x502f1e,
         skin = woman ? 0xe4a075 : 0xc67c50
       const tunic = [
-        0x30ba82, 0x30ba82, 0x904058, 0x5a7362, 0xe58755, 0x4b89af, 0xab2822, 0x972d26, 0x9c3542,
+        0x30ba82, 0x30ba82, 0x904058, 0x5a7362, 0xe58755, 0x4b89af, 0xe0c895, 0x9b3024, 0x9c3542,
         0x265d7a, 0, 0, 0x334868, 0x712b20, 0x7d2554, 0xf5dfbd,
       ][style]
       const trim = noble ? 0xe7a93b : 0xffe6bc
@@ -113,12 +113,22 @@ try {
         limb(skin, [x, 0.208 + y, 0], knee, 0.027, 0.02)
         const foot = [x, 0.016 + lift, seated ? 0.103 : step - lift]
         limb(senone ? 0x66432f : skin, knee, foot, 0.019, 0.011)
+        if (army) {
+          limb(
+            0xba8646,
+            [x, knee[1] - 0.008, knee[2] + 0.006],
+            [x, foot[1] + 0.023, foot[2] + 0.007],
+            0.019,
+            0.012,
+          )
+          oval(gold, x, knee[1] - 0.01, knee[2] + 0.018, 0.015, 0.022, 0.008)
+        }
         oval(leather, x, foot[1] - 0.006, foot[2] + 0.01, 0.017, 0.01, 0.036)
         oval(0x91512f, x, foot[1], foot[2] + 0.015, 0.016, 0.009, 0.022)
         limb(leather, foot, [x, foot[1] + 0.017, foot[2]], 0.0125, 0.013)
       }
       // Fluted linen, with woven borders, fitted waist and pleated hem.
-      const hem = seated ? 0.097 : woman || actor ? 0.045 : 0.142 + y
+      const hem = seated ? 0.097 : (woman && !army) || actor ? 0.045 : 0.142 + y
       function folds(hue, rows) {
         const verts = [],
           ix = [],
@@ -220,9 +230,48 @@ try {
         oval(gold, 0, 0.338 + y, 0.008, 0.042, 0.009, 0.033)
       }
       if (army) {
-        oval(0x966437, 0, 0.273 + y, 0.008, 0.066, 0.059, 0.048)
-        oval(0x872820, -0.073, 0.228 + y, 0.109, 0.074, 0.11, 0.015)
-        oval(gold, -0.073, 0.228 + y, 0.122, 0.025, 0.025, 0.012)
+        // Italic triple-disc cuirass, shoulder straps and a bronze belt.
+        for (const side of [-1, 1]) {
+          limb(0x915c29, [side * 0.034, 0.323 + y, -0.04], [side * 0.034, 0.323 + y, 0.039], 0.011)
+          for (const [x, level] of [
+            [-0.027, 0.294],
+            [0.027, 0.294],
+            [0, 0.25],
+          ]) {
+            const depth = side * 0.044
+            oval(0x7d4924, x, level + y, depth, 0.028, 0.028, 0.011)
+            oval(gold, x, level + y, depth + side * 0.006, 0.024, 0.024, 0.012)
+            oval(0xc2863b, x, level + y, depth + side * 0.015, 0.015, 0.015, 0.006)
+          }
+        }
+        limb(0xb28040, [0, 0.201 + y, 0], [0, 0.226 + y, 0], 0.059, 0.054)
+        // Curved painted shield with a raised spine and metal edge.
+        const panel = new T.Shape()
+        panel.moveTo(-0.061, -0.099)
+        panel.quadraticCurveTo(0, -0.116, 0.061, -0.099)
+        panel.lineTo(0.061, 0.099)
+        panel.quadraticCurveTo(0, 0.116, -0.061, 0.099)
+        panel.closePath()
+        for (const [c, scale, depth] of [
+          [0xb78a48, 1, 0.097],
+          [style === 6 ? 0x852d23 : 0x263e52, 0.9, 0.103],
+        ]) {
+          const face = form(
+            new T.ExtrudeGeometry(panel, { depth: 0.008, bevelEnabled: false, curveSegments: 4 }),
+            c,
+            -0.097,
+            0.225 + y,
+            depth,
+            scale,
+            scale,
+            1,
+          )
+          face.rotation.y = -0.32
+        }
+        oval(gold, -0.1, 0.225 + y, 0.115, 0.014, 0.101, 0.009)
+        oval(0xd79c48, -0.1, 0.225 + y, 0.12, 0.028, 0.03, 0.017)
+        for (const side of [-1, 1])
+          oval(trim, -0.101, 0.225 + y + 0.06 * side, 0.117, 0.038, 0.006, 0.003).rotation.y = -0.32
       } else {
         limb(trim, [-0.052, 0.313 + y, lean + 0.021], [0.036, 0.227 + y, 0.027], 0.018, 0.012)
         oval(gold, -0.045, 0.305 + y, lean + 0.04, 0.009, 0.009, 0.005)
@@ -257,8 +306,23 @@ try {
             -0.42 * side
       }
       if (noble) oval(gold, 0, h + 0.022, z - 0.005, 0.043, 0.005, 0.046)
-      if (army) oval(0xbd2e23, 0, h + 0.057, z - 0.012, 0.009, 0.013, 0.044)
-      else if (woman) {
+      if (army) {
+        oval(0xc79147, 0, h + 0.029, z - 0.005, 0.048, 0.036, 0.052)
+        oval(gold, 0, h + 0.016, z - 0.002, 0.052, 0.007, 0.057)
+        for (const s of [-1, 1]) {
+          oval(0xb2793d, s * 0.035, h - 0.004, z + 0.014, 0.008, 0.031, 0.019)
+          limb(0xc69949, [s * 0.025, h + 0.05, z], [s * 0.037, h + 0.07, z - 0.005], 0.005)
+          oval(
+            style === 6 ? 0x83231d : 0xf9eed0,
+            s * 0.044,
+            h + 0.09,
+            z - 0.022,
+            0.009,
+            0.038,
+            0.012,
+          ).rotation.x = -0.52
+        }
+      } else if (woman) {
         oval(hair, 0, h + 0.015, z - 0.053, 0.03, 0.03, 0.028)
         for (const s of [-1, 1]) oval(hair, s * 0.032, h + 0.008, z - 0.009, 0.009, 0.025, 0.024)
       } else if (!child && !actor) oval(hair, 0, h - 0.031, z + 0.013, 0.03, 0.02, 0.023)

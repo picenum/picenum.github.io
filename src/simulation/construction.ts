@@ -118,11 +118,14 @@ export function hillside(b: Building) {
     [-1, 0, 1].reduce((h, u) => h + height(x + u * c + v * s, z - u * s + v * c), 0) / 3
   return row(1.45) - row(-0.9) >= rules.theaterRise
 }
+function steep(site: ReturnType<typeof bounds>) {
+  return site.grade > rules.levelGrade || site.hi - site.lo > rules.levelRise
+}
 export function slopeLot(b: Building, site = bounds(b)) {
   return (
     !linear(b.kind) &&
     !['terrace', 'field', 'theater', 'tower', 'plaza', 'gate', 'bridge'].includes(b.kind) &&
-    (site.grade > rules.levelGrade || site.hi - site.lo > rules.levelRise)
+    steep(site)
   )
 }
 // The platform and the upper layer have separate lifetimes. No ground
@@ -262,6 +265,7 @@ export function validate(
   | 'partialTerrace'
   | 'tooWide'
   | 'tooHigh'
+  | 'tooFlat'
   | 'roadOnTerrace'
   | 'needsWall'
   | 'needsJunction'
@@ -302,13 +306,9 @@ export function validate(
   const terrainIssue = checkSite(site)
   if (terrainIssue) return terrainIssue
   if (b.kind === 'terrace' && terraceHeight(list, b) > rules.terraceMeters) return 'tooHigh'
+  if (b.kind === 'terrace' && !steep(site)) return 'tooFlat'
   if (!base && slopeLot(b, site)) return 'needTerrace'
-  if (
-    b.kind === 'theater' &&
-    (site.grade > rules.levelGrade || site.hi - site.lo > rules.levelRise) &&
-    !hillside(b)
-  )
-    return 'needsHill'
+  if (b.kind === 'theater' && steep(site) && !hillside(b)) return 'needsHill'
   if (stock.gold < price(b)) return 'poor'
   return null
 }

@@ -67,6 +67,13 @@ export function interact(position: T.Vector3, task: Task, id: number, time: numb
       }
       break
     }
+    case 'necropolis':
+      step(0, 1.3, 0.04)
+      step(0, 0.68, 0.04)
+      x = task.seat ? (task.seat - 2.5) * 0.19 : 0
+      z = task.seat ? 0.38 : -0.19
+      y += 0.04
+      break
     case 'baths':
       step(0, 1.38, 0.06)
       step(0, 1.21, 0.09)

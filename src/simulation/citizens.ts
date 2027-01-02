@@ -1,3 +1,4 @@
+import type { Rite } from './funerals'
 import { stage, years } from './life'
 import {
   balance,
@@ -13,6 +14,7 @@ import { services } from './services'
 import type { World } from './world'
 
 type Visit =
+  | 'funeral'
   | 'perform'
   | 'offering'
   | 'extinguish'
@@ -33,6 +35,7 @@ type Visit =
   | 'home'
 type Leg = { route: Building[]; start: number; walk: number; target: Building; purpose: Visit }
 export type Resident = {
+  mourning?: number
   sync?: number
   seat?: number
   partner?: number
@@ -52,6 +55,17 @@ export const festival = 96
 export function ritual(time: number) {
   const phase = time % 48
   return phase >= 12 && phase < 27
+}
+
+export function procession(site: Building, rite: Rite, seat: number) {
+  const { home, route, walk, start: sync, duration, dead } = rite
+  const start = 3 + seat * 0.62
+  const legs: Leg[] = [
+    { purpose: 'home', route: [route[0]], target: home, walk: 0, start: 0 },
+    { purpose: 'funeral', route, target: site, walk, start },
+    { purpose: 'home', route: [...route].reverse(), target: home, walk, start: start + walk + 12 },
+  ]
+  return { mourning: dead.id, seat, sync, duration, legs }
 }
 
 export function residents(w: World): Resident[] {
@@ -260,6 +274,33 @@ export function residents(w: World): Resident[] {
         citizen.arrived === undefined ? undefined : (citizen.arrived * balance.stepMs) / 1000 + 0.85
       return { age, id, home, job, legs, duration, sync }
     })
+  if (r.funerals.size) {
+    const family = new Map(w.census.people.map((p) => [p.id, p]))
+    for (const [site, rite] of r.funerals) {
+      const priority = (p: Resident) =>
+        p.id === rite.dead.spouse
+          ? 0
+          : family.get(p.id)?.parents?.includes(rite.dead.id)
+            ? 1
+            : p.home === rite.home
+              ? 2
+              : 3
+      const mourners = people
+        .filter(
+          (p) =>
+            p.seat === undefined &&
+            p.rank === undefined &&
+            !p.haul &&
+            p.job?.kind !== 'tower' &&
+            (!p.job || !r.brigade.missions.has(p.job)) &&
+            p.legs[0]?.purpose !== 'offering' &&
+            (p.home === rite.home || Number.isFinite(r.path(rite.home, p.home).steps)),
+        )
+        .sort((a, b) => priority(a) - priority(b) || a.id - b.id)
+        .slice(0, 4)
+      mourners.forEach((p, i) => Object.assign(p, procession(site, rite, i + 1)))
+    }
+  }
   // Neighbours share a stop and wait for each other. Keep both return
   // routes intact and stagger meetings between pairs.
   const waiting = new Map<Building, Resident>()
@@ -301,7 +342,7 @@ export function activity(person: Resident, time: number) {
   if (!legs.length) return null
   const local = time - (person.sync ?? -id * 7.147)
   const t =
-    person.journey || legs[1]?.purpose === 'extinguish'
+    person.mourning !== undefined || person.journey || legs[1]?.purpose === 'extinguish'
       ? Math.max(0, Math.min(local, duration))
       : ((local % duration) + duration) % duration
   let i = legs.length - 1
@@ -350,6 +391,8 @@ export function activity(person: Resident, time: number) {
 export function thought(w: World, id: number, h: Building) {
   const r = services(w),
     c = w.conditions[key(h.x, h.z)]
+  if (r.funerals.size && residents(w).find((p) => p.id === id)?.mourning !== undefined)
+    return 'mourning'
   const crisis = r.emergencies.get(h)
   if (crisis) return crisis
   if ((w.districts[key(h.x, h.z)]?.crime ?? 0) >= 70) return 'crime'

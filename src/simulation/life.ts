@@ -94,6 +94,7 @@ export function nextCensus(
   happiness: number,
   approach: (home: Building) => Building[],
 ) {
+  const deceased: Citizen[] = []
   const now = cycle + 1
   const rooms = new Map(
     [...levels].filter(([, n]) => n > 0).map(([b, n]) => [address(b), bedsPerLevel * n]),
@@ -104,7 +105,11 @@ export function nextCensus(
     ...current,
     incoming: [] as Incoming[],
     people: current.people
-      .filter((p) => years(p, now) < 72 + ((p.id * 13) % 17))
+      .filter((p) => {
+        if (years(p, now) < 72 + ((p.id * 13) % 17)) return true
+        deceased.push(p)
+        return false
+      })
       .map((p) => ({ ...p })),
   }
   const people = next.people
@@ -229,5 +234,5 @@ export function nextCensus(
     const home = vacant()
     if (home === undefined || !travel(home)) break
   }
-  return { next, settlers }
+  return { next, settlers, deceased }
 }

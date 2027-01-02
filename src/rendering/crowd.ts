@@ -1,3 +1,4 @@
+import { bearers } from './funeral'
 import { rank as socialRank } from '../simulation/neighborhood'
 import { raider } from '../simulation/raid'
 import { figures } from './figures'
@@ -40,7 +41,11 @@ export function crowd(w: World) {
   if (effects) group.add(effects.mesh)
   const stock = herds(w, people.length)
   const raid = w.incursion
-  const { mesh, draw, shade } = figures(stock.count + (raid ? 9 : 0))
+  const first = stock.count + (raid ? 9 : 0)
+  const { mesh, draw, shade } = figures(first + net.funerals.size * 2)
+  const processions = [...net.funerals].map(([site, rite], i) =>
+    bearers(group, site, rite, first + 2 * i, mesh, draw, altitude),
+  )
   const scout = new T.Vector3()
   const raiders = new T.Color('#d9b178')
   if (raid) for (let i = 0; i < 9; i++) mesh.setColorAt(stock.count + i, raiders)
@@ -57,7 +62,7 @@ export function crowd(w: World) {
     scale = new T.Vector3()
   for (const {
     index,
-    person: { job, id, journey, home },
+    person: { job, id, journey, home, mourning },
     uniform,
   } of people) {
     const tones = uniform
@@ -82,7 +87,7 @@ export function crowd(w: World) {
               : socialRank(w.districts[key(home.x, home.z)]) === 1
                 ? ['#914c4b', '#345488', '#724982'][id % 3]
                 : tunics[id % tunics.length]
-    mesh.setColorAt(index, color.set(cloth))
+    mesh.setColorAt(index, color.set(mourning !== undefined ? '#554455' : cloth))
   }
   const levels = new Map<Building, number>()
   function altitude(b: Building) {
@@ -93,6 +98,7 @@ export function crowd(w: World) {
     effects?.move(time)
     carts.move(time)
     stock.move(draw, time)
+    for (const moveBier of processions) moveBier(time)
     if (raid) {
       for (let i = 0; i < 9; i++) {
         const { a, b, t, x, z, angle } = raider(raid, time, i)
@@ -186,7 +192,10 @@ export function crowd(w: World) {
       const stride = moving ? Math.sin(beat) * 0.047 : 0
       const wave = Math.sin(time * 3 + id)
       const prayer =
-        task?.purpose === 'perform' || task?.purpose === 'prayer' || task?.purpose === 'show'
+        task?.purpose === 'funeral' ||
+        task?.purpose === 'perform' ||
+        task?.purpose === 'prayer' ||
+        task?.purpose === 'show'
       const patrol = task?.purpose === 'patrol'
       const jar = task?.carrying === 'water' || task?.purpose === 'extinguish'
       const carry =

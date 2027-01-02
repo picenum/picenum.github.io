@@ -256,6 +256,12 @@ export function demolish() {
   }
   if (selected && platformBusy(world.buildings, selected)) return notify(it.occupiedDeck)
   if (!selected || (!removing && !confirm(it.destroy))) return
+  const burials = { ...world.burials }
+  let waiting = world.waiting
+  if (selected.kind === 'necropolis') {
+    waiting = waiting.concat(burials[address(selected)] ?? [])
+    delete burials[address(selected)]
+  }
   const districts = { ...world.districts }
   if (selected.kind === 'house') delete districts[address(selected)]
   const inventory = { ...world.inventory }
@@ -276,6 +282,8 @@ export function demolish() {
       ...world,
       orders,
       garrisons,
+      waiting,
+      burials,
       districts,
       monuments,
       inventory,

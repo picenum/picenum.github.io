@@ -46,6 +46,7 @@ export const it = {
   recall: 'Rientra al forte',
   merchant: 'Carovana in arrivo all’emporio',
   activities: {
+    funeral: 'Al funerale di',
     talk: 'In conversazione con',
     care: 'In visita all’ambulatorio',
     bathe: 'Ai bagni pubblici',
@@ -109,6 +110,11 @@ export const it = {
   clinic: 'Ambulatorio',
   actors: 'Compagnia teatrale',
   theater: 'Teatro',
+  necropolis: 'Necropoli',
+  interred: 'Sepolture',
+  pending: 'In attesa di sepoltura',
+  funeral: 'Funerale di',
+  noGraves: 'Collega una necropoli con posti liberi alla strada delle abitazioni.',
   needsActors: 'Collega una compagnia di attori attiva entro 10 passi stradali.',
   reached: 'Case raggiunte',
   onStage: 'Compagnia in scena',
@@ -210,9 +216,10 @@ export const it = {
     'Copri tutto il lotto con sostruzioni contigue. Il teatro richiede terreno naturale.',
   occupiedDeck: 'Rimuovi prima le costruzioni sul piano.',
   roadOnTerrace: 'Le strade devono aggirare la sostruzione.',
+  tooFlat: 'Terreno già edificabile. Scegli un pendio ripido.',
   tooHigh: `Altezza oltre ${rules.terraceMeters} m. Riduci l’area o distanzia i piani.`,
   tooWide: 'Scegli un rettangolo fino a 12 × 12 celle.',
-  slopeHelp: `Su un pendio ripido apri Abitato e scegli Sostruzione. Tocca due angoli opposti e conferma. Le aree affiancate si uniscono alla quota più alta, fino a ${rules.terraceMeters} metri dal terreno. Costruisci sul piano e traccia le strade lungo il bordo. I campi seguono il terreno e i teatri si possono costruire anche in piano.`,
+  slopeHelp: `Solo sui pendii ripidi puoi costruire un piano. Apri Abitato e scegli Sostruzione. Tocca due angoli opposti e conferma. Le aree affiancate si uniscono alla quota più alta, fino a ${rules.terraceMeters} metri dal terreno. Costruisci sul piano e traccia le strade lungo il bordo. I campi seguono il terreno e i teatri si possono costruire anche in piano.`,
   woodHelp:
     'Gli alberi si rimuovono con la pala o costruendoci sopra. Solo il taglialegna ricava legname e lascia ricrescere gli alberi.',
   toolsHelp:
@@ -334,6 +341,7 @@ export const it = {
     ],
   },
   thoughts: {
+    mourning: 'Oggi accompagniamo alla necropoli chi ci ha lasciato.',
     crime: 'Qui si ruba anche di giorno. Ci servono più ronde.',
     fire: 'Il tetto brucia! Mandate i vigili!',
     wear: 'Il tetto è venuto giù. Ci servono gli ingegneri.',
@@ -452,6 +460,8 @@ export const it = {
     shrine: 'Piccolo luogo di culto su strada. Serve le case entro 5 passi senza addetti.',
     temple: 'Due addetti celebrano sacrifici di cereali e assicurano il culto entro 16 passi.',
     actors: 'La compagnia porta spettacoli nei teatri entro 10 passi stradali.',
+    necropolis:
+      'Ospita i defunti della città. I cortei partono dalle case e raggiungono il recinto lungo le strade. Demolendola, le salme tornano in attesa di sepoltura.',
     theater:
       'In piano puoi scegliere l’orientamento. Sul pendio rivolgi le gradinate verso monte. Una compagnia vicina offre spettacoli entro 22 passi stradali.',
 

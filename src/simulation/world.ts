@@ -1,3 +1,4 @@
+import { settleFunerals, type Memorial, type Pending } from './funerals'
 import type { Incursion } from './raid'
 import type { Districts } from './neighborhood'
 import { format } from '../data/version'
@@ -43,6 +44,8 @@ export function start() {
     garrisons: {} as Record<number, number>,
     orders: {} as Record<number, March>,
     monuments: {} as Record<number, boolean>,
+    waiting: [] as Pending[],
+    burials: {} as Record<number, Memorial[]>,
     cycle: 0,
     conditions: {} as Record<number, Condition>,
     districts: {} as Districts,
@@ -92,6 +95,7 @@ export function advance(world: World, ms: number) {
     for (const id of cuts) cleared[id] = balance.regrow
     if (replant || Object.values(cleared).some((t) => t > 0)) world.cleared = cleared
     world.cycle++
+    settleFunerals(world, report.funerals, report.population.deceased)
     world.orders = { ...world.orders }
     for (const [id, o] of Object.entries(world.orders))
       if (

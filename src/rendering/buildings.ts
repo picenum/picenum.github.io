@@ -1,3 +1,5 @@
+import { extraction } from './rural'
+import { necropolis } from './monuments'
 import { elevationScale } from './scale'
 import { gate, bridge, monuments } from './monuments'
 import { production } from './production'
@@ -52,18 +54,11 @@ function furrows(k: Kit, b: Building) {
       const pitch = Math.atan2(a - h, 0.96)
       const length = 0.96 / Math.cos(pitch)
       const y = (a + h) / 2
-      k.box('#805637', u, y - 0.11, v, 0.196, 0.35, length + 0.03, 0, pitch)
-      k.wheat(
-        ['#c79b45', '#dcb15a', '#b48a3b'][Math.abs(i) % 3],
-        u,
-        y + 0.099,
-        v,
-        0.163,
-        0.11 + hash(x + i, z + v) * 0.079,
-        length * 0.98,
-        0,
-        pitch,
-      )
+      k.soil('#996849', u, y - 0.11, v, 0.196, 0.35, length + 0.03, 0, pitch)
+      const variation = hash(x + i, z + v)
+      const color = ['#f1c96b', '#ffd77b', '#eec369'][Math.abs(i) % 3]
+      k.wheat('#b19140', u, y + 0.09, v, 0.144, 0.082, length * 0.94, 0, pitch)
+      k.ears(color, u, y + 0.161, v, 0.192, 0.192 + variation * 0.08, length * 0.96, 0, pitch)
     }
   }
 }
@@ -199,6 +194,7 @@ export function model(k: Kit, b: Building, icon = false, level = 1, rank = 0) {
   } else k.plaster('#cfb37a', 0, 0.006, 0, a - 0.05, 0.022, l - 0.05)
   const width = kind === 'house' && level < 3 ? 0.87 : 1
   k.resize(width, elevationScale(kind), width)
+  if (kind === 'necropolis') return necropolis(k, icon ? 10 : level)
   if (monuments(k, kind, level) || production(k, kind, icon) || civicBuilding(k, kind)) return
   if (kind === 'house') {
     residence(k, x, z, level, rank)
@@ -218,6 +214,15 @@ export function model(k: Kit, b: Building, icon = false, level = 1, rank = 0) {
       k.wheat('#d5ae61', 0.827, 0.22, 0.348 * s, 0.665, 0.42, 0.624)
       for (const x of [0.65, 0.995]) k.timber(timber, x, 0.223, 0.348 * s, 0.022, 0.435, 0.63)
     }
+    for (const s of [-1, 1])
+      for (const v of [-1, 1])
+        k.timber(timber, 0.823 + s * 0.47, 0.468, v * 0.71, 0.066, 0.926, 0.066)
+    roof(k, 0.823, 0.921, 0, 1.215, 1.69, '#ac603b')
+    for (let i = 0; i < 3; i++) {
+      k.log('#b98a53', -0.99 + 0.208 * i, 0.174, 0.655, 0.19, 0.298, 0.19)
+      k.log('#714b2d', -0.99 + 0.208 * i, 0.304, 0.655, 0.194, 0.033, 0.194)
+      k.log('#f0c77b', -0.99 + 0.208 * i, 0.323, 0.655, 0.166, 0.015, 0.166)
+    }
     k.wheat('#e3b956', 0.827, 0.587, 0, 0.59, 0.307, 0.71)
   }
   if (kind === 'depot') {
@@ -233,36 +238,30 @@ export function model(k: Kit, b: Building, icon = false, level = 1, rank = 0) {
     k.box('#efb745', 0.97, 1.37, 0.59, 0.5, 0.055, 0.06)
   }
   if (kind === 'field') {
-    k.box('#8f6034', 0, 0.03, 0, 2.95, 0.05, 1.96)
+    k.soil('#a77748', 0, 0.03, 0, 2.95, 0.05, 1.96)
     for (let i = -7; i <= 7; i++) {
       const h = 0.106 + 0.065 * hash(i + x, z)
       const length = 1.69 + hash(i + z, x) * 0.17
       const color = ['#cd9c42', '#e7ba58', '#d7ad47'][Math.abs(i) % 3]
       k.wheat(color, i * 0.19, h / 2 + 0.05, 0, 0.166, h, length)
+      k.ears('#ffd577', i * 0.19, h + 0.068, 0, 0.19, h + 0.086, length)
     }
   }
   if (kind === 'forest') {
-    logs(k, -0.38, 0.14)
-    logs(k, 0.33, 0.14)
-    for (let i = 0; i < 3; i++) {
-      k.log(timber, i * 0.47 - 0.47, 0.38, -0.72, 0.35, 0.75, 0.35)
-      k.cone('#38582e', i * 0.47 - 0.47, 1, -0.72, 0.65, 1.26, 0.65)
-    }
+    k.soil('#bc9357', 0, 0.03, 0, 1.97, 0.046, 1.97)
+    logs(k, 0.48, -0.245)
+    for (const x of [-0.81, -0.07])
+      for (const z of [-0.823, -0.115]) k.timber(timber, x, 0.435, z, 0.081, 0.86, 0.077)
+    k.timber(dark, -0.44, 0.41, -0.829, 0.78, 0.745, 0.059)
+    roof(k, -0.44, 0.86, -0.472, 1.042, 0.955, '#965335')
+    k.log(dark, -0.34, 0.194, 0.462, 0.418, 0.334, 0.423)
+    k.log('#dfb472', -0.34, 0.369, 0.462, 0.387, 0.019, 0.386)
+    k.box('#655e50', -0.362, 0.419, 0.46, 0.165, 0.106, 0.066)
+    k.timber(timber, -0.192, 0.539, 0.46, 0.038, 0.397, 0.036, 0, 0, -0.96)
+    for (let i = 0; i < 7; i++)
+      k.timber('#d4a467', 0.17 + i * 0.106, 0.091, 0.66, 0.095, 0.07, 0.421, 0.08 * i)
   }
-  if (kind === 'quarry') {
-    for (let i = 0; i < 13; i++)
-      k.rock(
-        i % 2 ? '#aaa397' : '#dfd5ba',
-        hash(i, 8) * 1.3 - 0.65,
-        0.24,
-        hash(i, 1) - 0.85,
-        0.82,
-        hash(i, 5) + 0.28,
-        0.91,
-        i,
-      )
-    for (let i = -1; i <= 1; i++) k.masonry(stone, i * 0.5, 0.17, 0.58, 0.46, 0.34, 0.52)
-  }
+  if (kind === 'quarry') extraction(k, kind)
   if (kind === 'market' || kind === 'shop') {
     for (const i of [-1, 1])
       for (const j of [-1, 1]) k.timber(timber, i * 0.73, 0.57, j * 0.52, 0.08, 1.12, 0.08)

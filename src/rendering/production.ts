@@ -1,3 +1,4 @@
+import { extraction, paddock } from './rural'
 import type { Kind } from '../data/game'
 import { room, door, roof } from './architecture'
 import type { Kit } from './shapes'
@@ -11,21 +12,7 @@ function flag(k: Kit, x: number, z: number) {
 }
 export function production(k: Kit, kind: Kind, icon: boolean) {
   if (kind === 'sheepfold') {
-    k.box('#889152', 0, 0.032, 0, 2.95, 0.053, 1.96)
-    for (const s of [-1, 1]) {
-      for (let j = 0; j < 7; j++)
-        if (s < 0 || j !== 3) k.timber(wood, j * 0.46 - 1.38, 0.22, s * 0.91, 0.06, 0.42, 0.058)
-      for (let j = 0; j < 3; j++) k.timber(wood, s * 1.38, 0.22, j * 0.45 - 0.45, 0.06, 0.42, 0.058)
-      for (const h of [0.14, 0.32]) {
-        if (s < 0) k.timber(wood, 0, h, -0.91, 2.83, 0.04, 0.05)
-        else for (const side of [-1, 1]) k.timber(wood, side * 0.827, h, 0.91, 1.15, 0.04, 0.05)
-        k.timber(wood, s * 1.38, h, 0, 0.05, 0.04, 1.84)
-      }
-    }
-    for (const s of [-1, 1]) k.timber(wood, s * 1.13, 0.37, -0.31, 0.072, 0.69, 0.072)
-    roof(k, 0, 0.69, -0.61, 2.55, 0.78, '#b97841')
-    k.timber(wood, 0.91, 0.14, 0.67, 0.67, 0.223, 0.19)
-    k.box('#cabb72', 0.91, 0.261, 0.67, 0.61, 0.056, 0.17)
+    paddock(k, true)
     if (icon)
       for (const x of [-0.88, 0, 0.78]) {
         k.rock('#ede5ce', x, 0.26, 0.23, 0.455, 0.424, 0.64)
@@ -33,15 +20,17 @@ export function production(k: Kit, kind: Kind, icon: boolean) {
         for (const side of [-1, 1]) k.log(wood, x + side * 0.099, 0.13, 0.31, 0.069, 0.235, 0.069)
       }
   } else if (kind === 'orchard') {
-    k.box('#887647', 0, 0.038, 0, 2.95, 0.064, 1.98)
+    k.soil('#afa059', 0, 0.038, 0, 2.95, 0.064, 1.98)
     for (const x of [-0.97, 0, 0.97])
       for (const z of [-0.46, 0.46]) {
         k.log(wood, x, 0.353, z, 0.183, 0.66, 0.17, 0, 0, 0.13)
+        for (const s of [-1, 1])
+          k.log(wood, x + 0.103 * s, 0.498, z, 0.084, 0.425, 0.078, 0, 0, -s * 0.673)
         for (let i = 0; i < 5; i++)
-          k.rock(
-            ['#738049', '#809353', '#57693d'][i % 3],
+          k.leaves(
+            ['#899158', '#a6ae6e', '#687b4a'][i % 3],
             x + 0.214 * Math.cos(i * 1.6),
-            0.744 + i * 0.037,
+            0.713 + i * 0.034 + 0.084 * Math.sin(i + 3 * x + z),
             z + 0.193 * Math.sin(i * 1.6),
             0.58,
             0.55,
@@ -49,12 +38,7 @@ export function production(k: Kit, kind: Kind, icon: boolean) {
           )
       }
   } else if (kind === 'pigsty') {
-    k.box('#835939', 0, 0.036, 0, 1.94, 0.063, 1.93)
-    for (const s of [-1, 1]) {
-      for (const y of [0.155, 0.339]) k.timber(wood, s * 0.9, y, 0, 0.05, 0.059, 1.8)
-      for (const z of [-0.88, 0, 0.88]) k.timber(wood, s * 0.9, 0.239, z, 0.074, 0.46, 0.076)
-    }
-    roof(k, 0, 0.5, -0.563, 1.87, 0.751, '#9b7846')
+    paddock(k, false)
     if (icon)
       for (let i = 0; i < 4; i++) {
         const x = i * 0.413 - 0.61,
@@ -69,33 +53,7 @@ export function production(k: Kit, kind: Kind, icon: boolean) {
         }
       }
   } else if (kind === 'mine' || kind === 'pit') {
-    const iron = kind === 'mine'
-    for (let i = 0; i < 4; i++)
-      k.log(
-        iron ? '#73665b' : '#b46339',
-        0,
-        0.055 + i * 0.061,
-        -0.013,
-        1.98 - i * 0.32,
-        0.076,
-        1.98 - i * 0.32,
-      )
-    k.log(iron ? '#312922' : '#975032', 0, 0.285, 0, 0.88, 0.036, 0.86)
-    for (const s of [-1, 1]) k.timber(wood, s * 0.43, 0.574, 0, 0.089, 1.038, 0.106)
-    k.log(wood, 0, 1.06, 0, 0.121, 1.226, 0.121, 0, 0, Math.PI / 2)
-    k.log('#d3b479', 0, 0.812, 0, 0.022, 0.48, 0.022)
-    k.log('#593a28', 0, 0.549, 0, 0.24, 0.239, 0.24)
-    for (let i = 0; i < 6; i++)
-      k.rock(
-        iron ? '#484950' : '#ce8055',
-        (i % 3) * 0.361 - 0.63,
-        0.174,
-        0.541 + 0.146 * Math.sin(i),
-        0.371,
-        0.265,
-        0.359,
-        i,
-      )
+    extraction(k, kind)
   } else if (kind === 'fort') {
     k.box('#c3a173', 0, 0.045, 0, 2.95, 0.064, 2.95)
     for (const side of [-1, 1]) {

@@ -129,13 +129,25 @@ export function monuments(k: Kit, kind: Kind, level: number) {
     return true
   }
   if (kind === 'vineyard') {
-    k.box('#98734b', 0, 0.03, 0, 2.97, 0.035, 1.96)
+    k.soil('#b18f56', 0, 0.03, 0, 2.97, 0.035, 1.96)
     for (let i = -2; i <= 2; i++) {
       for (const s of [-1, 1]) k.log(wood, i * 0.56, 0.33, s * 0.79, 0.058, 0.61, 0.058)
       k.timber(wood, i * 0.56, 0.46, 0, 0.07, 0.07, 1.72)
       for (let j = -2; j <= 2; j++) {
-        k.rock((i + j) % 2 ? '#73752d' : '#586326', i * 0.56, 0.44, j * 0.34, 0.38, 0.39, 0.52)
-        k.rock('#532d48', i * 0.56 - 0.13, 0.33, j * 0.34, 0.126, 0.22, 0.13)
+        k.leaves(
+          (i + j) % 2 ? '#73752d' : '#586326',
+          i * 0.56 + 0.042 * Math.cos(j + i),
+          0.459 + 0.036 * Math.sin(i + 3 * j),
+          j * 0.34,
+          0.441,
+          0.326,
+          0.537,
+          0.21 * Math.cos(j),
+        )
+        k.log(wood, i * 0.56, 0.25, j * 0.34, 0.048, 0.449, 0.044, 0, 0, 0.1 * Math.sin(i + j))
+        const side = (i + j) % 2 ? 1 : -1
+        k.rock('#5c3157', i * 0.56 + side * 0.169, 0.337, j * 0.34 + 0.09, 0.121, 0.158, 0.115)
+        k.rock('#743956', i * 0.56 + side * 0.183, 0.281, j * 0.34 + 0.123, 0.079, 0.095, 0.075)
       }
     }
     return true
@@ -275,4 +287,40 @@ export function monuments(k: Kit, kind: Kind, level: number) {
     }
   }
   return true
+}
+
+// Empty plots fill in pairs across the central processional aisle.
+export function necropolis(k: Kit, count: number) {
+  k.soil('#929259', 0, 0.03, 0, 2.93, 0.04, 2.93)
+  k.masonry(stone, 0, 0.052, 0, 0.82, 0.055, 2.98)
+  k.masonry(shade, 0, 0.18, -1.34, 2.77, 0.33, 0.12)
+  for (const s of [-1, 1]) {
+    k.masonry(stone, 1.34 * s, 0.18, 0, 0.12, 0.33, 2.75)
+    k.masonry(stone, 0.88 * s, 0.18, 1.31, 1, 0.33, 0.12)
+    k.masonry(pale, 0.43 * s, 0.38, 1.31, 0.17, 0.75, 0.19)
+    k.plaster(pale, 0.43 * s, 0.76, 1.31, 0.24, 0.065, 0.24)
+    k.log(brick, 0.43 * s, 0.47, 1.31, 0.205, 0.048, 0.207)
+    for (const z of [-1.12, 1.11]) {
+      k.log(wood, 1.13 * s, 0.28, z, 0.086, 0.51, 0.084)
+      k.leaves('#3a562d', 1.13 * s, 0.81, z, 0.33, 1.29, 0.34)
+      k.leaves('#476033', 1.13 * s, 1.29, z, 0.21, 0.79, 0.22)
+    }
+    k.log('#a95430', 0.26 * s, 0.24, -0.78, 0.13, 0.32, 0.13)
+    k.log('#753620', 0.26 * s, 0.409, -0.78, 0.17, 0.04, 0.17)
+  }
+  k.plaster(shade, 0, 0.82, 1.31, 1.13, 0.124, 0.27)
+  k.hip(brick, 0, 0.88, 1.31, 1.26, 0.16, 0.41)
+  k.masonry(stone, 0, 0.26, -0.84, 0.32, 0.42, 0.3)
+  k.plaster(pale, 0, 0.48, -0.84, 0.47, 0.055, 0.38)
+  k.log('#965233', 0, 0.54, -0.84, 0.23, 0.074, 0.23)
+  for (let i = 0; i < count; i++) {
+    const x = (i % 2 ? 1 : -1) * (0.63 + (Math.floor(i / 2) % 2) * 0.38),
+      z = Math.floor(i / 4) * 0.341 - 0.87
+    const h = 0.23 + (i % 3) * 0.045
+    k.plaster(stone, x, 0.085, z, 0.286, 0.082, 0.296)
+    k.plaster(pale, x, 0.105 + h / 2, z - 0.082, 0.197, h, 0.079)
+    k.plaster(stone, x, h + 0.11, z - 0.082, 0.227, 0.039, 0.096)
+    k.box(shade, x, h + 0.025, z - 0.04, 0.104, 0.033, 0.01)
+    if (i % 3 === 0) k.log(brick, x, 0.166, z + 0.077, 0.076, 0.085, 0.076)
+  }
 }

@@ -50,7 +50,7 @@ function icons(renderer: T.WebGLRenderer) {
                 kind === 'bridge' ||
                 kind === 'theater'
               ? 0.3
-              : kind === 'baths' || kind === 'temple'
+              : kind === 'baths' || kind === 'temple' || kind === 'necropolis'
                 ? 0.39
                 : kind === 'farm'
                   ? 0.47
@@ -118,6 +118,10 @@ export function mount(canvas: HTMLCanvasElement) {
   }
   function signature(levels: Map<Building, number>, routes: Map<Building, Building[]>) {
     return (
+      Object.entries(get().world.burials)
+        .map(([id, graves]) => id + '-' + graves.length)
+        .join(',') +
+      '|' +
       Object.keys(get().world.monuments).join(',') +
       '|' +
       [...services(get().world).emergencies].map(([h, e]) => h.x + '_' + h.z + e).join(',') +
@@ -145,11 +149,13 @@ export function mount(canvas: HTMLCanvasElement) {
         k,
         b,
         false,
-        b.kind === 'plaza'
-          ? Number(world.monuments[key(b.x, b.z)] ?? false)
-          : b.kind === 'baths'
-            ? Number(routes.has(b))
-            : (levels.get(b) ?? 1),
+        b.kind === 'necropolis'
+          ? (world.burials[key(b.x, b.z)]?.length ?? 0)
+          : b.kind === 'plaza'
+            ? Number(world.monuments[key(b.x, b.z)] ?? false)
+            : b.kind === 'baths'
+              ? Number(routes.has(b))
+              : (levels.get(b) ?? 1),
         rank(world.districts[key(b.x, b.z)]),
       )
     })

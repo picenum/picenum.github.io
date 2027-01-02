@@ -461,22 +461,22 @@ it('unisce più aree anche a L, rialza il muro esistente e verifica tutti gli an
   const list: Building[] = [],
     stock = { gold: 4000 }
   const parts = [
-    terracePlan({ x: -42, z: -4 }, { x: -41, z: 0 }),
-    terracePlan({ x: -40, z: -4 }, { x: -38, z: 0 }),
+    terracePlan({ x: -42, z: 15 }, { x: -41, z: 19 }),
+    terracePlan({ x: -40, z: 15 }, { x: -38, z: 19 }),
   ]
   parts.sort((a, b) => deckHeight(a) - deckHeight(b))
   expect(place(list, stock, parts[0])).toBe(true)
-  expect(place(list, stock, { kind: 'wall', x: parts[0].x, z: 0, turn: 2 })).toBe(true)
+  expect(place(list, stock, { kind: 'wall', x: parts[0].x, z: 19, turn: 2 })).toBe(true)
   const old = list[1]
   expect(place(list, stock, parts[1])).toBe(true)
   expect(old.deck).toBeLessThan(list[1].deck!)
   expect(new Set(list.map((a) => a.deck)).size).toBe(1)
-  const oblique: Building = { kind: 'house', x: -41, z: -3, turn: 1 }
+  const oblique: Building = { kind: 'house', x: -41, z: 16, turn: 1 }
   expect(place(list, stock, oblique)).toBe(true)
   expect(list.at(-1)?.deck).toBe(list[0].deck)
-  expect(place(list, stock, terracePlan({ x: -37, z: -4 }, { x: -36, z: -3 }))).toBe(true)
-  expect(validate(list, stock, { ...house, x: -38, z: -3 })).toBe('partialTerrace')
-  expect(place(list, stock, { ...house, x: -38, z: -4 })).toBe(true)
+  expect(place(list, stock, terracePlan({ x: -37, z: 15 }, { x: -36, z: 16 }))).toBe(true)
+  expect(validate(list, stock, { ...house, x: -38, z: 16 })).toBe('partialTerrace')
+  expect(place(list, stock, { ...house, x: -38, z: 15 })).toBe(true)
   expect(new Set(list.map((a) => a.deck)).size).toBe(1)
 })
 it('il camminamento raggiunge la quota del piano al bordo, in entrambi i versi', async () => {
@@ -531,4 +531,15 @@ it('taglia solo il cordolo interno e lascia aperto il centro di un incrocio', as
   for (const b of [n, e, w, s])
     for (const side of [-1, 1]) expect(curbInset(a, b, side, [n, e, w, s])).toBeCloseTo(0.31)
   expect(curbInset(a, n, 1, [n, { ...e, z: -1 }])).toBeCloseTo(0.31 * (Math.SQRT2 - 1))
+})
+
+it('rifiuta le sostruzioni sul piano senza addebitare denari', async () => {
+  const { terracePlan } = await import('./construction')
+  const stock = { gold: 1200 }
+  for (const n of [0, 2]) {
+    const deck = terracePlan({ x: 0, z: 0 }, { x: n, z: n })
+    expect(validate([], stock, deck)).toBe('tooFlat')
+    expect(place([], stock, deck)).toBe(false)
+  }
+  expect(stock.gold).toBe(1200)
 })

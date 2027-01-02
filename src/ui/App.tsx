@@ -208,6 +208,9 @@ function Panel() {
               task && (
                 <p>
                   {it.activities[task.purpose]}{' '}
+                  {task.purpose === 'funeral' &&
+                    person.mourning !== undefined &&
+                    citizenName(person.mourning)}
                   {task.purpose === 'talk' &&
                     task.partner !== undefined &&
                     citizenName(task.partner)}
@@ -298,6 +301,23 @@ function Panel() {
             <p>
               {it.reached} · {service.customers.get(b)?.length ?? 0}
             </p>
+          )}
+          {b.kind === 'necropolis' && (
+            <>
+              <p>
+                {it.interred} · {w.burials[address(b)]?.length ?? 0}/{specs.necropolis.capacity}
+              </p>
+              {service.funerals.has(b) && (
+                <p>
+                  {it.funeral} {citizenName(service.funerals.get(b)!.dead.id)}
+                </p>
+              )}
+              {w.burials[address(b)]?.map((m) => (
+                <div key={m.id}>
+                  {citizenName(m.id)} · {m.age} {it.years}
+                </div>
+              ))}
+            </>
           )}
           {b.kind === 'forum' && active.has(b) && (
             <p>

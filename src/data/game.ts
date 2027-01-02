@@ -117,6 +117,7 @@ export const types = [
   'temple',
   'actors',
   'theater',
+  'necropolis',
   'orchard',
   'pigsty',
   'pit',
@@ -154,7 +155,7 @@ export const categories = {
   safety: ['watch', 'engineers', 'tower', 'barracks', 'fort'],
   trading: ['market', 'shop', 'store', 'depot', 'granary', 'tavern'],
   services: ['well', 'baths', 'clinic', 'library', 'plaza'],
-  culture: ['forum', 'shrine', 'temple', 'actors', 'theater'],
+  culture: ['forum', 'shrine', 'temple', 'actors', 'theater', 'necropolis'],
 } satisfies Record<string, Kind[]>
 export type Category = keyof typeof categories
 export const categoryNames = Object.keys(categories) as Category[]
@@ -220,6 +221,7 @@ export const specs = {
   shrine: def(1, 1, 25, 0, 5),
   temple: def(3, 3, 145, 2, 16),
   actors: def(2, 2, 65, 2, 10),
+  necropolis: def(3, 3, 95, 0, 24),
   theater: def(4, 4, 180, 3, 22),
   wall: def(1, 1, 6),
   market: def(2, 2, 55, 2, 14),

@@ -1,3 +1,4 @@
+import { funerals } from './funerals'
 import { rank, neighborhood } from './neighborhood'
 import { invasion } from './raid'
 import { entry } from './entry'
@@ -593,6 +594,7 @@ export function economy(w: World, now = seconds(w)) {
     : 0
   return {
     ...net,
+    funerals: funerals(w, net),
     rents,
     society,
     theft,

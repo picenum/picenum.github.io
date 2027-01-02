@@ -1,3 +1,4 @@
+import { validMemorials } from '../simulation/funerals'
 import { validCensus } from '../simulation/life'
 import { type World } from '../simulation/world'
 import { terrain } from '../world/terrain'
@@ -98,6 +99,7 @@ export function compatible(w: World) {
         b.turn < 8 &&
         [b.x, b.z, b.turn].every(Number.isInteger),
     ) &&
+    validMemorials(w) &&
     [w.stock?.gold].every((n) => Number.isSafeInteger(n) && n >= 0) &&
     Number.isFinite(w.elapsed) &&
     w.elapsed >= 0 &&

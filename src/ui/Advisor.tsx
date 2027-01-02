@@ -4,7 +4,7 @@ import { key, storageFor, danger, cultureServices, goods, prices, type Order } f
 import { services } from '../simulation/services'
 import { view } from '../input/camera'
 import { updatePolicy, useGame, set } from './store'
-import { it } from './it'
+import { it, citizenName } from './it'
 import { Icon } from './Art'
 
 const tabs = ['budget', 'town', 'trade'] as const
@@ -116,6 +116,24 @@ export function Advisor() {
             {it.weddings} {w.census.weddings} · {it.births} {w.census.births} · {it.deaths}{' '}
             {w.census.deaths}
           </small>
+          <small>
+            {it.interred} {w.census.deaths - w.waiting.length} · {it.pending}{' '}
+            {w.waiting.length - r.funerals.size}
+          </small>
+          {w.waiting.length > 0 && r.funerals.size === 0 && <small>{it.noGraves}</small>}
+          {[...r.funerals].map(([site, rite]) => (
+            <button
+              className="action"
+              key={rite.dead.id}
+              onClick={() => {
+                view.target.set(site.x + 1.5, 0, site.z + 1.5)
+                view.dirty = true
+                set({ selected: site, panel: null })
+              }}
+            >
+              {it.funeral} {citizenName(rite.dead.id)}
+            </button>
+          ))}
           <small>{it.populationHelp}</small>
           <h3>{it.classes}</h3>
           {classes.map((c, i) => (
