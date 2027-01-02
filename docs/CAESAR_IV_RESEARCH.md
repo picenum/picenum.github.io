@@ -20,7 +20,7 @@ La guida permette di verificare le relazioni principali tra case, servizi, strad
 | Gestione di cittadini ed economia | Lavoro, filiera campo–fattoria–granaio–mercato, percorsi stradali e capienza delle case. | Inventari locali, legname, mobili e distribuzione tramite bottega. |
 | Soddisfazione e sicurezza | I servizi, le imposte e i salari influiscono sulle migrazioni. | I presidi mitigano incendi, crolli e razzie. |
 | Commercio | L’emporio scambia con la costa secondo prezzi, limiti e riserve per merce. | Verificare il bilanciamento su città estese. |
-| Scala e stile visivo | Mappa costruibile 300 × 300 celle, 10 m nominali per cella, con sfondo DEM fino a 6,5 km dal centro, su DEM locale. Modelli originali stilizzati. | Verificare proporzioni tramite fonti con scala nota. Evitare asset e architetture imperiali fuori contesto. |
+| Scala e stile visivo | Mappa costruibile 200 × 200 celle, 15 m nominali per cella, con sfondo DEM fino a 6,5 km dal centro, su DEM locale. Modelli originali stilizzati. | Verificare proporzioni tramite fonti con scala nota. Evitare asset e architetture imperiali fuori contesto. |
 
 Le regole di servizi e quartieri sono un design originale di PICENUM. La ricerca geografica e archeologica su Asculum prevale sulle convenzioni del gioco di riferimento.
 
@@ -30,14 +30,14 @@ Il capitolo «Building Classes» della guida Prima (pp. 33–53) raggruppa le co
 
 | Menu di PICENUM | Disponibile | Possibili sviluppi |
 |---|---|---|
-| Abitato | Casa, strada, mura, porta, ponte, piazza | Giardini |
+| Abitato | Casa, strada, mura, porta, ponte, sostruzione | Giardini |
 | Campi e allevamenti | Campo, fattoria, porcile, oliveto, vigneto, ovile | Frutteti |
 | Alimenti | Macello, cantina, forno, frantoio | Altri trasformati |
 | Materie prime | Taglialegna, cava, argillaia, miniera | Altre risorse |
 | Artigianato | Falegname, vasaio, armaiolo, orafo, scultore, tessitura | Tintoria |
 | Sicurezza | Vigili, ingegneri, torre, caserma, forte, ronde e reggimenti | Postazioni di guardia |
 | Scambi | Mercato, bottega, magazzino, emporio, granaio, osteria | Mercati specializzati e rotte multiple |
-| Servizi | Pozzo, bagni pubblici, ambulatorio, scuola, biblioteca | Acquedotti, cisterne, fontane e ospedali |
+| Servizi | Pozzo, bagni pubblici, ambulatorio, scuola, biblioteca, piazza | Acquedotti, cisterne, fontane e ospedali |
 | Vita pubblica | Centro città, santuario, tempio, attori, teatro, sala della musica | Altri monumenti |
 
 Le sezioni «Guilds», «Medical Buildings» e «Culture In-Depth» motivano la dipendenza del teatro dagli attori, la distinzione tra igiene e cure e l’attenzione al servizio meno diffuso. Raggi, costi, capienza della villa e calcolo della copertura sono scelte di PICENUM. La difesa di PICENUM è limitata alla protezione dei quartieri dalle razzie.

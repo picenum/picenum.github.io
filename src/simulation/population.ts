@@ -37,6 +37,7 @@ function flood(starts: Building[], edges: Map<Building, Building[]>, range = Inf
   return paths
 }
 export function district(list: Building[], adults: number, soldiers = 0) {
+  list = list.filter((b) => b.kind !== 'terrace')
   const grid = occupancy(list),
     edges = joins(list, grid)
   const houses = list.filter((b) => b.kind === 'house'),

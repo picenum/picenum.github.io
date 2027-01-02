@@ -3,7 +3,7 @@ import { hash, noise } from '../world/terrain'
 
 // One shared relief map per finish. Shading at the eaves and along the
 // plinth remains visible on phones with dynamic shadows disabled.
-function surface(finish: 'tiles' | 'lime' | 'wheat') {
+function surface(finish: 'tiles' | 'lime' | 'wheat' | 'wood' | 'stone' | 'linen') {
   const size = 256
   const pixels = new Uint8Array(size * size * 4)
   for (let j = 0; j < size; j++)
@@ -12,7 +12,33 @@ function surface(finish: 'tiles' | 'lime' | 'wheat') {
         v = j / size
       const grain = hash(i, j) - 0.5
       let light: number
-      if (finish === 'wheat') {
+      if (finish === 'wood') {
+        // Warp long fibres around knots, with recessed board seams.
+        const knot = Math.hypot((u - 0.35) * 1.6, v - 0.63)
+        const warp =
+          noise(u * 7, v * 3) * 0.016 + 0.018 * Math.exp(-knot * 12) * Math.sin(156 * knot)
+        const board = u * 7
+        const fibre = noise((u + warp) * 99, v * 6)
+        light =
+          (0.69 + 0.22 * fibre + 0.12 * grain + 0.12 * hash(Math.floor(board), 23)) *
+          (board % 1 < 0.05 ? 0.53 : 1)
+      } else if (finish === 'stone') {
+        const row = v * 6
+        const col = u * 5 + 0.5 * (Math.floor(row) % 2) + 0.052 * (noise(u * 12, v * 15) - 0.5)
+        const edge = Math.min(col % 1, 1 - (col % 1), row % 1, 1 - (row % 1))
+        const pores = noise(u * 38, v * 66)
+        const block = hash(Math.floor(col), Math.floor(row))
+        light =
+          (0.73 + 0.16 * block + 0.15 * pores + 0.13 * grain) *
+          (0.58 + 0.42 * Math.min(1, edge * 13))
+      } else if (finish === 'linen') {
+        light =
+          0.84 +
+          0.08 * Math.sin(u * 166) +
+          0.04 * Math.sin(v * 245) +
+          0.12 * grain -
+          0.16 * Math.cos(u * 6.28)
+      } else if (finish === 'wheat') {
         const stalk = hash(Math.floor(u * 64), Math.floor(v * 18))
         light = (0.54 + 0.32 * stalk + 0.3 * grain) * (0.57 + 0.43 * Math.min(v * 3, 1))
       } else if (finish === 'tiles') {
@@ -21,7 +47,7 @@ function surface(finish: 'tiles' | 'lime' | 'wheat') {
         const ridge = Math.cos((col % 1) * 2 * Math.PI)
         const edge = row % 1
         const clay = hash(Math.floor(col), Math.floor(row))
-        light = 0.64 + clay * 0.3 + grain * 0.12 + 0.2 * ridge
+        light = 0.67 + clay * 0.24 + grain * 0.17 + 0.24 * ridge + 0.08 * noise(u * 8, v * 6)
         if (edge < 0.08) light *= 0.49
         if (edge > 0.9) light += 0.1
         if (col % 1 < 0.12) light *= 0.69
@@ -52,6 +78,12 @@ function surface(finish: 'tiles' | 'lime' | 'wheat') {
     roughness: 0.92,
   })
 }
+export const stoneBlocks = new T.BoxGeometry()
+export const boards = new T.BoxGeometry()
+export const cloth = new T.BoxGeometry()
+export const stoneFinish = surface('stone')
+export const timberFinish = surface('wood')
+export const fabricFinish = surface('linen')
 export const plaster = new T.BoxGeometry()
 export const wheat = new T.BoxGeometry()
 export const straw = surface('wheat')

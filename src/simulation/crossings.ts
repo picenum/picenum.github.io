@@ -1,6 +1,6 @@
 import { key, steps, specs, type Building } from '../data/game'
 import { bank, height, limit, type Point } from '../world/terrain'
-import { bounds, checkSite } from './construction'
+import { bounds, checkSite, onPlatform, platformBusy, platformAt } from './construction'
 import { occupancy } from './roads'
 
 const inside = (p: Point) => Math.min(p.x, p.z) >= -limit && Math.max(p.x, p.z) < limit
@@ -22,7 +22,7 @@ export function crossing(list: Building[], b: Building, manual = false): Buildin
     )
     const turn = manual ? b.turn : (directions[0] ?? tile?.turn ?? 0)
     if (directions.some((i) => i !== turn % 4)) return []
-    return [{ ...b, turn, kind: 'road', gate: true }]
+    return [onPlatform(list, { ...b, turn, kind: 'road', gate: true })]
   }
   if (bank(b.x + 0.5, b.z + 0.5) > 0.5) return []
   function scan(turn: number): Building[] {
@@ -47,6 +47,7 @@ export function crossing(list: Building[], b: Building, manual = false): Buildin
           return []
         if (side === 1) row.push(p)
         else row.unshift(p)
+        if (platformAt(list, p)) return []
         if (!checkSite(bounds(p))) {
           found = true
           break
@@ -89,9 +90,10 @@ export function crossingPrice(row: Building[]) {
 }
 export function replaceRoads(list: Building[], row: Building[]) {
   const used = new Set(row.map((r) => key(r.x, r.z)))
-  return [...list.filter((b) => !used.has(key(b.x, b.z))), ...row]
+  return [...list.filter((b) => b.kind === 'terrace' || !used.has(key(b.x, b.z))), ...row]
 }
 export function dismantle(list: Building[], selected: Building) {
+  if (platformBusy(list, selected)) return list
   return list.flatMap((b) => {
     if (selected.span && b.span?.id === selected.span.id)
       return b.span.restore ? [{ ...b, span: undefined }] : []

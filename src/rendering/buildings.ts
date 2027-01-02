@@ -2,9 +2,9 @@ import { elevationScale } from './scale'
 import { gate, bridge, monuments } from './monuments'
 import { production } from './production'
 import { civicBuilding, residence, baths, warehouse, roof, room, door } from './architecture'
-import { type Building, steps, size, specs, linear, key } from '../data/game'
-import { bounds, footprint, foundation, rules } from '../simulation/construction'
-import { hash, waterLevel, height, bank } from '../world/terrain'
+import { type Building, steps, size, specs, linear } from '../data/game'
+import { bounds, footprint, rules, coping } from '../simulation/construction'
+import { hash, waterLevel, height } from '../world/terrain'
 import { joins } from '../simulation/roads'
 import { Kit } from './shapes'
 const timber = '#81502c',
@@ -16,7 +16,7 @@ function hut(k: Kit, x: number, z: number, color: string) {
   roof(k, x, 0.756, z, 1.43, 1.19, color)
   for (const s of [-1, 1]) {
     k.box(dark, x + s * 0.398, 0.418, z + 0.5, 0.19, 0.219, 0.026)
-    k.box(timber, x + s * 0.398, 0.292, z + 0.5, 0.242, 0.046, 0.095)
+    k.timber(timber, x + s * 0.398, 0.292, z + 0.5, 0.242, 0.046, 0.095)
     k.box(dark, x + s * 0.63, 0.433, z, 0.03, 0.206, 0.223)
   }
 }
@@ -30,7 +30,8 @@ function logs(k: Kit, x: number, z: number) {
 }
 // Set the stage below the crest. Upper tiers absorb the rise of the hillside.
 export function platform(b: Building, hi = bounds(b).hi) {
-  if (b.kind !== 'theater') return hi
+  if (b.kind === 'terrace' && b.deck !== undefined) return b.deck - coping
+  if (b.kind !== 'theater') return b.deck ?? hi
   const { x, z, c, s } = footprint(b)
   let base = hi - 0.8
   for (let u = -2; u <= 2; u += 0.5)
@@ -127,43 +128,25 @@ function arcades(k: Kit, b: Building, base: number) {
     }
   }
 }
-// Detect free verges in the lot's local frame, including diagonal sites.
-function verges(b: Building, grid: Map<number, Building>) {
-  const { x, z, c, s, w, d } = footprint(b)
-  let mask = 0
-  for (let side = 0; side < 4; side++) {
-    const sign = side < 2 ? 1 : -1
-    const half = (side % 2 ? d : w) * 0.75
-    let clear = true
-    for (let i = -half; i <= half; i += 0.25) {
-      const u = side % 2 ? sign * w * 0.74 : i,
-        v = side % 2 ? i : sign * d * 0.74
-      const px = x + c * u + s * v,
-        pz = z - s * u + c * v
-      const neighbor = grid.get(key(Math.floor(px), Math.floor(pz)))
-      if ((neighbor && neighbor !== b) || bank(px, pz) < rules.shore) {
-        clear = false
-        break
-      }
-    }
-    if (clear) mask |= 1 << side
-  }
-  return mask
-}
-export function model(k: Kit, b: Building, icon = false, level = 1, grid?: Map<number, Building>) {
+export function model(k: Kit, b: Building, icon = false, level = 1, rank = 0) {
   const { x, z, turn, kind } = b,
     { w, d } = size(b)
   const site = icon ? { hi: 0, lo: 0, grade: 0, shore: Infinity } : bounds(b)
   const { hi: top, lo } = site
   const hi = icon ? 0 : platform(b, top)
-  if (kind === 'field' && !icon) {
+  if (kind === 'field' && !icon && b.deck === undefined) {
     k.at(x + w / 2, 0, z + d / 2, (turn * Math.PI) / 4)
     return furrows(k, b)
   }
   const road = kind === 'road'
   k.at(icon ? 0 : x + w / 2, icon ? 0 : hi + 0.02, icon ? 0 : z + d / 2, (turn * Math.PI) / 4)
-  const { w: a, d: l } = specs[kind]
-  const depth = hi - lo + 0.09
+  const { w: a, d: l } = kind === 'terrace' ? size(b) : specs[kind]
+  const depth =
+    b.deck !== undefined && kind !== 'terrace'
+      ? 0.092
+      : icon && kind === 'terrace'
+        ? 0.94
+        : hi - lo + 0.09
   if (kind === 'gate') return gate(k)
   if (kind === 'bridge') return bridge(k, 3, 1)
   if (linear(kind)) {
@@ -171,11 +154,11 @@ export function model(k: Kit, b: Building, icon = false, level = 1, grid?: Map<n
       k.box('#d9b786', 0, -depth / 2, 0, 0.68, depth, 1)
       for (const i of [-1, 1])
         for (let j = 0; j < 4; j++)
-          k.box(stone, i * 0.318, 0.014, j * 0.25 - 0.375, 0.064, 0.035, 0.23)
+          k.masonry(stone, i * 0.318, 0.014, j * 0.25 - 0.375, 0.064, 0.035, 0.23)
       for (let j = 0; j < 5; j++)
         k.box(j % 2 ? '#dec49c' : '#d2b185', 0, 0.007, j * 0.19 - 0.38, 0.55, 0.014, 0.174)
     } else {
-      k.box('#93816b', 0, (0.82 - depth) / 2, 0, 0.39, 0.82 + depth, 1)
+      k.masonry('#93816b', 0, (0.82 - depth) / 2, 0, 0.39, 0.82 + depth, 1)
       for (let j = 0; j < 4; j++)
         for (const side of [-1, 1])
           for (let i = 0; i < 3; i++)
@@ -188,43 +171,19 @@ export function model(k: Kit, b: Building, icon = false, level = 1, grid?: Map<n
               0.172,
               0.315,
             )
-      k.box(stone, 0, 0.84, 0, 0.46, 0.09, 1)
+      k.masonry(stone, 0, 0.84, 0, 0.46, 0.09, 1)
       for (const i of [-1, 1]) k.box('#decbb0', 0, 0.965, i * 0.25, 0.41, 0.19, 0.26)
     }
     return
   }
-  const base = foundation(b, site)
-  if (base === 'arcades') {
-    k.box('#867766', 0, -depth / 2, 0, a, depth, l)
-    // Stagger the facing stones on all four exposed sides.
-    const rows = Math.ceil(depth / 0.18)
-    for (let side = 0; side < 4; side++) {
-      const width = side % 2 ? l : a
-      const angle = (Math.PI * side) / 2
-      const offset = (side % 2 ? a : l) / 2
-      for (let row = 0; row < rows; row++) {
-        const count = width * 2 + (row % 2)
-        for (let i = 0; i < count; i++) {
-          const u = width * ((i + 0.5) / count - 0.5)
-          k.box(
-            ['#baa992', '#a9957f', '#d3c4a9'][(i + side + row) % 3],
-            u * Math.cos(angle) + offset * Math.sin(angle),
-            (-(row + 0.5) * depth) / rows,
-            offset * Math.cos(angle) - u * Math.sin(angle),
-            width / count - 0.016,
-            depth / rows - 0.012,
-            0.045,
-            angle,
-          )
-        }
-      }
-    }
-    k.box('#d2c2a6', 0, -0.013, 0, a + 0.055, 0.072, l + 0.055)
-    arcades(k, b, hi)
-  } else if (base === 'earthwork') {
-    k.embankment(a, depth, l, grid ? verges(b, grid) : 0)
-    k.box('#a99965', 0, -0.021, 0, a, 0.052, l)
-  } else k.box('#b59a68', 0, -depth / 2, 0, a, depth, l)
+  if (kind === 'terrace') {
+    k.masonry('#cbbca4', 0, -depth / 2, 0, a, depth, l)
+    k.box('#947f65', 0, -0.045, 0, a + 0.026, 0.06, l + 0.026)
+    k.masonry('#e3d1ad', 0, 0.026, 0, a, 0.088, l)
+    arcades(k, b, icon ? bounds(b).hi + 1 : hi)
+    return
+  }
+  k.box('#b59a68', 0, -depth / 2, 0, a, depth, l)
   if (kind === 'temple' || kind === 'theater') {
     for (let i = 0; i < a * 2; i++)
       for (let j = 0; j < l * 2; j++)
@@ -242,7 +201,7 @@ export function model(k: Kit, b: Building, icon = false, level = 1, grid?: Map<n
   k.resize(width, elevationScale(kind), width)
   if (monuments(k, kind, level) || production(k, kind, icon) || civicBuilding(k, kind)) return
   if (kind === 'house') {
-    residence(k, x, z, level)
+    residence(k, x, z, level, rank)
     return
   }
   if (kind === 'baths') {
@@ -257,7 +216,7 @@ export function model(k: Kit, b: Building, icon = false, level = 1, grid?: Map<n
     hut(k, -0.45, -0.16, '#a75232')
     for (const s of [-1, 1]) {
       k.wheat('#d5ae61', 0.827, 0.22, 0.348 * s, 0.665, 0.42, 0.624)
-      for (const x of [0.65, 0.995]) k.box(timber, x, 0.223, 0.348 * s, 0.022, 0.435, 0.63)
+      for (const x of [0.65, 0.995]) k.timber(timber, x, 0.223, 0.348 * s, 0.022, 0.435, 0.63)
     }
     k.wheat('#e3b956', 0.827, 0.587, 0, 0.59, 0.307, 0.71)
   }
@@ -302,29 +261,30 @@ export function model(k: Kit, b: Building, icon = false, level = 1, grid?: Map<n
         0.91,
         i,
       )
-    for (let i = -1; i <= 1; i++) k.box(stone, i * 0.5, 0.17, 0.58, 0.46, 0.34, 0.52)
+    for (let i = -1; i <= 1; i++) k.masonry(stone, i * 0.5, 0.17, 0.58, 0.46, 0.34, 0.52)
   }
   if (kind === 'market' || kind === 'shop') {
     for (const i of [-1, 1])
-      for (const j of [-1, 1]) k.box(timber, i * 0.73, 0.57, j * 0.52, 0.08, 1.12, 0.08)
+      for (const j of [-1, 1]) k.timber(timber, i * 0.73, 0.57, j * 0.52, 0.08, 1.12, 0.08)
     for (let i = -4; i <= 4; i++)
       for (const side of [-1, 1]) {
         const cloth = i % 2 ? (kind === 'shop' ? '#21675f' : '#ac3927') : '#fff0c4'
-        k.box(cloth, i * 0.203, 1.18, side * 0.34, 0.207, 0.045, 0.76, 0, side * 0.38)
-        k.box(cloth, i * 0.203, 0.97, side * 0.69, 0.207, 0.17, 0.04)
+        k.linen(cloth, i * 0.203, 1.18, side * 0.34, 0.207, 0.045, 0.76, 0, side * 0.38)
+        k.linen(cloth, i * 0.203, 0.97, side * 0.69, 0.207, 0.17, 0.04)
       }
-    k.box(timber, 0, 0.23, 0.42, 1.58, 0.44, 0.49)
+    k.timber(timber, 0, 0.165, 0.42, 1.58, 0.31, 0.49)
+    k.timber('#b68151', 0, 0.324, 0.42, 1.63, 0.036, 0.52)
     for (let i = -2; i <= 2; i++) {
-      k.box('#c98e4c', i * 0.3, 0.47, 0.42, 0.28, 0.13, 0.43)
+      k.timber('#c98e4c', i * 0.3, 0.374, 0.42, 0.28, 0.13, 0.43)
       if (kind === 'shop') {
-        k.box('#8d5527', i * 0.3, 0.67, 0.42, 0.26, 0.4, 0.34)
+        k.box('#8d5527', i * 0.3, 0.54, 0.42, 0.26, 0.4, 0.34)
         continue
       }
       for (let j = 0; j < 6; j++)
         k.rock(
           ['#9b4122', '#f4bd45', '#6f963a'][Math.abs(i)],
           i * 0.3 + 0.118 * (j % 2) - 0.06,
-          0.56,
+          0.464,
           0.295 + Math.floor(j / 2) * 0.12,
           0.14,
           0.15,
@@ -338,13 +298,26 @@ export function model(k: Kit, b: Building, icon = false, level = 1, grid?: Map<n
     k.log(timber, 0, 0.592, 0, 0.156, 0.19, 0.156)
     for (const h of [0.525, 0.656]) k.log('#4e493e', 0, h, 0, 0.167, 0.023, 0.167)
     k.log(stone, 0, 0.24, 0, 0.74, 0.46, 0.74)
+    for (let i = 0; i < 12; i++) {
+      const a = (i * Math.PI) / 6
+      k.masonry(
+        i % 2 ? '#dacaab' : '#bda98f',
+        0.322 * Math.sin(a),
+        0.472,
+        0.322 * Math.cos(a),
+        0.164,
+        0.075,
+        0.119,
+        a,
+      )
+    }
     k.log('#245053', 0, 0.476, 0, 0.53, 0.012, 0.53)
-    for (const i of [-1, 1]) k.box(timber, i * 0.32, 0.69, 0, 0.065, 0.75, 0.08)
+    for (const i of [-1, 1]) k.timber(timber, i * 0.32, 0.69, 0, 0.065, 0.75, 0.08)
     roof(k, 0, 1.07, 0, 0.94, 0.85, '#b64723')
   }
   if (kind !== 'well') {
     for (let i = 0; i <= a * 2; i++)
-      k.box(timber, -a * 0.5 + 0.05 + (i * (a - 0.1)) / (a * 2), 0.2, -0.92, 0.055, 0.4, 0.055)
+      k.timber(timber, -a * 0.5 + 0.05 + (i * (a - 0.1)) / (a * 2), 0.2, -0.92, 0.055, 0.4, 0.055)
     for (const y of [0.14, 0.31]) k.box('#986336', 0, y, -0.92, a, 0.045, 0.043)
   }
 }
@@ -353,6 +326,7 @@ export function model(k: Kit, b: Building, icon = false, level = 1, grid?: Map<n
 export function lineLevel(b: Building) {
   if (b.pavement !== undefined) return b.pavement
   if (b.span) return b.span.deck
+  if (b.deck !== undefined) return b.deck + 0.026
   const x = b.x + 0.5,
     z = b.z + 0.5
   return (
@@ -361,6 +335,23 @@ export function lineLevel(b: Building) {
   )
 }
 
+// At the edge of a raised platform the road must already be level.
+// The climb takes place on the exposed half of the connection.
+export function landing(a: Building, b: Building, rise: number) {
+  if (a.deck !== undefined && b.deck === undefined && rise < 0) return 0
+  if (b.deck !== undefined && a.deck === undefined && rise > 0) return 1
+  return 0.5
+}
+export function walkHeight(a: Building, b: Building, y: number, end: number, t: number) {
+  const rise = end - y,
+    edge = landing(a, b, rise)
+  const u = edge === 0 ? Math.max(0, 2 * t - 1) : edge === 1 ? Math.min(1, 2 * t) : t
+  if (u === 0 || u === 1) return y + rise * u
+  const run = Math.hypot(b.x - a.x, b.z - a.z) * (edge === 0.5 ? 1 : 0.5)
+  if (Math.abs(rise) <= rules.stairs * run) return y + rise * u
+  const count = Math.ceil(Math.abs(rise) / 0.075)
+  return y + (rise * (Math.floor(u * count) + 0.5)) / count
+}
 export function fittings(k: Kit, list: Building[], fresh?: Set<Building>) {
   const edges = joins(list)
   const levels = new Map<Building, number>()
@@ -391,7 +382,7 @@ export function fittings(k: Kit, list: Building[], fresh?: Set<Building>) {
         )
           continue
         const len = Math.hypot(dx, dz) - 0.5
-        k.box(stone, sign * (0.5 + len / 2), 0.34, 0, len, 1, 0.43)
+        k.masonry(stone, sign * (0.5 + len / 2), 0.34, 0, len, 1, 0.43)
       }
       continue
     }
@@ -409,7 +400,7 @@ export function fittings(k: Kit, list: Building[], fresh?: Set<Building>) {
     const width = wall ? 0.47 : rules.roadRadius * 2
     k.at(b.x + 0.5, y, b.z + 0.5)
     k.log(wall ? '#a4937d' : '#c6ad89', 0, wall ? 0.18 : -0.25, 0, width, wall ? 1.26 : 0.5, width)
-    if (wall) k.box(stone, 0, 0.87, 0, 0.43, 0.19, 0.43, (b.turn * Math.PI) / 4)
+    if (wall) k.masonry(stone, 0, 0.87, 0, 0.43, 0.19, 0.43, (b.turn * Math.PI) / 4)
   }
   for (const [a, neighbors] of edges)
     for (const b of neighbors) {
@@ -426,41 +417,55 @@ export function fittings(k: Kit, list: Building[], fresh?: Set<Building>) {
       const start = levels.get(a)!,
         rise = levels.get(b)! - start
       const wall = a.kind === 'wall' || a.kind === 'tower'
-      const stairs = !wall && Math.abs(rise) > rules.stairs * distance
-      const pieces = stairs ? Math.ceil(Math.abs(rise) / 0.075) : wall ? Math.ceil(distance * 3) : 2
-      const pitch = stairs || wall ? 0 : -Math.atan2(rise, distance)
-      const length = distance / pieces / Math.cos(pitch)
-      for (let i = 0; i < pieces; i++) {
-        const t = (i + 0.5) / pieces
-        const x = a.x + 0.5 + t * dx,
-          z = a.z + 0.5 + t * dz
-        const y = start + rise * t
-        k.owner = t < 0.5 ? a : b
-        k.at(x, y, z, Math.atan2(dx, dz))
-        const depth = Math.max(0.15, y - height(x, z) + 0.4)
-        if (wall) {
-          k.box(
-            i % 2 ? '#a89983' : '#b8a78d',
-            0,
-            (0.8 - depth) / 2,
-            0,
-            0.405,
-            0.8 + depth,
-            length + 0.008,
-          )
-          k.box(stone, 0, 0.806, 0, 0.635, 0.085, length + 0.014)
-          for (const s of [-1, 1]) {
-            k.box('#d2c0a2', s * 0.272, 0.933, 0, 0.095, 0.193, length * 0.57)
-            k.box('#b6a48b', s * 0.272, 0.868, 0, 0.095, 0.084, length)
+      const edge = landing(a, b, rise)
+      const cuts = edge === 0.5 ? [0, 1] : [0, 0.5, 1]
+      for (let j = 1; j < cuts.length; j++) {
+        const from = cuts[j - 1],
+          run = distance * (cuts[j] - from)
+        const climb = rise * (j === 1 ? (cuts.length === 2 ? 1 : edge) : 1 - edge)
+        const stairs = !wall && Math.abs(climb) > rules.stairs * run
+        const pieces = stairs
+          ? Math.ceil(Math.abs(climb) / 0.075)
+          : wall
+            ? Math.ceil(run * 3)
+            : cuts.length === 2
+              ? 2
+              : 1
+        const pitch = stairs || wall ? 0 : -Math.atan2(climb, run)
+        const length = run / pieces / Math.cos(pitch)
+        for (let i = 0; i < pieces; i++) {
+          const u = (i + 0.5) / pieces
+          const t = from + u * (cuts[j] - from)
+          const x = a.x + 0.5 + t * dx,
+            z = a.z + 0.5 + t * dz
+          const y = start + (j === 1 ? 0 : rise * edge) + climb * u
+          k.owner = t < 0.5 ? a : b
+          k.at(x, y, z, Math.atan2(dx, dz))
+          const depth = Math.max(0.15, y - height(x, z) + 0.4)
+          if (wall) {
+            k.masonry(
+              i % 2 ? '#a89983' : '#b8a78d',
+              0,
+              (0.8 - depth) / 2,
+              0,
+              0.405,
+              0.8 + depth,
+              length + 0.008,
+            )
+            k.masonry(stone, 0, 0.806, 0, 0.635, 0.085, length + 0.014)
+            for (const s of [-1, 1]) {
+              k.box('#d2c0a2', s * 0.272, 0.933, 0, 0.095, 0.193, length * 0.57)
+              k.box('#b6a48b', s * 0.272, 0.868, 0, 0.095, 0.084, length)
+            }
+          } else if (stairs) {
+            k.box(i % 2 ? '#cbbda3' : '#b4a38c', 0, -depth / 2, 0, 0.69, depth, length + 0.008)
+            k.box('#e1d3b9', 0, 0.005, -Math.sign(rise) * length * 0.37, 0.69, 0.018, length * 0.25)
+          } else {
+            k.timber('#bba281', 0, -depth / 2, 0, 0.67, depth, length + 0.09, 0, pitch)
+            k.masonry('#d3bc96', 0, 0.009, 0, 0.57, 0.026, length + 0.002, 0, pitch)
+            for (const side of [-1, 1])
+              k.masonry(stone, side * 0.312, 0.02, 0, 0.068, 0.04, length - 0.01, 0, pitch)
           }
-        } else if (stairs) {
-          k.box(i % 2 ? '#cbbda3' : '#b4a38c', 0, -depth / 2, 0, 0.69, depth, length + 0.008)
-          k.box('#e1d3b9', 0, 0.005, -Math.sign(rise) * length * 0.37, 0.69, 0.018, length * 0.25)
-        } else {
-          k.box('#bba281', 0, -depth / 2, 0, 0.67, depth, length + 0.09, 0, pitch)
-          k.box('#d3bc96', 0, 0.009, 0, 0.57, 0.026, length + 0.002, 0, pitch)
-          for (const side of [-1, 1])
-            k.box(stone, side * 0.312, 0.02, 0, 0.068, 0.04, length - 0.01, 0, pitch)
         }
       }
     }

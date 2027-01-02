@@ -1,3 +1,5 @@
+import type { Incursion } from './raid'
+import type { Districts } from './neighborhood'
 import { format } from '../data/version'
 import type { Dispatch } from './brigade'
 import { founders } from './life'
@@ -43,6 +45,9 @@ export function start() {
     monuments: {} as Record<number, boolean>,
     cycle: 0,
     conditions: {} as Record<number, Condition>,
+    districts: {} as Districts,
+    incursion: null as Incursion | null,
+    lastTheft: 0,
     lastLoss: 0,
     terrain,
     buildings,
@@ -57,6 +62,14 @@ export function start() {
 export function clearLots(cleared: Clearing, buildings: Building[]) {
   const result = { ...cleared }
   for (const id of occupancy(buildings, 'wall').keys()) if (woods.has(id)) result[id] = 0
+  for (const b of buildings)
+    if (b.kind === 'terrace') {
+      for (let x = 0; x < (b.extent?.w ?? 1); x++)
+        for (let z = 0; z < (b.extent?.d ?? 1); z++) {
+          const id = key(b.x + x, b.z + z)
+          if (woods.has(id)) result[id] = 0
+        }
+    }
   return result
 }
 export type World = ReturnType<typeof start>
@@ -89,6 +102,9 @@ export function advance(world: World, ms: number) {
     world.garrisons = report.nextGarrisons
     world.monuments = report.monuments
     world.conditions = report.conditions
+    world.districts = report.society.next
+    world.incursion = report.incursion
+    world.lastTheft = report.theft
     world.dispatch = report.brigade.next
     if (report.raid) world.lastLoss = report.loss
     world.inventory = inventory

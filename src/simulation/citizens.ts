@@ -222,7 +222,11 @@ export function residents(w: World): Resident[] {
       if (work) visit(work, 'work', 9)
       if (job && (job.kind === 'watch' || job.kind === 'engineers')) {
         const risk = job.kind === 'watch' ? 'fire' : 'wear'
-        const score = (b: Building) => w.conditions[key(b.x, b.z)]?.[risk] ?? 0
+        const score = (b: Building) =>
+          Math.max(
+            w.conditions[key(b.x, b.z)]?.[risk] ?? 0,
+            risk === 'fire' ? (w.districts[key(b.x, b.z)]?.crime ?? 0) : 0,
+          )
         const patrol = [...(r.customers.get(job) ?? [])]
         patrol.push(...patrol.splice(0, rank))
         patrol.sort((a, b) => score(b) - score(a))
@@ -350,6 +354,7 @@ export function thought(w: World, id: number, h: Building) {
     c = w.conditions[key(h.x, h.z)]
   const crisis = r.emergencies.get(h)
   if (crisis) return crisis
+  if ((w.districts[key(h.x, h.z)]?.crime ?? 0) >= 70) return 'crime'
   if (!r.served.has(h)) return 'water'
   if (!r.food.has(h)) return 'food'
   if (r.paid < r.wages && residents(w).find((p) => p.id === id)?.job) return 'pay'

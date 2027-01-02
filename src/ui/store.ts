@@ -15,7 +15,14 @@ import {
   key,
   type Policy,
 } from '../data/game'
-import { covers, place, validate } from '../simulation/construction'
+import {
+  covers,
+  place,
+  validate,
+  terracePlan,
+  onPlatform,
+  platformBusy,
+} from '../simulation/construction'
 import { woods } from '../world/forest'
 import { address } from '../simulation/economy'
 import { type Point } from '../world/terrain'
@@ -99,15 +106,19 @@ export function pick(p: Point, tap: boolean, hit?: Building, treeHit?: number) {
   }
   if (s.tool) {
     if (tap) {
-      if (linear(s.tool) && s.point) set({ hover: p })
+      if ((linear(s.tool) || s.tool === 'terrace') && s.point) set({ hover: p })
       else set({ point: p, hover: p })
-    } else if ((!s.point || s.tool === 'road') && (p.x !== s.hover?.x || p.z !== s.hover?.z))
+    } else if (
+      (!s.point || s.tool === 'road' || s.tool === 'terrace') &&
+      (p.x !== s.hover?.x || p.z !== s.hover?.z)
+    )
       set({ hover: p })
   } else if (tap) {
     const id = treeHit ?? key(p.x, p.z)
     const selected =
       (hit && s.world.buildings.find((b) => b.paving?.includes(hit))) ??
       hit ??
+      s.world.buildings.find((b) => b.kind !== 'terrace' && covers(b, p)) ??
       s.world.buildings.find((b) => covers(b, p)) ??
       null
     const tree = s.removing && !selected && woods.has(id) && !(id in s.world.cleared) ? id : null
@@ -117,6 +128,7 @@ export function pick(p: Point, tap: boolean, hit?: Building, treeHit?: number) {
 export function draft(s: State): Building | null {
   const p = s.point ?? s.hover
   if (!s.tool || !p) return null
+  if (s.tool === 'terrace') return terracePlan(p, s.hover ?? p)
   if (s.tool === 'plaza') return { x: p.x - 1, z: p.z - 1, kind: s.tool, turn: 0 }
   if (s.tool === 'tower') return { ...p, kind: s.tool, turn: 0 }
   const b = { ...p, kind: s.tool, turn: s.turn }
@@ -126,7 +138,8 @@ export function draft(s: State): Building | null {
 }
 
 export function plan(s: State) {
-  const b = draft(s)
+  const raw = draft(s)
+  const b = raw && onPlatform(s.world.buildings, raw)
   const { buildings, stock } = s.world
   if (b && (b.kind === 'gate' || b.kind === 'bridge')) {
     const route = crossing(buildings, b, s.manualTurn)
@@ -241,7 +254,10 @@ export function demolish() {
     set({ ...clear, removing, world: { ...world, cleared: { ...world.cleared, [tree]: 0 } } })
     return
   }
+  if (selected && platformBusy(world.buildings, selected)) return notify(it.occupiedDeck)
   if (!selected || (!removing && !confirm(it.destroy))) return
+  const districts = { ...world.districts }
+  if (selected.kind === 'house') delete districts[address(selected)]
   const inventory = { ...world.inventory }
   const conditions = { ...world.conditions }
   delete conditions[address(selected)]
@@ -260,6 +276,7 @@ export function demolish() {
       ...world,
       orders,
       garrisons,
+      districts,
       monuments,
       inventory,
       conditions,

@@ -1,6 +1,6 @@
 import 'fake-indexeddb/auto'
 import { it, expect } from 'vitest'
-import { foundation, place } from '../simulation/construction'
+import { terracePlan, place } from '../simulation/construction'
 import { slot, compatible } from './save'
 import { start, advance } from '../simulation/world'
 it('conserva una copia IndexedDB versionata', async () => {
@@ -22,14 +22,17 @@ it('rifiuta salvataggi precedenti e ordini non validi', () => {
   expect(compatible(w)).toBe(false)
 })
 
-it('conserva il tempio a 45° con sostruzione automatica senza altri pagamenti', async () => {
+it('conserva il tempio a 45° con sostruzione indipendente senza altri pagamenti', async () => {
   const w = start()
-  const lot = { kind: 'temple' as const, turn: 1, x: -45, z: 12 }
+  const lot = { kind: 'temple' as const, turn: 1, x: -30, z: 8 }
+  const base = terracePlan({ x: -31, z: 7 }, { x: -27, z: 11 })
+  expect(place(w.buildings, w.stock, base)).toBe(true)
   expect(place(w.buildings, w.stock, lot)).toBe(true)
   await slot(w)
   const copy = (await slot())!
   expect(compatible(copy)).toBe(true)
-  expect(foundation(copy.buildings.at(-1)!)).toBe('arcades')
+  expect(copy.buildings.at(-1)?.deck).toBeDefined()
+  expect(copy.buildings.at(-2)).toMatchObject({ ...base, deck: copy.buildings.at(-1)?.deck })
   expect(place(copy.buildings, copy.stock, lot)).toBe(false)
   expect(copy.stock.gold).toBe(w.stock.gold)
   await slot(copy)
@@ -48,7 +51,7 @@ it('conserva le attività sospese e rifiuta una sospensione sulle abitazioni', a
 })
 it('lascia i vecchi formati incompatibili e rifiuta identità duplicate', async () => {
   const w = start()
-  await slot({ ...w, format: 7 })
+  await slot({ ...w, format: 8 })
   expect(compatible((await slot())!)).toBe(false)
   w.census.people[1].id = 0
   expect(compatible(w)).toBe(false)

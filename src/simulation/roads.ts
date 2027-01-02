@@ -1,6 +1,7 @@
 import { type Building, type Treasury, steps, key, specs, linear } from '../data/game'
 import {
   validate,
+  onPlatform,
   footprint,
   overlaps,
   rules,
@@ -19,6 +20,7 @@ const lineKind = (b: Building) => (b.kind === 'tower' ? 'wall' : b.kind)
 export function occupancy(list: Building[], probe: Line = 'road') {
   const map = new Map<number, Building>()
   for (const b of roadTiles(list)) {
+    if (b.kind === 'terrace') continue
     const { x, z, rx, rz } = footprint(b)
     for (let i = Math.floor(x - rx); i < Math.ceil(x + rx); i++)
       for (let j = Math.floor(z - rz); j < Math.ceil(z + rz); j++)
@@ -81,7 +83,7 @@ export function roadPlan(
   kind: Line = 'road',
 ): Building[] {
   const single = { kind, x: start.x, z: start.z, turn }
-  if (start.x === end.x && start.z === end.z) return [single]
+  if (start.x === end.x && start.z === end.z) return [onPlatform(list, single)]
   const occupied = occupancy(list, kind)
   const lots = kind === 'road' ? list.filter(obliqueLot) : []
   const distance = (x: number, z: number) => {
@@ -123,7 +125,7 @@ export function roadPlan(
               ([dx, dz]) => dx === result.at(-1)!.x - x && dz === result.at(-1)!.z - z,
             )
           : n.dir
-        result.push(occupied.get(key(x, z)) ?? { kind, x, z, turn: dir })
+        result.push(occupied.get(key(x, z)) ?? onPlatform(list, { kind, x, z, turn: dir }))
       }
       return result.reverse()
     }
@@ -180,7 +182,7 @@ export function placeRoads(list: Building[], stock: Treasury, route: Building[])
   const existing = new Set(roadTiles(list))
   for (const b of route)
     if (!existing.has(b)) {
-      list.push(b)
+      list.push(onPlatform(list, b))
       stock.gold -= specs[b.kind].cost
     }
   return true

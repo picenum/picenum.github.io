@@ -48,8 +48,8 @@ function spriteMaterial() {
    vec4 data=instanceMatrix[0];
    float eye=atan(viewMatrix[0][2],viewMatrix[2][2]);
    float direction=mod(floor((data.y-eye)*1.273239545+.5),8.);
-   vec2 tile=vec2(mod(data.z,4.)*8.+direction,29.-floor(data.z/4.)*10.-data.w);
-   vMapUv=(tile+uv)/vec2(32.,30.);
+   vec2 tile=vec2(mod(data.z,4.)*8.+direction,39.-floor(data.z/4.)*10.-data.w);
+   vMapUv=(tile+uv)/vec2(32.,40.);
    vec4 mvPosition=modelViewMatrix*instanceMatrix[3];
    mvPosition.xy+=vec2(position.x*.6,position.y*.6+.16)*data.x;
    // The front hoof of a foreshortened animal projects below its
@@ -85,8 +85,8 @@ export function figures(count: number) {
     // Pack per-instance parameters in the unused basis of a facing quad.
     const data = matrix.elements
     const extent = scale * figureScale
-    const width = style >= 10 ? 0.27 : 0.22
-    const length = style >= 10 ? 0.49 : 0.19
+    const width = style === 10 || style === 11 ? 0.27 : 0.22
+    const length = style === 10 || style === 11 ? 0.49 : 0.19
     disc
       .makeRotationY(yaw)
       .multiply(flat)

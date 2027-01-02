@@ -190,7 +190,10 @@ export function nextCensus(
   }
   for (const p of current.incoming) travel(p.home, p)
   const count = () => people.length + next.incoming.length
-  if (fed && happiness >= 60 && now % year === 0 && count() < target) {
+  // A death can open a bed on any tick. Do not let new arrivals take
+  // every vacancy between annual birth checks. Honour trips already begun.
+  const children = people.filter((p) => stage(p, now) === 'child').length
+  if (fed && happiness >= 60 && now >= year && count() < target && children * 3 < target) {
     const supplied = new Set([...food].map(address))
     for (const a of people) {
       const b = a.spouse === undefined ? undefined : living.get(a.spouse)
@@ -198,12 +201,23 @@ export function nextCensus(
         !b ||
         a.id > b.id ||
         a.home !== b.home ||
-        space(a.home) <= 0 ||
         !supplied.has(a.home) ||
         Math.max(years(a, now), years(b, now)) > 49 ||
-        now - (a.lastBirth ?? -Infinity) < 3 * year
+        now - Math.max(a.lastBirth ?? -Infinity, b.lastBirth ?? -Infinity) < 3 * year
       )
         continue
+      if (space(a.home) <= 0) {
+        // A single adult can move into another vacant home in town,
+        // keeping a newborn together with both parents.
+        const dest = vacant()
+        const lodger = people.find(
+          (p) => p.home === a.home && p.spouse === undefined && stage(p, now) !== 'child',
+        )
+        if (dest === undefined || !lodger) continue
+        lodger.home = dest
+        rooms.set(dest, space(dest) - 1)
+        rooms.set(a.home, space(a.home) + 1)
+      }
       rooms.set(a.home, space(a.home) - 1)
       people.push({ id: next.nextId++, born: now, home: a.home, parents: [a.id, b.id] })
       a.lastBirth = b.lastBirth = now

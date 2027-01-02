@@ -5,9 +5,9 @@ export const woods = new Map<number, { x: number; z: number }>()
 // A fixed set of interactive trees is shared by every graphics profile.
 function scatter() {
   const sites = []
-  for (let i = 0; i < 68000; i++) {
+  for (let i = 0; i < 48000; i++) {
     const core = i < 12000
-    const outer = i >= 53000
+    const outer = i >= 38000
     const reach = core ? 60 : outer ? backdrop : limit + 100
     const x = hash(i, 90) * reach * 2 - reach,
       z = hash(i, 67) * reach * 2 - reach

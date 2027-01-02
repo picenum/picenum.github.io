@@ -1,7 +1,9 @@
+import { rank as socialRank } from '../simulation/neighborhood'
+import { raider } from '../simulation/raid'
 import { figures } from './figures'
 import { sexOf } from '../simulation/life'
 import { embers } from './embers'
-import { rules } from '../simulation/construction'
+import { platformGrid } from '../simulation/construction'
 import { figureScale, driverOffset } from './scale'
 import { handcarts } from './handcarts'
 import { herds } from './herds'
@@ -10,7 +12,7 @@ import { craft, floor, interact, workshop } from './interaction'
 import * as T from 'three'
 import { residents, activity, ritual } from '../simulation/citizens'
 import type { World } from '../simulation/world'
-import { lineLevel } from './buildings'
+import { lineLevel, walkHeight } from './buildings'
 import { formation, seconds } from '../simulation/march'
 import { services } from '../simulation/services'
 import { height } from '../world/terrain'
@@ -22,6 +24,7 @@ const maxParts = 3
 const tunics = ['#94442d', '#347875', '#e8c680', '#784261', '#f7e4bf', '#607945', '#415574']
 export function crowd(w: World) {
   const net = services(w)
+  const decks = platformGrid(w.buildings)
   const people = [...residents(w), ...arrivals(w)].map((person, index) => ({
     index,
     uniform:
@@ -36,7 +39,12 @@ export function crowd(w: World) {
   group.add(carts.group)
   if (effects) group.add(effects.mesh)
   const stock = herds(w, people.length)
-  const { mesh, draw, shade } = figures(stock.count)
+  const raid = w.incursion
+  const { mesh, draw, shade } = figures(stock.count + (raid ? 9 : 0))
+  const scout = new T.Vector3()
+  const raiders = new T.Color('#d9b178')
+  if (raid) for (let i = 0; i < 9; i++) mesh.setColorAt(stock.count + i, raiders)
+
   group.add(shade)
   const gear = new T.InstancedMesh(geometry, material, people.length * maxParts)
   gear.frustumCulled = false
@@ -49,7 +57,7 @@ export function crowd(w: World) {
     scale = new T.Vector3()
   for (const {
     index,
-    person: { job, id, journey },
+    person: { job, id, journey, home },
     uniform,
   } of people) {
     const tones = uniform
@@ -71,7 +79,9 @@ export function crowd(w: World) {
             ? '#c94925'
             : job?.kind === 'engineers'
               ? '#196582'
-              : tunics[id % tunics.length]
+              : socialRank(w.districts[key(home.x, home.z)]) === 1
+                ? ['#914c4b', '#345488', '#724982'][id % 3]
+                : tunics[id % tunics.length]
     mesh.setColorAt(index, color.set(cloth))
   }
   const levels = new Map<Building, number>()
@@ -83,6 +93,26 @@ export function crowd(w: World) {
     effects?.move(time)
     carts.move(time)
     stock.move(draw, time)
+    if (raid) {
+      for (let i = 0; i < 9; i++) {
+        const { a, b, t, x, z, angle } = raider(raid, time, i)
+        const surface = (p: typeof a) => {
+          const tile = net.grid.get(key(p.x, p.z))
+          return tile?.kind === 'road'
+            ? altitude(tile)
+            : (decks.get(key(p.x, p.z)) ?? height(p.x + 0.5, p.z + 0.5)) + 0.03
+        }
+        scout.set(x + 0.5, surface(a) * (1 - t) + surface(b) * t, z + 0.5)
+        draw(
+          stock.count + i,
+          scout,
+          angle,
+          12 + (i % 2),
+          1 + (Math.floor(time * 6 + i * 0.4) % 4),
+          1.08,
+        )
+      }
+    }
     let used = 0
     for (const { person, unit, position, index, uniform } of people) {
       const { id, job, age, journey } = person
@@ -113,19 +143,16 @@ export function crowd(w: World) {
             ? floor(unit) + 0.064
             : tile?.kind === 'road'
               ? altitude(tile)
-              : height(position.x, position.z) + 0.018
+              : (decks.get(key(Math.round(f.x), Math.round(f.z))) ??
+                  height(position.x, position.z)) + 0.018
       } else if (task) {
         const { a, b, t } = task
         moving = task.moving
         yaw = task.angle
         const lane = uniform ? 0 : ((id % 5) - 2) * 0.068 * Math.sin(Math.PI * t)
-        const rise = altitude(b) - altitude(a)
-        const steps = Math.ceil(Math.abs(rise) / 0.075)
-        const grade = Math.abs(rise) > rules.stairs * Math.hypot(b.x - a.x, b.z - a.z)
-        const along = grade ? (Math.floor(t * steps) + 0.5) / steps : t
         position.set(
           a.x + 0.5 + (b.x - a.x) * t + Math.cos(yaw) * lane,
-          altitude(a) + rise * along,
+          walkHeight(a, b, altitude(a), altitude(b), t),
           a.z + 0.5 + (b.z - a.z) * t - Math.sin(yaw) * lane,
         )
         if (task.purpose === 'wall') position.y += 0.843
@@ -145,6 +172,9 @@ export function crowd(w: World) {
       const sacrifice = resting && task.purpose === 'offering' && ritual(time)
       const pouring = resting && task.purpose === 'extinguish'
       const talking = resting && task.purpose === 'talk'
+      const shopping = resting && (task.purpose === 'shopping' || task.purpose === 'supplies')
+      const selling =
+        resting && task.purpose === 'work' && ['shop', 'market'].includes(task.target.kind)
       const working =
         job &&
         task?.purpose === 'work' &&
@@ -199,8 +229,20 @@ export function crowd(w: World) {
         .setPosition(position)
       if (cart) body.multiply(local.makeRotationX(-cart.slope))
       const style =
-        (uniform ? 6 : acting ? 8 : age === 'child' ? 4 : age === 'elder' ? 2 : 0) +
-        (sexOf(id) === 'male' ? 1 : 0)
+        (uniform
+          ? 6
+          : acting
+            ? 8
+            : age === 'child'
+              ? 4
+              : age === 'elder'
+                ? 2
+                : !journey &&
+                    !working &&
+                    !cart &&
+                    socialRank(w.districts[key(person.home.x, person.home.z)]) === 2
+                  ? 14
+                  : 0) + (sexOf(id) === 'male' ? 1 : 0)
       const pose = seated
         ? 9
         : cart
@@ -217,7 +259,7 @@ export function crowd(w: World) {
               ? gesture > 0.125 || (acting && wave > 0)
                 ? 8
                 : 7
-              : carry
+              : carry || shopping || selling
                 ? 7
                 : 0
       draw(index, position, yaw, style, pose, stature)
@@ -260,6 +302,9 @@ export function crowd(w: World) {
         } else if (sacrifice) {
           part(0, 0.395 + 0.04 * wave, 0.169, 0.216, 0.039, 0.207)
           part(0, 0.435 + 0.04 * wave, 0.169, 0.121, 0.063, 0.126)
+        } else if (selling || shopping) {
+          part(0.064, 0.31 + 0.016 * wave, 0.177 + 0.044 * wave, 0.104, 0.047, 0.09)
+          part(0.064, 0.352 + 0.016 * wave, 0.177 + 0.044 * wave, 0.057, 0.061, 0.053)
         } else if (working) craft(part, job.kind, time)
         else if (journey === 'settler' || journey === 'merchant') {
           part(0, 0.239, -0.107, 0.194, 0.193, 0.123)

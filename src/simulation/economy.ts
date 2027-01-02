@@ -1,3 +1,5 @@
+import { rank, neighborhood } from './neighborhood'
+import { invasion } from './raid'
 import { entry } from './entry'
 import { dispatch } from './brigade'
 import { formation, seconds } from './march'
@@ -113,7 +115,11 @@ export function economy(w: World, now = seconds(w)) {
     for (const h of homes) civicGroups[kind].add(h)
   }
   const bonus = civicGroups.forum.size ? Math.floor(people / 10) : 0
-  const taxes = bonus + Math.floor(people * [0.15, 0.25, 0.38][w.policy.tax])
+  const rents = houses.reduce(
+    (sum, h) => sum + (linked.has(h) ? rank(w.districts[address(h)]) : 0),
+    0,
+  )
+  const taxes = rents + bonus + Math.floor(people * [0.15, 0.25, 0.38][w.policy.tax])
   const jobs = soldiers + [...active].reduce((n, b) => n + specs[b.kind].jobs, 0)
   const wages = Math.ceil(jobs * [0.35, 0.55, 0.8][w.policy.wage])
   const paid = Math.min(wages, stock.gold + taxes)
@@ -434,7 +440,8 @@ export function economy(w: World, now = seconds(w)) {
     customers.set(b, homes)
     for (const h of homes) group.add(h)
   }
-  const loss = raid ? Math.min(stock.gold, 12 * (houses.length - guarded.size)) : 0
+  const battle = invasion(w, net, regiments, guarded)
+  const loss = Math.min(stock.gold, battle.loss)
   stock.gold -= loss
   exchange('sell')
   for (const g of goods) next[g] = depots.reduce((sum, b) => sum + contents(b)[g], 0)
@@ -520,14 +527,31 @@ export function economy(w: World, now = seconds(w)) {
   const levels = new Map<Building, number>()
   const providers = { road: linked, well: served, market: food, shop: furnished, baths: bathed }
   for (const h of houses) {
-    if (emergencies.has(h)) {
-      levels.set(h, emergencies.get(h) === 'illness' && linked.has(h) ? 1 : 0)
-      continue
-    }
     const missing = amenities.findIndex((kind) => !providers[kind].has(h))
     const complete = cultureServices.every((k) => culture[k].has(h))
-    levels.set(h, missing < 0 ? amenities.length + Number(complete) : missing)
+    const supplied = missing < 0 ? amenities.length + Number(complete) : missing
+    const prior = w.districts[address(h)]?.level
+    levels.set(h, emergencies.has(h) && prior !== undefined ? prior : supplied)
   }
+  const society = neighborhood(w, {
+    levels,
+    luxury,
+    bathed,
+    furnished,
+    educated: culture.school,
+    squares: civicGroups.plaza,
+    safe,
+    guarded,
+    food,
+    unpaid: paid < wages,
+    emergency: (h) => emergencies.has(h),
+  })
+  const theft = Math.min(
+    stock.gold,
+    12,
+    society.burglaries.reduce((sum, h) => sum + 2 + rank(w.districts[address(h)]), 0),
+  )
+  stock.gold -= theft
   const beds = [...levels.values()].reduce((sum, l) => sum + bedsPerLevel * l, 0)
   const coverage = {
     road: houses.filter((h) => linked.has(h)).length,
@@ -559,13 +583,22 @@ export function economy(w: World, now = seconds(w)) {
         Math.min(
           100,
           Math.round(
-            mood + (1 - w.policy.tax) * 14 + (w.policy.wage - 1) * 12 - (paid < wages ? 25 : 0),
+            mood -
+              Math.floor(society.crime / 10) -
+              Math.min(12, emergencies.size * 3) +
+              (1 - w.policy.tax) * 14 +
+              (w.policy.wage - 1) * 12 -
+              (paid < wages ? 25 : 0),
           ),
         ),
       )
     : 0
   return {
     ...net,
+    rents,
+    society,
+    theft,
+    incursion: battle.incursion,
     population: nextCensus(w.census, w.cycle, levels, food, happiness, (h) => entry(net, h)),
     regiments,
     training,

@@ -1,4 +1,4 @@
-// PICENUM figure atlas v1. Original models and animation, local Three.js only.
+// PICENUM figure atlas v2. Original models and animation, local Three.js only.
 // CHROMIUM=/usr/bin/chromium node scripts/figures.mjs
 import { chromium } from 'playwright'
 import { writeFile } from 'node:fs/promises'
@@ -39,7 +39,7 @@ try {
     const sheet = document.createElement('canvas'),
       ctx = sheet.getContext('2d')
     sheet.width = 2048
-    sheet.height = 1920
+    sheet.height = 2560
     ctx.imageSmoothingQuality = 'high'
     const sphere = new T.SphereGeometry(1, 16, 12),
       materials = new Map()
@@ -68,19 +68,34 @@ try {
     const leather = 0x5c3320,
       gold = 0xe5ac4e,
       dark = 0x291e1b
+    const linen = new T.MeshStandardMaterial({
+      vertexColors: true,
+      roughness: 0.92,
+      side: T.DoubleSide,
+    })
     function person(style, pose) {
-      const woman = style % 2 === 0,
+      const senone = style === 12 || style === 13,
+        noble = style >= 14
+      const woman = !senone && style % 2 === 0,
         elder = style === 2 || style === 3,
         child = style === 4 || style === 5,
         army = style === 6 || style === 7,
         actor = style === 8 || style === 9
-      const hair = elder ? 0xb3a795 : woman ? 0x36211c : 0x502f1e,
+      const hair = senone
+          ? style === 12
+            ? 0x9a5429
+            : 0xba833e
+          : elder
+            ? 0xb3a795
+            : woman
+              ? 0x36211c
+              : 0x502f1e,
         skin = woman ? 0xe4a075 : 0xc67c50
       const tunic = [
         0x30ba82, 0x30ba82, 0x904058, 0x5a7362, 0xe58755, 0x4b89af, 0xab2822, 0x972d26, 0x9c3542,
-        0x265d7a,
+        0x265d7a, 0, 0, 0x334868, 0x712b20, 0x7d2554, 0xf5dfbd,
       ][style]
-      const trim = 0xffe6bc
+      const trim = noble ? 0xe7a93b : 0xffe6bc
       const seated = pose === 9,
         push = pose === 5 || pose === 6
       const stride = [0, 1, 0, -1, 0, 1, -1, 0, 0, 0][pose]
@@ -97,7 +112,7 @@ try {
         ]
         limb(skin, [x, 0.208 + y, 0], knee, 0.027, 0.02)
         const foot = [x, 0.016 + lift, seated ? 0.103 : step - lift]
-        limb(skin, knee, foot, 0.019, 0.011)
+        limb(senone ? 0x66432f : skin, knee, foot, 0.019, 0.011)
         oval(leather, x, foot[1] - 0.006, foot[2] + 0.01, 0.017, 0.01, 0.036)
         oval(0x91512f, x, foot[1], foot[2] + 0.015, 0.016, 0.009, 0.022)
         limb(leather, foot, [x, foot[1] + 0.017, foot[2]], 0.0125, 0.013)
@@ -125,7 +140,18 @@ try {
         g.setAttribute('position', new T.Float32BufferAttribute(verts, 3))
         g.setIndex(ix)
         g.computeVertexNormals()
-        form(g, hue, 0, 0, 0, 1, 1, 1)
+        // Woven stripes with irregular yarn. Bake the cloth into every pose.
+        const colors = []
+        const thread = new T.Color(hue)
+        for (let i = 0; i < verts.length / 3; i++) {
+          const band = i % (n + 1)
+          const accent = noble && band % 12 === 2 ? gold : senone && band % 5 === 1 ? 0xc99b61 : hue
+          thread.set(accent).multiplyScalar(0.96 + 0.12 * Math.sin(band * 52 + i * 0.8))
+          colors.push(thread.r, thread.g, thread.b)
+        }
+        g.setAttribute('color', new T.Float32BufferAttribute(colors, 3))
+        const fabric = form(g, hue, 0, 0, 0, 1, 1, 1)
+        fabric.material = linen
       }
       const flare = seated ? 0.075 : 0.056 + Math.abs(stride) * (woman ? 0.041 : 0.012)
       folds(tunic, [
@@ -179,6 +205,20 @@ try {
         oval(tunic, x * 0.92, 0.29 + y, lean, 0.027, 0.032, 0.031)
         limb(tunic, [x * 0.87, 0.304 + y, lean], sleeve, 0.029, 0.026)
       }
+      if (senone) {
+        oval(0x86582e, -0.078, 0.226 + y, 0.073, 0.089, 0.125, 0.024)
+        oval(style === 12 ? 0x154252 : 0x8c4122, -0.078, 0.226 + y, 0.081, 0.082, 0.117, 0.025)
+        oval(gold, -0.078, 0.226 + y, 0.103, 0.024, 0.027, 0.014)
+        for (const s of [-1, 1])
+          oval(trim, -0.078, 0.226 + y + s * 0.058, 0.105, 0.009, 0.038, 0.004).rotation.z =
+            0.73 * s
+        limb(leather, [0.083, 0.021, 0.065], [0.083, 0.46, 0.065], 0.006)
+        limb(0xccccbd, [0.083, 0.46, 0.065], [0.083, 0.53, 0.065], 0.017, 0)
+      }
+      if (noble) {
+        oval(0x7b193c, 0, 0.252 + y, -0.04, 0.075, 0.096, 0.025)
+        oval(gold, 0, 0.338 + y, 0.008, 0.042, 0.009, 0.033)
+      }
       if (army) {
         oval(0x966437, 0, 0.273 + y, 0.008, 0.066, 0.059, 0.048)
         oval(0x872820, -0.073, 0.228 + y, 0.109, 0.074, 0.11, 0.015)
@@ -210,6 +250,13 @@ try {
       oval(actor ? dark : 0x8c4231, 0, h - 0.021, z + 0.033, 0.009, actor ? 0.008 : 0.002, 0.004)
       oval(army ? 0xaf7a39 : hair, 0, h + 0.023, z - 0.006, 0.042, 0.034, 0.045)
       oval(hair, 0, h - 0.003, z - 0.027, 0.034, 0.038, 0.023)
+      if (senone) {
+        oval(hair, 0, h - 0.006, z - 0.042, 0.044, 0.058, 0.022)
+        for (const side of [-1, 1])
+          oval(hair, 0.017 * side, h - 0.016, z + 0.033, 0.019, 0.006, 0.008).rotation.z =
+            -0.42 * side
+      }
+      if (noble) oval(gold, 0, h + 0.022, z - 0.005, 0.043, 0.005, 0.046)
       if (army) oval(0xbd2e23, 0, h + 0.057, z - 0.012, 0.009, 0.013, 0.044)
       else if (woman) {
         oval(hair, 0, h + 0.015, z - 0.053, 0.03, 0.03, 0.028)
@@ -255,9 +302,9 @@ try {
       }
       oval(coat, 0, 0.17, -0.165, 0.013, 0.029, 0.014)
     }
-    for (let style = 0; style < 12; style++)
+    for (let style = 0; style < 16; style++)
       for (let pose = 0; pose < 10; pose++) {
-        if (style < 10) person(style, pose)
+        if (style < 10 || style >= 12) person(style, pose)
         else animal(style === 10, pose)
         for (let dir = 0; dir < 8; dir++) {
           group.rotation.y = (dir * Math.PI) / 4

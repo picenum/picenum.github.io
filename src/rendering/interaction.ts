@@ -49,6 +49,11 @@ export function interact(position: T.Vector3, task: Task, id: number, time: numb
         y = floor(b)
         break
       }
+      if (level < 4) {
+        step(0, 0.84, 0.025)
+        step(0, 0.53, 0.065)
+        step(0, 0.345, 0.078)
+      }
       if (level === 4 && id % 2) {
         x = -0.533
         step(x, 0.96)
@@ -146,8 +151,8 @@ export function interact(position: T.Vector3, task: Task, id: number, time: numb
     case 'well': {
       front = false
       const a = Math.atan2(px, pz) + lane
-      x = 0.36 * Math.sin(a)
-      z = 0.36 * Math.cos(a)
+      x = 0.438 * Math.sin(a)
+      z = 0.438 * Math.cos(a)
       yaw += a
       break
     }
@@ -161,8 +166,18 @@ export function interact(position: T.Vector3, task: Task, id: number, time: numb
       break
     case 'market':
     case 'shop':
+      if (task.purpose === 'work') {
+        // Walk round the counter and face the customer from the stall.
+        const aisle = id % 2 ? -0.89 : 0.89
+        step(aisle, 0.83)
+        step(aisle, 0.036)
+        x = id % 2 ? -0.265 : 0.265
+        z = 0.067
+        yaw = angle
+        break
+      }
       x = talk ? sign * 0.139 + ((Math.min(id, task.partner!) % 3) - 1) * 0.414 : lane * 2
-      z = talk ? 0.883 : 0.79
+      z = talk ? 0.883 : 0.733
       if (talk) yaw = angle - (sign * Math.PI) / 2
       break
     case 'temple': {
@@ -287,7 +302,7 @@ export function interact(position: T.Vector3, task: Task, id: number, time: numb
   const fraction = lengths[i] ? remaining / lengths[i] : 1
   const local = (j: number) => from[j] + (to[j] - from[j]) * fraction
   position.set(c.x + cs * local(0) + sn * local(1), local(2), c.z + cs * local(1) - sn * local(0))
-  if (b.kind === 'field' || b.kind === 'theater')
+  if ((b.kind === 'field' && b.deck === undefined) || b.kind === 'theater')
     position.y = Math.max(
       b.kind === 'field' ? -Infinity : position.y,
       height(position.x, position.z) + (b.kind === 'field' ? 0.085 : 0.03),

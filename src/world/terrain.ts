@@ -1,7 +1,10 @@
 export type Point = { x: number; z: number }
 export const cell = (x: number, z: number): Point => ({ x: Math.floor(x), z: Math.floor(z) })
-export const limit = 150
-export const backdrop = 650
+// Source surveys and channel coordinates use ten-metre units.
+export const cellMeters = 15
+export const surveyScale = cellMeters / 10
+export const limit = 1500 / cellMeters
+export const backdrop = 6500 / cellMeters
 export const clamp = (n: number, min = 0, max = 1) => Math.max(min, Math.min(max, n))
 export const mix = (a: number, b: number, t: number) => a + (b - a) * t
 export function hash(x: number, z: number) {
@@ -55,7 +58,7 @@ export const terrain = {
   id: 'asculum',
   seed: 725,
   version: dem
-    ? 'scarps-1' + dem.version + (rivers?.version ?? '') + (farDem?.version ?? '')
+    ? 'grid-15m-1' + dem.version + (rivers?.version ?? '') + (farDem?.version ?? '')
     : 'dev-1',
   provisional: !dem || !rivers,
 }
@@ -84,7 +87,7 @@ function smooth(g: Dem) {
 }
 const nearSurface = dem && smooth(dem),
   farSurface = farDem && smooth(farDem)
-export function base(x: number, z: number) {
+function surveyBase(x: number, z: number) {
   if (dem) {
     const near = gridSample(dem, nearSurface, x, z)
     const far = farDem ? gridSample(farDem, farSurface, x, z) : near
@@ -112,7 +115,7 @@ const bucket = (x: number, z: number) => Math.floor(x / 4) * 1000 + Math.floor(z
 const paths = (name: string) =>
   rivers.paths.filter((p) => p.name === name).flatMap((p) => p.coordinates)
 function channel(points: number[][], width: number, cut: number, outlet?: number) {
-  const raw = points.map(([x, z]) => base(x, z) - cut)
+  const raw = points.map(([x, z]) => surveyBase(x, z) - cut)
   const levels = raw.map((_, i) => {
     const window = raw.slice(Math.max(0, i - 12), i + 13)
     return window.reduce((a, b) => a + b) / window.length
@@ -138,7 +141,7 @@ function channel(points: number[][], width: number, cut: number, outlet?: number
       }
   }
 }
-export function river(x: number, z: number) {
+function surveyRiver(x: number, z: number) {
   let bank = 7,
     water = -Infinity
   const lines = channels.get(bucket(x, z))
@@ -160,10 +163,10 @@ if (rivers) {
   channel(paths('Fiume Tronto'), 1.14, 1.52)
   const stream = paths('Torrente Castellano')
   const [x, z] = stream[stream.length - 1]
-  channel(stream, 0.78, 0.86, river(x, z).water)
+  channel(stream, 0.78, 0.86, surveyRiver(x, z).water)
 }
-export const bank = (x: number, z: number) => river(x, z).bank
-export const waterLevel = (x: number, z: number) => river(x, z).water
+const surveyBank = (x: number, z: number) => surveyRiver(x, z).bank
+
 function ease(value: number) {
   const t = clamp(value)
   return t * t * (3 - 2 * t)
@@ -180,26 +183,45 @@ function shoulder(x: number, z: number) {
   const id = x * 2048 + z
   const cached = shoulders.get(id)
   if (cached !== undefined) return cached
-  const ground = base(x, z)
+  const ground = surveyBase(x, z)
   let rise = 0
   for (const [dx, dz] of offsets) {
-    const diff = base(x + dx, z + dz) - ground
-    if (diff > rise && bank(x + dx / 2, z + dz / 2) > 1 && bank(x + dx, z + dz) > 3) rise = diff
+    const diff = surveyBase(x + dx, z + dz) - ground
+    if (diff > rise && surveyBank(x + dx / 2, z + dz / 2) > 1 && surveyBank(x + dx, z + dz) > 3)
+      rise = diff
   }
   const lift = rise * ease((rise - 1.25) / 1.7)
   shoulders.set(id, lift)
   return lift
 }
-export function height(x: number, z: number, r = river(x, z)) {
+function surveyHeight(x: number, z: number, r = surveyRiver(x, z)) {
   const d = r.bank
   if (d <= 0) return r.water + d * 0.25 - 0.045
-  const ground = base(x, z)
+  const ground = surveyBase(x, z)
   if (d >= 7) return ground
   const lift = sample(shoulder, x, z) * clamp((7 - d) / 7)
   const rim = mix(Math.max(ground, r.water + 0.45), ground, ease((d - 1.55) / 1.05))
   const plain = mix(r.water - 0.045, rim, ease(d / 1.55))
   // Retain a narrow toe at the waterline and concentrate the rise above it.
   return plain + lift * ease((d - 0.55) / 1.15)
+}
+// Transform only the simulation boundary, preserving physical grades, channels and rims.
+export function base(x: number, z: number) {
+  return surveyBase(x * surveyScale, z * surveyScale) / surveyScale
+}
+export function river(x: number, z: number) {
+  const r = surveyRiver(x * surveyScale, z * surveyScale)
+  return { bank: r.bank / surveyScale, water: r.water / surveyScale }
+}
+export const bank = (x: number, z: number) => river(x, z).bank
+export const waterLevel = (x: number, z: number) => river(x, z).water
+export function height(x: number, z: number, r = river(x, z)) {
+  return (
+    surveyHeight(x * surveyScale, z * surveyScale, {
+      bank: r.bank * surveyScale,
+      water: r.water * surveyScale,
+    }) / surveyScale
+  )
 }
 export function rocky(x: number, z: number) {
   return Math.hypot(x, z) > 9 && noise(x * 0.17, z * 0.17) > 0.87

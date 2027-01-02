@@ -6,7 +6,7 @@ import { joins, roadPlan } from './roads'
 import { district } from './population'
 import { start } from './world'
 
-const river: Building = { kind: 'bridge', turn: 0, x: 24, z: 24 }
+const river: Building = { kind: 'bridge', turn: 0, x: 16, z: 16 }
 const road = (x: number, z: number): Building => ({ x, z, turn: 2, kind: 'road' })
 it('costruisce un impalcato orizzontale e smonta anche le arcate lontane dalla selezione', () => {
   const w = start()

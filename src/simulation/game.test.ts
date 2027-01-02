@@ -247,25 +247,44 @@ it('mantiene continua la diagonale accanto a una facciata obliqua in entrambi gl
   expect(planned).toEqual(road)
   expect(roadIssue([b], balance.stock, planned)).toBeNull()
 })
-it('costruisce e rimuove il tempio inclinato con un solo pagamento e senza basi residue', async () => {
-  const { foundation, price } = await import('./construction')
-  const { toggleRemoval, cancel } = await import('../ui/store')
-  const w = start(),
-    lot = { ...house, kind: 'temple' as const, x: -45, z: 12, turn: 1 }
-  expect(foundation(lot)).toBe('arcades')
-  expect(price(lot)).toBeGreaterThan(specs.temple.cost)
-  const size = w.buildings.length
-  expect(place(w.buildings, { gold: price(lot) - 1 }, lot)).toBe(false)
-  expect(w.buildings).toHaveLength(size)
-  expect(place(w.buildings, w.stock, lot)).toBe(true)
-  expect(w.stock.gold).toBe(balance.stock.gold - price(lot))
-  expect(w.buildings).toHaveLength(size + 1)
+it('costruisce il piano a parte, ospita un tempio obliquo e conserva le arcate dopo la demolizione', async () => {
+  const { price, terracePlan } = await import('./construction')
+  const { dismantle } = await import('./crossings')
+  const lot = { ...house, kind: 'temple' as const, x: -30, z: 8, turn: 1 }
+  const base = terracePlan({ x: -31, z: 7 }, { x: -27, z: 11 })
+  const stock = { gold: 1000 },
+    list: Building[] = []
+  expect(validate(list, stock, lot)).toBe('needTerrace')
+  expect(place(list, { gold: price(base) - 1 }, base)).toBe(false)
+  expect(place(list, stock, base)).toBe(true)
+  expect(validate(list, stock, { ...lot, x: -29 })).toBe('partialTerrace')
+  expect(place(list, stock, lot)).toBe(true)
+  expect(stock.gold).toBe(1000 - price(base) - specs.temple.cost)
+  expect(dismantle(list, list[0])).toEqual(list)
+  const free = dismantle(list, list[1])
+  expect(free).toEqual([list[0]])
+  expect(dismantle(free, free[0])).toEqual([])
+})
+it('prepara due angoli e lascia attraversare il pianoro alla rete stradale', async () => {
+  const { roadPlan, placeRoads, joins } = await import('./roads')
+  const { draft, cancel } = await import('../ui/store')
+  const { lineLevel } = await import('../rendering/buildings')
+  const w = start()
   useGame.setState({ world: w })
-  toggleRemoval()
-  pick(lot, true, lot)
+  choose('terrace')
+  pick({ x: -30, z: 8 }, true)
+  pick({ x: -28, z: 11 }, true)
+  expect(draft(useGame.getState())?.extent).toEqual({ w: 3, d: 4 })
   confirmBuild()
-  expect(useGame.getState().world.buildings).toHaveLength(size)
-  expect(validate(useGame.getState().world.buildings, w.stock, lot)).toBeNull()
+  const { buildings, stock } = useGame.getState().world
+  const route = roadPlan({ x: -31, z: 9 }, { x: -27, z: 9 }, 2, buildings)
+  expect(route).toHaveLength(5)
+  expect(placeRoads(buildings, stock, route)).toBe(true)
+  const crossing = buildings.slice(-5)
+  expect(new Set(crossing.slice(1, -1).map(lineLevel)).size).toBe(1)
+  expect(crossing[2].deck).toBeDefined()
+  const edges = joins(buildings)
+  for (let i = 1; i < 5; i++) expect(edges.get(crossing[i - 1])).toContain(crossing[i])
   cancel()
 })
 it('permette a strade e mura di risalire anche i versanti più ripidi', async () => {
@@ -274,7 +293,7 @@ it('permette a strade e mura di risalire anche i versanti più ripidi', async ()
     const route = roadPlan({ x: -46, z: 6 }, { x: -46, z: 19 }, 0, [], kind)
     expect(route).toHaveLength(14)
     expect(roadIssue([], balance.stock, route)).toBeNull()
-    expect(validate([], balance.stock, { kind, turn: 0, x: -45, z: 39 })).toBeNull()
+    expect(validate([], balance.stock, { kind, turn: 0, x: -30, z: 25 })).toBeNull()
   }
 })
 
@@ -434,4 +453,37 @@ it('blocca il raccordo che attraverserebbe lo spigolo della casa fra due nodi li
   expect(validate([a], balance.stock, lot)).toBeNull()
   expect(validate([a, b], balance.stock, lot)).toBe('occupied')
   expect(validate([lot, a], balance.stock, b)).toBe('occupied')
+})
+
+it('unisce più aree anche a L, rialza la strada esistente e verifica tutti gli angoli del lotto', async () => {
+  const { terracePlan, deckHeight } = await import('./construction')
+  const list: Building[] = [],
+    stock = { gold: 4000 }
+  const parts = [
+    terracePlan({ x: -31, z: 7 }, { x: -30, z: 11 }),
+    terracePlan({ x: -29, z: 7 }, { x: -27, z: 11 }),
+  ]
+  parts.sort((a, b) => deckHeight(a) - deckHeight(b))
+  expect(place(list, stock, parts[0])).toBe(true)
+  expect(place(list, stock, { kind: 'road', x: parts[0].x, z: 11, turn: 2 })).toBe(true)
+  const old = list[1]
+  expect(place(list, stock, parts[1])).toBe(true)
+  expect(old.deck).toBeLessThan(list[1].deck!)
+  expect(new Set(list.map((a) => a.deck)).size).toBe(1)
+  const oblique: Building = { kind: 'house', x: -30, z: 8, turn: 1 }
+  expect(place(list, stock, oblique)).toBe(true)
+  expect(list.at(-1)?.deck).toBe(list[0].deck)
+  expect(place(list, stock, terracePlan({ x: -26, z: 7 }, { x: -25, z: 8 }))).toBe(true)
+  expect(validate(list, stock, { ...house, x: -27, z: 8 })).toBe('partialTerrace')
+  expect(place(list, stock, { ...house, x: -27, z: 7 })).toBe(true)
+  expect(new Set(list.map((a) => a.deck)).size).toBe(1)
+})
+it('il raccordo raggiunge la quota del piano al bordo, in entrambi i versi', async () => {
+  const { walkHeight } = await import('../rendering/buildings')
+  const a: Building = { kind: 'road', x: 0, z: 0, turn: 2 }
+  const b: Building = { ...a, x: 1, deck: 2 }
+  for (const t of [0.5, 0.75, 1]) {
+    expect(walkHeight(a, b, 1, 2, t)).toBe(2)
+    expect(walkHeight(b, a, 2, 1, 1 - t)).toBe(2)
+  }
 })

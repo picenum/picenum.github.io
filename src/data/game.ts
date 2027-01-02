@@ -144,17 +144,18 @@ export const types = [
   'tavern',
   'sheepfold',
   'weaver',
+  'terrace',
 ] as const
 export type Kind = (typeof types)[number]
 export const categories = {
-  settlement: ['house', 'road', 'wall', 'gate', 'bridge', 'plaza'],
+  settlement: ['house', 'road', 'wall', 'gate', 'bridge', 'terrace'],
   foodcraft: ['bakery', 'press', 'winery', 'butcher'],
   farming: ['farm', 'field', 'orchard', 'vineyard', 'pigsty', 'sheepfold'],
   industry: ['forest', 'quarry', 'pit', 'mine'],
   craft: ['carpenter', 'smith', 'goldsmith', 'potter', 'sculptor', 'weaver'],
   safety: ['watch', 'engineers', 'tower', 'barracks', 'fort'],
   trading: ['market', 'shop', 'store', 'depot', 'granary', 'tavern'],
-  services: ['well', 'baths', 'clinic', 'school', 'library'],
+  services: ['well', 'baths', 'clinic', 'school', 'library', 'plaza'],
   culture: ['forum', 'shrine', 'temple', 'actors', 'theater', 'odeon'],
 } satisfies Record<string, Kind[]>
 export type Category = keyof typeof categories
@@ -173,6 +174,8 @@ export const civic = {
   odeon: 'odeon',
 } as const
 export type Building = {
+  extent?: { w: number; d: number }
+  deck?: number
   pavement?: number
   paving?: Building[]
   restored?: boolean
@@ -190,6 +193,7 @@ function def(w: number, d: number, cost: number, jobs = 0, capacity = 0) {
 export const amenities = ['road', 'well', 'market', 'shop', 'baths'] as const
 export const bedsPerLevel = 4
 export const specs = {
+  terrace: def(1, 1, 7),
   bakery: def(2, 2, 48, 2),
   press: def(2, 2, 60, 2),
   vineyard: def(3, 2, 40, 2),
@@ -252,7 +256,8 @@ export const balance = {
   stepMs: 8000,
   regrow: 30,
 }
-export function size({ kind, turn }: Building) {
+export function size({ kind, turn, extent }: Building) {
+  if (kind === 'terrace' && extent) return extent
   const { w, d } = specs[kind]
   return turn % 4 === 2 ? { w: d, d: w } : { w, d }
 }

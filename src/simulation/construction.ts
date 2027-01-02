@@ -1,19 +1,19 @@
-import { steps, type Building, type Treasury, center, linear, specs } from '../data/game'
-import { height, bank, slope, limit, type Point } from '../world/terrain'
+import { key, steps, type Building, type Treasury, center, size, linear, specs } from '../data/game'
+import { height, bank, slope, limit, surveyScale, type Point } from '../world/terrain'
 export const rules = {
   rockGrade: 0.72,
   levelGrade: 0.28,
-  levelRise: 0.55,
+  levelRise: 0.55 / surveyScale,
   stairs: 0.38,
   roadRadius: 0.355,
   theaterRise: 0.36,
-  shore: 0.85,
+  shore: 0.85 / surveyScale,
 }
 
 // All line pieces reserve one grid cell. Lots use their rotated rectangle.
 export function footprint(b: Building) {
   const { x, z } = center(b),
-    { w, d } = specs[b.kind]
+    { w, d } = b.kind === 'terrace' ? size(b) : specs[b.kind]
   const angle = linear(b.kind) ? 0 : (b.turn * Math.PI) / 4
   const c = Math.cos(angle),
     s = Math.sin(angle)
@@ -42,6 +42,7 @@ function touchesRoad(lot: Building, road: Building) {
   return side * side + front * front < rules.roadRadius ** 2 - 1e-7
 }
 export function overlaps(a: Building, b: Building) {
+  if ((a.kind === 'terrace') !== (b.kind === 'terrace')) return false
   if (obliqueLot(a) && ordinaryRoad(b)) return touchesRoad(a, b)
   if (obliqueLot(b) && ordinaryRoad(a)) return touchesRoad(b, a)
   return intersects(footprint(a), footprint(b))
@@ -109,7 +110,6 @@ export function bounds(b: Building) {
     }
   return { lo, hi, grade, shore }
 }
-export const monumental = (b: Building) => ['temple', 'forum'].includes(b.kind)
 export function hillside(b: Building) {
   const { x, z, c, s } = footprint(b)
   // The cavea is behind the stage along the local positive Z axis.
@@ -117,25 +117,109 @@ export function hillside(b: Building) {
     [-1, 0, 1].reduce((h, u) => h + height(x + u * c + v * s, z - u * s + v * c), 0) / 3
   return row(1.45) - row(-0.9) >= rules.theaterRise
 }
-export function foundation(b: Building, site?: ReturnType<typeof bounds>) {
-  if (
-    linear(b.kind) ||
-    b.kind === 'bridge' ||
-    b.kind === 'gate' ||
-    b.kind === 'field' ||
-    b.kind === 'theater' ||
-    b.kind === 'tower'
+export function slopeLot(b: Building, site = bounds(b)) {
+  return (
+    !linear(b.kind) &&
+    !['terrace', 'field', 'theater', 'tower', 'plaza', 'gate', 'bridge'].includes(b.kind) &&
+    (site.grade > rules.levelGrade || site.hi - site.lo > rules.levelRise)
   )
-    return null
-  const { grade, hi, lo } = site ?? bounds(b)
-  if (grade <= rules.levelGrade && hi - lo <= rules.levelRise) return null
-  return monumental(b) ? 'arcades' : 'earthwork'
+}
+// The platform and the upper layer have separate lifetimes. No ground
+// modification or price is implicit when placing a building.
+export function platformAt(list: Building[], b: Building) {
+  if (b.kind === 'terrace') return
+  const p = footprint(b)
+  return list.find((a) => a.kind === 'terrace' && intersects(footprint(a), p))
+}
+export const coping = 0.09
+export function deckHeight(base: Building) {
+  return base.deck ?? bounds(base).hi + coping
+}
+// A shared edge joins two pours. A common corner is not a connection.
+function adjacent(a: Building, b: Building) {
+  const u = size(a),
+    v = size(b)
+  const dx = Math.min(a.x + u.w, b.x + v.w) - Math.max(a.x, b.x)
+  const dz = Math.min(a.z + u.d, b.z + v.d) - Math.max(a.z, b.z)
+  return (dx === 0 && dz > 0) || (dz === 0 && dx > 0)
+}
+export function onPlatform(list: Building[], b: Building): Building {
+  if (b.kind === 'terrace') {
+    if (size(b).w > 12 || size(b).d > 12) return b
+    let deck = bounds(b).hi + coping
+    for (const a of list)
+      if (a.kind === 'terrace' && adjacent(a, b)) deck = Math.max(deck, deckHeight(a))
+    return { ...b, deck }
+  }
+  const base = platformAt(list, b)
+  return base ? { ...b, deck: deckHeight(base) } : b
+}
+export function platformGrid(list: Building[]) {
+  const map = new Map<number, number>()
+  for (const a of list)
+    if (a.kind === 'terrace') {
+      const { w, d } = size(a),
+        y = deckHeight(a)
+      for (let i = 0; i < w; i++) for (let j = 0; j < d; j++) map.set(key(a.x + i, a.z + j), y)
+    }
+  return map
+}
+function supported(list: Building[], b: Building, base: Building) {
+  const lot = footprint(b),
+    deck = footprint(base)
+  if (
+    Math.abs(deck.x - lot.x) + lot.rx <= deck.rx + 1e-7 &&
+    Math.abs(deck.z - lot.z) + lot.rz <= deck.rz + 1e-7
+  )
+    return true
+  const cells = platformGrid(list)
+  for (let x = Math.floor(lot.x - lot.rx); x < Math.ceil(lot.x + lot.rx); x++)
+    for (let z = Math.floor(lot.z - lot.rz); z < Math.ceil(lot.z + lot.rz); z++) {
+      if (cells.get(key(x, z)) === deckHeight(base)) continue
+      if (intersects(lot, footprint({ kind: 'road', x, z, turn: 0 }))) return false
+    }
+  return true
+}
+// Extending uphill raises the entire connected surface and its occupants.
+// Replace records so the previous world (including its paving) stays intact.
+function extend(list: Building[], b: Building) {
+  const deck = deckHeight(b)
+  const lower = list.filter((a) => a.kind === 'terrace' && deckHeight(a) < deck)
+  const connected = new Set([b])
+  for (const a of connected) for (const other of lower) if (adjacent(a, other)) connected.add(other)
+  if (connected.size === 1) return
+  const raised = platformGrid([...connected])
+  for (const [i, a] of list.entries()) {
+    if (a.kind === 'terrace') {
+      if (connected.has(a)) list[i] = { ...a, deck }
+    } else if (
+      a.deck !== undefined &&
+      raised.has(key(Math.floor(center(a).x), Math.floor(center(a).z)))
+    ) {
+      list[i] = {
+        ...a,
+        deck,
+        paving: a.paving?.map((r) => ({ ...r, deck, pavement: deck + 0.096 })),
+      }
+    }
+  }
+}
+export function platformBusy(list: Building[], b: Building) {
+  return b.kind === 'terrace' && list.some((a) => a !== b && intersects(footprint(b), footprint(a)))
+}
+export function terracePlan(a: Point, b: Point): Building {
+  return {
+    kind: 'terrace',
+    x: Math.min(a.x, b.x),
+    z: Math.min(a.z, b.z),
+    turn: 0,
+    extent: { w: Math.abs(a.x - b.x) + 1, d: Math.abs(a.z - b.z) + 1 },
+  }
 }
 export function price(b: Building) {
-  const { w, d, cost } = specs[b.kind]
-  if (!monumental(b)) return cost
-  const site = bounds(b)
-  return cost + (foundation(b, site) ? Math.ceil(w * d * (3 + 6 * (site.hi - site.lo))) : 0)
+  if (b.kind !== 'terrace') return specs[b.kind].cost
+  const { w, d } = size(b)
+  return specs.terrace.cost * w * d
 }
 export function validate(
   list: Building[],
@@ -148,9 +232,15 @@ export function validate(
   | 'water'
   | 'shore'
   | 'needsHill'
+  | 'needTerrace'
+  | 'partialTerrace'
+  | 'tooWide'
   | 'needsWall'
   | 'needsJunction'
   | null {
+  if (b.kind === 'terrace' && (size(b).w > 12 || size(b).d > 12)) return 'tooWide'
+  const base = platformAt(list, b)
+  if (base && (b.kind === 'theater' || !supported(list, b, base))) return 'partialTerrace'
   if (b.kind === 'tower' || b.kind === 'plaza') {
     if (Math.min(b.x, b.z) < -limit || Math.max(b.x, b.z) + specs[b.kind].w > limit)
       return 'outside'
@@ -176,11 +266,12 @@ export function validate(
   }
   const { x, z, rx, rz } = footprint(b)
   if (Math.abs(x) + rx > limit + 1e-7 || Math.abs(z) + rz > limit + 1e-7) return 'outside'
-  if (list.some((a) => overlaps(a, b))) return 'occupied'
+  if (platformBusy(list, b) || list.some((a) => overlaps(a, b))) return 'occupied'
   if (obstructsRoad(list, b)) return 'occupied'
   const site = bounds(b)
   const terrainIssue = checkSite(site)
   if (terrainIssue) return terrainIssue
+  if (!base && slopeLot(b, site)) return 'needTerrace'
   if (b.kind === 'theater' && !hillside(b)) return 'needsHill'
   if (stock.gold < price(b)) return 'poor'
   return null
@@ -192,17 +283,27 @@ export function checkSite({ shore }: ReturnType<typeof bounds>) {
 }
 export function place(list: Building[], stock: Treasury, b: Building) {
   if (validate(list, stock, b)) return false
+  b = onPlatform(list, b)
   stock.gold -= price(b)
+  if (b.kind === 'terrace') extend(list, b)
   if (b.kind === 'tower' || b.kind === 'plaza') {
     const old = list.filter((a) => overlaps(a, b))
     for (const a of old) list.splice(list.indexOf(a), 1)
     if (b.kind === 'plaza') {
       const paving: Building[] = []
-      const pavement = bounds(b).hi + 0.096
+      const pavement = (b.deck ?? bounds(b).hi) + 0.096
       for (let x = b.x; x < b.x + 3; x++)
         for (let z = b.z; z < b.z + 3; z++) {
           const road = old.find((a) => a.x === x && a.z === z)
-          paving.push({ kind: 'road', pavement, x, z, turn: road?.turn ?? 0, restored: !!road })
+          paving.push({
+            kind: 'road',
+            pavement,
+            deck: b.deck,
+            x,
+            z,
+            turn: road?.turn ?? 0,
+            restored: !!road,
+          })
         }
       list.push({ ...b, paving })
     } else list.push({ ...b, turn: 0 })

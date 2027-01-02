@@ -4,6 +4,7 @@ import { treeBatch, type Crown } from './trees'
 import { type Building } from '../data/game'
 
 import { sites, type Clearing } from '../world/forest'
+import { platformGrid } from '../simulation/construction'
 import { occupancy } from '../simulation/roads'
 import { steepCells } from '../world/slopes'
 import { Kit } from './shapes'
@@ -12,7 +13,7 @@ import { Kit } from './shapes'
 function split(x: number, z: number, step: number) {
   return (
     step > 0.375 &&
-    ((step > 1.5 && Math.max(Math.abs(x), Math.abs(z)) < 156) ||
+    ((step > 1.5 && Math.max(Math.abs(x), Math.abs(z)) < limit + 6) ||
       bank(x, z) < 0.71 * step + (step > 0.75 ? 1.8 : 1.55))
   )
 }
@@ -229,9 +230,9 @@ export function landscape() {
     add(xyz, colors, triangles, soil)
     if (wet.length) add(water, blues, wet, stream)
   }
-  for (let x = -672; x < 672; x += 96)
-    for (let z = -672; z < 672; z += 96) {
-      const span = Math.max(Math.abs(x + 48), Math.abs(z + 48)) < 192 ? 24 : 96
+  for (let x = -480; x < 480; x += 96)
+    for (let z = -480; z < 480; z += 96) {
+      const span = Math.max(Math.abs(x + 48), Math.abs(z + 48)) < 144 ? 24 : 96
       for (let i = 0; i < 96; i += span)
         for (let j = 0; j < 96; j += span) chunk(x + i, z + j, span)
     }
@@ -247,10 +248,12 @@ export function vegetation(
   const crowns = new Map<number, Crown[]>()
   const interactive: Crown[] = []
   const groups = new Map<number, Kit>()
-  const occupied = occupancy(buildings)
+  const occupied = occupancy(buildings),
+    decks = platformGrid(buildings)
   for (const { i, x, z, v, id, playable, tree, rock, h } of sites) {
     if ((!playable || rock || !tree) && hash(i, 42) > density) continue
-    if (playable && (occupied.has(id) || (tree && !rock && id in cleared))) continue
+    if (playable && (occupied.has(id) || decks.has(id) || (tree && !rock && id in cleared)))
+      continue
     // Smaller batches around the village let the camera cull trees behind it.
     const central = Math.max(Math.abs(x), Math.abs(z)) < 65
     const span = central ? 22 : 65

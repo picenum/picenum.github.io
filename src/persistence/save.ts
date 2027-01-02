@@ -36,6 +36,30 @@ export function compatible(w: World) {
     w.cycle >= 0 &&
     Number.isSafeInteger(w.lastLoss) &&
     w.lastLoss >= 0 &&
+    Number.isInteger(w.lastTheft) &&
+    w.lastTheft >= 0 &&
+    w.lastTheft <= 12 &&
+    !!w.districts &&
+    Object.values(w.districts).every(
+      (h) =>
+        Number.isInteger(h?.level) &&
+        h.level >= 0 &&
+        h.level <= 6 &&
+        [h.prestige, h.crime].every((v) => Number.isInteger(v) && v >= 0 && v <= 100),
+    ) &&
+    (w.incursion === null ||
+      (Number.isInteger(w.incursion?.start) &&
+        w.incursion.start <= w.cycle &&
+        w.incursion.start >= 0 &&
+        Number.isInteger(w.incursion.target) &&
+        (w.incursion.retreat === undefined ||
+          (Number.isInteger(w.incursion.retreat) &&
+            w.incursion.retreat >= w.incursion.start &&
+            w.incursion.retreat <= w.cycle)) &&
+        Array.isArray(w.incursion.path) &&
+        w.incursion.path.length >= 2 &&
+        w.incursion.path.length <= 55 &&
+        w.incursion.path.every((p) => Number.isInteger(p?.x) && Number.isInteger(p?.z)))) &&
     !!w.conditions &&
     Object.values(w.conditions).every((c) =>
       [c?.fire, c?.wear, c?.illness].every((v) => Number.isInteger(v) && v >= 0 && v <= 100),
@@ -47,6 +71,13 @@ export function compatible(w: World) {
     w.buildings.every(
       (b) =>
         types.includes(b.kind) &&
+        (b.deck === undefined || Number.isFinite(b.deck)) &&
+        (b.kind === 'terrace'
+          ? b.turn === 0 &&
+            [b.extent?.w ?? 1, b.extent?.d ?? 1].every(
+              (v) => Number.isInteger(v) && v >= 1 && v <= 12,
+            )
+          : !b.extent) &&
         (!b.paving ||
           (b.kind === 'plaza' &&
             Array.isArray(b.paving) &&

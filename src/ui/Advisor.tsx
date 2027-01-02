@@ -1,3 +1,4 @@
+import { classes } from '../simulation/neighborhood'
 import { stage } from '../simulation/life'
 import { key, storageFor, danger, cultureServices, goods, prices, type Order } from '../data/game'
 import { services } from '../simulation/services'
@@ -55,6 +56,7 @@ export function Advisor() {
               ['taxes', r.taxes],
               ['wages', -r.paid],
               ['loss', -r.loss],
+              ['theft', -r.theft],
               ['sales', r.sales],
               ['purchases', -r.purchases],
               ['net', income],
@@ -114,7 +116,39 @@ export function Advisor() {
             {it.weddings} {w.census.weddings} · {it.births} {w.census.births} · {it.deaths}{' '}
             {w.census.deaths}
           </small>
+          <small>{it.populationHelp}</small>
+          <h3>{it.classes}</h3>
+          {classes.map((c, i) => (
+            <div className="row" key={c}>
+              {it[c]}
+              <b>{r.society.counts[i]}</b>
+            </div>
+          ))}
+          <small>{it.classHelp}</small>
+          <small>
+            {it.rents} · {r.rents} {it.gold}
+          </small>
           <h3>{it.safety}</h3>
+          <p>
+            {it.crime} · {r.society.crime}% · {it.theft} · {w.lastTheft} {it.gold}
+          </p>
+          <small>{it.crimeHelp}</small>
+          {r.houses
+            .filter((h) => (w.districts[key(h.x, h.z)]?.crime ?? 0) >= 70)
+            .map((h) => (
+              <button
+                key={key(h.x, h.z)}
+                className="action"
+                onClick={() => {
+                  view.target.set(h.x + 1, 0, h.z + 1)
+                  view.radius = 9
+                  view.dirty = true
+                  set({ selected: h, panel: null })
+                }}
+              >
+                {it.crime} · {w.districts[key(h.x, h.z)].crime}% · {it.visit}
+              </button>
+            ))}
           {r.emergencies.size > 0 && (
             <strong className="bad">
               {it.alerts} · {r.emergencies.size}
@@ -138,6 +172,7 @@ export function Advisor() {
             {it.defense} · {r.guarded.size}/{r.houses.length} · {it.raid}{' '}
             {danger.raidPeriod - (w.cycle % danger.raidPeriod)}
           </p>
+          <small>{it.raidHelp}</small>
           <small>
             {it.loss} · {w.lastLoss} {it.gold}
           </small>

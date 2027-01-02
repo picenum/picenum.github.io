@@ -1,47 +1,28 @@
-import { hip, plaster, stucco, terracotta, wheat, straw } from './masonry'
+import {
+  stoneBlocks,
+  boards,
+  cloth,
+  stoneFinish,
+  timberFinish,
+  fabricFinish,
+  hip,
+  plaster,
+  stucco,
+  terracotta,
+  wheat,
+  straw,
+} from './masonry'
 import type { Building } from '../data/game'
 import * as T from 'three'
 const cube = new T.BoxGeometry()
-// Each of the four slopes can taper into open ground. Neighbouring lots
-// and roads keep a tight edge. At most sixteen shared geometries.
-const banks = new Map<number, T.BufferGeometry>()
-const dirt = new T.MeshStandardMaterial({ vertexColors: true, roughness: 1 })
-function earthBank(mask: number) {
-  const existing = banks.get(mask)
-  if (existing) return existing
-  const bank = new T.BoxGeometry(1, 1, 1, 6, 4, 6)
-  const vertices = bank.attributes.position
-  const earthColors = []
-  for (let i = 0; i < vertices.count; i++) {
-    const y = vertices.getY(i) + 0.5,
-      x = vertices.getX(i),
-      z = vertices.getZ(i)
-    const grain = Math.sin(x * 53 + y * 27 + z * 81)
-    const slope = (side: number) =>
-      0.96 + 0.04 * (1 - y) + (mask & side ? 0.48 : 0) * Math.pow(1 - y, 1.3) * (1 + grain * 0.08)
-    vertices.setXYZ(
-      i,
-      x * slope(x < 0 ? 8 : 2),
-      y - 0.5 + 0.021 * grain * Math.sin(y * Math.PI),
-      z * slope(z < 0 ? 4 : 1),
-    )
-    const shade = new T.Color(
-      ['#82765b', '#8b8355', '#8c7557', '#978559', '#99985c'][Math.round(y * 4)],
-    )
-    shade.multiplyScalar(0.94 + grain * 0.21)
-    earthColors.push(shade.r, shade.g, shade.b)
-  }
-  bank.setAttribute('color', new T.Float32BufferAttribute(earthColors, 3))
-  bank.computeVertexNormals()
-  surfaces.set(bank, dirt)
-  banks.set(mask, bank)
-  return bank
-}
 const ball = new T.IcosahedronGeometry(0.5)
 const cone = new T.ConeGeometry(0.5, 1, 7)
 const round = new T.CylinderGeometry(0.5, 0.5, 1, 10)
-const mat = new T.MeshStandardMaterial({ roughness: 1, flatShading: true })
+const mat = new T.MeshStandardMaterial({ roughness: 0.91 })
 const surfaces = new Map<T.BufferGeometry, T.Material>([
+  [stoneBlocks, stoneFinish],
+  [boards, timberFinish],
+  [cloth, fabricFinish],
   [plaster, stucco],
   [hip, terracotta],
   [wheat, straw],
@@ -96,8 +77,14 @@ export class Kit {
   box(...args: Args) {
     this.shape(cube, ...args)
   }
-  embankment(w: number, depth: number, d: number, mask: number) {
-    this.shape(earthBank(mask), '#ffffff', 0, -depth / 2, 0, w, depth, d)
+  timber(...args: Args) {
+    this.shape(boards, ...args)
+  }
+  masonry(...args: Args) {
+    this.shape(stoneBlocks, ...args)
+  }
+  linen(...args: Args) {
+    this.shape(cloth, ...args)
   }
   plaster(...args: Args) {
     this.shape(plaster, ...args)

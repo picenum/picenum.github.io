@@ -205,10 +205,15 @@ export const it = {
     'Completa i servizi culturali del quartiere per arrivare a 24 posti.',
   ],
   journey: 'Percorso di consegna',
-  arcades: 'Sostruzione inclusa nel prezzo',
-  earthwork: 'Terrapieno automatico',
+  terrace: 'Sostruzione',
+  onDeck: 'Piano edificabile sopra le arcate',
+  needTerrace: 'Pendio ripido. Prepara una sostruzione in Abitato.',
+  partialTerrace:
+    'Copri tutto il lotto con sostruzioni contigue. Il teatro richiede terreno naturale.',
+  occupiedDeck: 'Rimuovi prima le costruzioni e le strade sul piano.',
+  tooWide: 'Scegli un rettangolo fino a 12 × 12 celle.',
   slopeHelp:
-    'Il terreno si adatta alla costruzione. Per il tempio e il centro città sui pendii il prezzo include le sostruzioni. I campi seguono il terreno. Orienta il teatro con le gradinate verso monte.',
+    'Su un pendio ripido apri Abitato e scegli Sostruzione. Tocca due angoli opposti e conferma. Le aree affiancate si uniscono alla quota più alta. Puoi poi costruirci edifici e strade. I campi seguono il terreno e i teatri richiedono una collina.',
   woodHelp:
     'Gli alberi si rimuovono con la pala o costruendoci sopra. Solo il taglialegna ricava legname e lascia ricrescere gli alberi.',
   toolsHelp:
@@ -258,6 +263,26 @@ export const it = {
   needsWeapons: 'Serve un’arma in un magazzino collegato.',
   safety: 'Sicurezza e salute',
   defense: 'Difesa',
+  senones: 'Galli Senoni in marcia',
+  retreat: 'I Senoni si ritirano',
+  repelled: 'Incursione respinta',
+  raidHelp:
+    'Avvicina un reparto al percorso dei Senoni o presidia il quartiere con torri. I razziatori possono prendere al massimo 18 denari.',
+  classes: 'Classi sociali',
+  plebs: 'Plebe',
+  middle: 'Borghesia',
+  nobles: 'Nobiltà',
+  standing: 'Prestigio',
+  classHelp:
+    'Il prestigio cresce con i servizi della casa e delle abitazioni entro 6 celle. A 35 si entra nella Borghesia. A 75, con arredi, bagni e beni di lusso, si accede alla Nobiltà.',
+  rents: 'Imposte dai ceti abbienti',
+  theft: 'Furti',
+  crime: 'Criminalità',
+  crimeHelp:
+    'Fame, disparità, imposte alte e salari bassi favoriscono i furti. Istruzione, vigili e presidi militari proteggono il quartiere.',
+  populationHelp:
+    'Le famiglie hanno precedenza per le nuove nascite. Servono un posto libero, cibo, genitori fino a 49 anni e almeno il 60% di soddisfazione.',
+
   raid: 'Cicli alla razzia',
   loss: 'Perdite per incursioni',
   unwell: 'Case insalubri',
@@ -270,7 +295,7 @@ export const it = {
   intervene: 'Intervento urgente',
   recover: 'Ripristina i servizi o finanzia un intervento urgente.',
   prevention:
-    'Vigili e ingegneri proteggono le case. Acqua, dieta varia, bagni pubblici e ambulatori riducono le malattie. Una casa scoperta può perdere 12 denari a ogni incursione.',
+    'Vigili e ingegneri proteggono le case. Acqua, dieta varia, bagni pubblici e ambulatori riducono le malattie. Le torri e i reparti difendono la città dai Senoni.',
   workAt: 'Lavora presso',
   visit: 'Vai alla casa',
   risks: 'Case a rischio',
@@ -310,6 +335,7 @@ export const it = {
     ],
   },
   thoughts: {
+    crime: 'Qui si ruba anche di giorno. Ci servono più ronde.',
     fire: 'Il tetto brucia! Mandate i vigili!',
     wear: 'Il tetto è venuto giù. Ci servono gli ingegneri.',
     illness: 'Siamo malati. Dove possiamo farci curare?',
@@ -437,6 +463,7 @@ export const it = {
     depot:
       'Apre gli scambi con la costa. Collega un granaio per i viveri o un magazzino per le altre merci.',
     road: 'Collega abitazioni e attività.',
+    terrace: 'Tocca due angoli e conferma. Affianca altre aree per ampliare il piano.',
     wall: 'Delimita la città. Lascia un varco per le strade.',
     market:
       'Due addetti ritirano viveri dal granaio e servono fino a quattro case entro 14 passi stradali.',

@@ -1,3 +1,5 @@
+import { classes, rank } from '../simulation/neighborhood'
+import { raider } from '../simulation/raid'
 import { seconds } from '../simulation/march'
 import { years, sexOf } from '../simulation/life'
 import { activity, residents, thought, ritual, festival } from '../simulation/citizens'
@@ -20,7 +22,7 @@ import {
   FolderOpen,
   MapPlus,
 } from 'lucide-react'
-import { price, foundation } from '../simulation/construction'
+import { price } from '../simulation/construction'
 import { mount } from '../rendering/scene'
 import { view } from '../input/camera'
 import {
@@ -181,6 +183,7 @@ function Panel() {
           <>
             <small>
               {age} {age === 1 ? it.year : it.years} · {it.identity[sexOf(id)][person.age]}
+              {' · ' + it[classes[rank(w.districts[citizen.home])]]}
               {person.job && ' · ' + it.workAt + ' · ' + it[person.job.kind]}
             </small>
             {citizen.spouse !== undefined && (
@@ -232,13 +235,14 @@ function Panel() {
   const service = services(w)
   const { linked, active, routes } = service
   const level = b ? (service.levels.get(b) ?? 0) : 0
+  const district = b ? w.districts[address(b)] : undefined
   const condition = b ? w.conditions[address(b)] : undefined
   const next =
     level < amenities.length
       ? amenities[level]
       : cultureServices.find((k) => b && !service.culture[k].has(b))
   const items = b ? (w.inventory[address(b)] ?? empty()) : empty()
-  const base = b && foundation(b)
+
   const issue = b ? service.blocked.get(b) : null
   return (
     <section key={panel} className="panel frame">
@@ -257,26 +261,35 @@ function Panel() {
       {b ? (
         <>
           {b.kind !== 'house' && <p>{it.details[b.span ? 'bridge' : b.gate ? 'gate' : b.kind]}</p>}
-          {base && <small>{it[base]}</small>}
+          {b.kind !== 'terrace' && b.deck !== undefined && <small>{it.onDeck}</small>}
           {b.kind !== 'house' && (
             <p>
               {b.paused
                 ? it.suspended
-                : b.kind === 'wall'
-                  ? it.wallState
-                  : b.kind === 'field' && !linked.has(b)
-                    ? it.needFarm
-                    : b.kind === 'well'
-                      ? it.active
-                      : !linked.has(b)
-                        ? it.offline
-                        : !active.has(b)
-                          ? it.labor
-                          : it.linked}
+                : b.kind === 'terrace'
+                  ? it.onDeck
+                  : b.kind === 'wall'
+                    ? it.wallState
+                    : b.kind === 'field' && !linked.has(b)
+                      ? it.needFarm
+                      : b.kind === 'well'
+                        ? it.active
+                        : !linked.has(b)
+                          ? it.offline
+                          : !active.has(b)
+                            ? it.labor
+                            : it.linked}
               {specs[b.kind].jobs > 0 &&
                 ` · ${it.jobs} ${active.has(b) ? specs[b.kind].jobs : 0}/${specs[b.kind].jobs}`}
             </p>
           )}
+          {b.kind === 'terrace' &&
+            (['house', 'road', 'terrace'] as const).map((tool) => (
+              <button key={tool} className="action" onClick={() => choose(tool)}>
+                {it.build} · {it[tool]}
+                <Cost amount={specs[tool].cost} />
+              </button>
+            ))}
           {(b.kind in civic ||
             ['forum', 'plaza', 'watch', 'engineers', 'tower', 'fort', 'tavern'].includes(
               b.kind,
@@ -386,10 +399,14 @@ function Panel() {
           {b.kind === 'house' && (
             <>
               <h3>
-                {service.emergencies.has(b)
-                  ? it.crisis[service.emergencies.get(b)!]
-                  : it.homeNames[level]}
+                {it.homeNames[level]} · {it[classes[rank(district)]]}
               </h3>
+              {service.emergencies.has(b) && (
+                <p className="bad">{it.crisis[service.emergencies.get(b)!]}</p>
+              )}
+              <small>
+                {it.standing} {district?.prestige ?? 0} · {it.crime} {district?.crime ?? 0}%
+              </small>
               <small>
                 {it.fire} {condition?.fire ?? 0}% · {it.wear} {condition?.wear ?? 0}% · {it.illness}{' '}
                 {condition?.illness ?? 0}%
@@ -536,7 +553,8 @@ export function App() {
     }
   }, [])
   const { b: draft, route, fresh, issue } = plan(s)
-  const base = draft && foundation(draft)
+
+  const raid = w.incursion
   const emergencies = services(w).emergencies.size
   const risks = Object.values(w.conditions).filter(
     (c) => Math.max(c.wear, c.illness, c.fire) >= 70,
@@ -575,7 +593,27 @@ export function App() {
         </div>
       </header>
       <Controls />
-      {!!risks &&
+      {raid &&
+        !tool &&
+        !s.commander &&
+        !s.panel &&
+        !s.removing &&
+        !s.selected &&
+        s.citizen === null && (
+          <button
+            className="frame dangerNotice"
+            onClick={() => {
+              const p = raider(raid, seconds(w))
+              view.target.set(p.x + 0.5, 0, p.z + 0.5)
+              view.radius = 9
+              view.dirty = true
+            }}
+          >
+            {raid.stopped ? it.repelled : raid.retreat !== undefined ? it.retreat : it.senones} · ⌖
+          </button>
+        )}
+      {!raid &&
+        !!risks &&
         !s.commander &&
         !tool &&
         !s.panel &&
@@ -656,35 +694,40 @@ export function App() {
             <div>
               <strong>
                 {it[tool]}
-                {route && route.length > 1
-                  ? ' · ' + fresh?.length + ' ' + it.pieces
-                  : ' · ' + (draft?.turn ?? s.turn) * 45 + '°'}
+                {draft?.extent
+                  ? ' · ' + draft.extent.w + ' × ' + draft.extent.d
+                  : route && route.length > 1
+                    ? ' · ' + fresh?.length + ' ' + it.pieces
+                    : ' · ' + (draft?.turn ?? s.turn) * 45 + '°'}
               </strong>
               <Cost amount={draft ? price(draft) * (fresh?.length || 1) : specs[tool].cost} />
               <small className={issue ? 'bad' : ''}>
                 {issue
                   ? it[issue]
-                  : base
-                    ? it[base]
-                    : linear(tool)
-                      ? !point
-                        ? it.line
-                        : route && route.length > 1
-                          ? it.path
-                          : it.piece
-                      : point
-                        ? tool === 'baths'
-                          ? it.bathPlan
-                          : it.details[tool]
-                        : tool === 'tower' ||
-                            tool === 'plaza' ||
-                            tool === 'bridge' ||
-                            tool === 'gate'
-                          ? it.details[tool]
-                          : it.select}
+                  : tool === 'terrace'
+                    ? it.details.terrace
+                    : draft?.deck !== undefined && !linear(tool)
+                      ? it.onDeck
+                      : linear(tool)
+                        ? !point
+                          ? it.line
+                          : route && route.length > 1
+                            ? it.path
+                            : it.piece
+                        : point
+                          ? tool === 'baths'
+                            ? it.bathPlan
+                            : it.details[tool]
+                          : tool === 'tower' ||
+                              tool === 'plaza' ||
+                              tool === 'bridge' ||
+                              tool === 'gate'
+                            ? it.details[tool]
+                            : it.select}
               </small>
             </div>
-            {tool !== 'tower' &&
+            {tool !== 'terrace' &&
+              tool !== 'tower' &&
               tool !== 'plaza' &&
               (tool === 'bridge' || !route || route.length < 2) && (
                 <Button label={it.rotate} click={() => shortcut('r')}>

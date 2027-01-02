@@ -20,9 +20,11 @@ export function roof(
   turn = 0,
 ) {
   const h = Math.min(d * 0.27, w * 0.23)
-  k.box(wood, x, y - 0.017, z, w, 0.043, d, turn)
+  k.timber(wood, x, y - 0.017, z, w, 0.043, d, turn)
+  // Recessed eaves and a narrow course of ridge tiles.
+  k.box('#593a2c', x, y - 0.048, z, w * 0.954, 0.025, d * 0.95, turn)
   k.hip(color, x, y, z, w, h, d, turn)
-  k.box(color, x, y + h, z, w * 0.6, 0.038, 0.046, turn)
+  k.log(color, x, y + h, z, 0.059, w * 0.61, 0.059, turn, 0, Math.PI / 2)
 }
 
 // A plastered room over a stone plinth with a painted dado and deep eaves.
@@ -37,26 +39,27 @@ export function room(
   band: string,
 ) {
   k.box('#948065', x, 0.044, z, w + 0.14, 0.022, d + 0.14)
-  k.box(stone, x, 0.075, z, w + 0.048, 0.13, d + 0.048)
+  k.masonry(stone, x, 0.075, z, w + 0.048, 0.13, d + 0.048)
   k.plaster(paint, x, (h + 0.12) / 2, z, w, h - 0.12, d)
   k.box(band, x, 0.185, z, w + 0.008, 0.125, d + 0.008)
   k.box(lime, x, h - 0.055, z, w + 0.043, 0.045, d + 0.043)
 }
 function column(k: Kit, x: number, z: number, h: number) {
-  k.box(stone, x, 0.09, z, 0.116, 0.18, 0.116)
+  k.masonry(stone, x, 0.09, z, 0.116, 0.18, 0.116)
   k.log(lime, x, h / 2 + 0.06, z, 0.079, h - 0.14, 0.079)
   k.box(lime, x, h - 0.04, z, 0.125, 0.078, 0.125)
 }
 export function door(k: Kit, x: number, z: number, w = 0.25) {
   k.box(dark, x, 0.312, z, w + 0.05, 0.455, 0.035)
   for (const s of [-1, 1]) {
-    k.box(wood, x + s * w * 0.52, 0.304, z + 0.056, 0.043, 0.447, 0.108)
-    k.box('#885534', x + s * w * 0.455, 0.305, z + 0.084, w * 0.43, 0.42, 0.024, s * 1.17)
+    k.timber(wood, x + s * w * 0.52, 0.304, z + 0.056, 0.043, 0.447, 0.108)
+    k.timber('#885534', x + s * w * 0.455, 0.305, z + 0.084, w * 0.43, 0.42, 0.024, s * 1.17)
     for (const y of [0.174, 0.44])
       k.box('#493628', x + s * w * 0.455, y, z + 0.102, w * 0.45, 0.021, 0.017, s * 1.17)
   }
-  k.box(stone, x, 0.54, z, w + 0.104, 0.048, 0.072)
-  k.box(stone, x, 0.063, z + 0.072, w + 0.092, 0.106, 0.15)
+  k.timber('#493320', x, 0.535, z + 0.026, w + 0.077, 0.059, 0.089)
+  k.masonry(stone, x, 0.54, z, w + 0.104, 0.048, 0.072)
+  k.masonry(stone, x, 0.063, z + 0.072, w + 0.092, 0.106, 0.15)
 }
 function basin(k: Kit, x: number, z: number, w: number, d: number, full: boolean) {
   k.box('#a3896b', x, 0.053, z, w + 0.108, 0.074, d + 0.108)
@@ -64,12 +67,14 @@ function basin(k: Kit, x: number, z: number, w: number, d: number, full: boolean
   k.box(full ? '#287679' : '#83654d', x, 0.126, z, w, 0.009, d)
   if (full) k.plaster('#5dc8c2', x, 0.132, z, w - 0.065, 0.006, d - 0.065)
 }
-export function residence(k: Kit, x: number, z: number, level: number) {
+export function residence(k: Kit, x: number, z: number, level: number, rank = 0) {
   const variation = Math.floor(hash(x + 12, z + 11) * 3)
   if (level < 2) return cottage(k, variation)
-  const paint = ['#fae3ba', '#e3c18d', '#ffefcc'][variation]
+  const paint =
+    rank === 2 ? '#fff5dc' : rank === 1 ? '#e7c89d' : ['#fae3ba', '#e3c18d', '#ffefcc'][variation]
   const tile = ['#ce6741', '#ac4932', '#d2764c'][variation]
-  const band = ['#a34830', '#854330', '#a95f35'][variation]
+  const band =
+    rank === 2 ? '#782037' : rank === 1 ? '#325f61' : ['#a34830', '#854330', '#a95f35'][variation]
   const upper = level === 4,
     atrium = level >= 5
   const w = level === 2 ? 1.35 : 1.68
@@ -81,27 +86,39 @@ export function residence(k: Kit, x: number, z: number, level: number) {
   room(k, 0, back, w, h, d, paint, band)
   if (level !== 6) roof(k, 0, h, back, w + 0.16, d + 0.16, tile)
   door(k, 0, front)
+  if (rank > 0) {
+    for (const s of [-1, 1]) {
+      k.box(band, s * w * 0.42, 0.438, front + 0.009, 0.064, 0.375, 0.022)
+      k.box(rank === 2 ? '#dca351' : stone, s * w * 0.42, 0.607, front + 0.03, 0.099, 0.046, 0.048)
+    }
+    if (rank === 2) {
+      k.box('#e2aa52', 0, h - 0.097, front + 0.011, w, 0.024, 0.022)
+      k.box(band, 0, 0.068, 0.88, 0.353, 0.016, 0.228)
+    }
+  }
   for (const s of [-1, 1]) {
     const u = s * w * 0.31
     k.box(dark, u, 0.418, front, 0.15, 0.185, 0.036)
-    k.box(wood, u, 0.321, front + 0.023, 0.198, 0.029, 0.058)
+    for (const edge of [-1, 1])
+      k.timber('#704b30', u + edge * 0.11, 0.418, front + 0.022, 0.074, 0.19, 0.018, edge * 0.22)
+    k.timber(wood, u, 0.321, front + 0.023, 0.198, 0.029, 0.058)
     k.box(dark, (s * w) / 2, 0.431, back, 0.028, 0.17, 0.23)
     {
       k.box(dark, u, 0.462, back - d / 2, 0.206, 0.143, 0.032)
-      k.box(wood, u, 0.462, back - d / 2 - 0.017, 0.018, 0.15, 0.022)
-      k.box(stone, u, 0.369, back - d / 2 - 0.019, 0.25, 0.034, 0.063)
+      k.timber(wood, u, 0.462, back - d / 2 - 0.017, 0.018, 0.15, 0.022)
+      k.masonry(stone, u, 0.369, back - d / 2 - 0.019, 0.25, 0.034, 0.063)
     }
     if (upper) {
-      k.box(wood, (s * w) / 2, 0.881, back, 0.032, 0.23, 0.22)
+      k.timber(wood, (s * w) / 2, 0.881, back, 0.032, 0.23, 0.22)
       k.box(lime, (s * w) / 2, 0.75, back, 0.083, 0.045, 0.3)
     }
   }
   if (upper) {
     for (let i = 0; i < 8; i++) {
       const h = 0.103 + 0.071 * i
-      k.box(wood, -0.533, h / 2, 0.895 - i * 0.079, 0.277, h, 0.082)
+      k.timber(wood, -0.533, h / 2, 0.895 - i * 0.079, 0.277, h, 0.082)
     }
-    k.box(wood, -0.553, 0.673, 0.334, 0.35, 0.052, 0.153)
+    k.timber(wood, -0.553, 0.673, 0.334, 0.35, 0.052, 0.153)
     k.box(dark, -0.55, 0.88, front + 0.01, 0.238, 0.41, 0.046)
     k.box(band, 0, 0.674, back, w + 0.035, 0.059, d + 0.035)
     for (const u of [0, 0.56]) {
@@ -146,17 +163,17 @@ export function baths(k: Kit, heated: boolean) {
     for (const z of [-0.05, 0.43, 0.91]) column(k, s * 0.715, z, 0.68)
     for (const x of [0.41, 0.69, 0.97]) {
       k.box(dark, s * x, 0.628, -0.229, 0.154, 0.275, 0.037)
-      k.box(stone, s * x, 0.47, -0.22, 0.193, 0.044, 0.068)
+      k.masonry(stone, s * x, 0.47, -0.22, 0.193, 0.044, 0.068)
     }
     for (const x of [0.34, 0.72, 1.1]) column(k, s * x, 1.12, 0.62)
     k.box(red, s * 0.75, 0.637, 1.12, 1.08, 0.08, 0.123)
     roof(k, s * 0.765, 0.685, 1.129, 1.17, 0.436, clay)
     k.plaster('#b76944', s * 0.951, 1.115, -0.97, 0.197, 0.57, 0.205)
-    k.box(stone, s * 0.951, 1.405, -0.97, 0.233, 0.089, 0.237)
+    k.masonry(stone, s * 0.951, 1.405, -0.97, 0.233, 0.089, 0.237)
     k.box(dark, s * 0.951, 1.454, -0.97, 0.143, 0.021, 0.143)
   }
   basin(k, 0, 0.476, 0.93, 0.813, heated)
-  k.box(stone, 0, 0.098, 1.225, 0.671, 0.077, 0.28)
+  k.masonry(stone, 0, 0.098, 1.225, 0.671, 0.077, 0.28)
   k.box(lime, 0, 0.062, 1.38, 0.781, 0.053, 0.166)
 }
 
@@ -167,13 +184,13 @@ export function warehouse(k: Kit, granary: boolean) {
   door(k, 0, 0.442, 0.475)
   for (const s of [-1, 1]) {
     for (const z of [-0.68, -0.18, 0.32]) {
-      k.box(stone, s * 0.82, 0.436, z, 0.106, 0.839, 0.114)
+      k.masonry(stone, s * 0.82, 0.436, z, 0.106, 0.839, 0.114)
       k.box(dark, s * 0.81, 0.708, z + 0.166, 0.019, 0.104, 0.084)
     }
     for (const x of [0.485, 0.68]) k.box(dark, s * x, 0.718, 0.45, 0.083, 0.155, 0.033)
     if (granary) {
       for (const x of [0.42, 0.674]) k.rock('#d5b472', s * x, 0.182, 0.64, 0.275, 0.36, 0.29)
-    } else k.box('#946539', s * 0.586, 0.236, 0.654, 0.38, 0.431, 0.372)
+    } else k.timber('#946539', s * 0.586, 0.236, 0.654, 0.38, 0.431, 0.372)
   }
 }
 
@@ -183,15 +200,15 @@ function cottage(k: Kit, variation: number) {
   k.box('#807058', 0, 0.094, -0.16, 1.22, 0.14, 0.98)
   k.plaster(earth, 0, 0.345, -0.16, 1.16, 0.48, 0.92)
   for (const s of [-1, 1]) {
-    for (const z of [-0.61, 0.294]) k.box(wood, s * 0.564, 0.37, z, 0.062, 0.53, 0.058)
-    k.box(wood, s * 0.145, 0.292, 0.31, 0.045, 0.495, 0.055)
+    for (const z of [-0.61, 0.294]) k.timber(wood, s * 0.564, 0.37, z, 0.062, 0.53, 0.058)
+    k.timber(wood, s * 0.145, 0.292, 0.31, 0.045, 0.495, 0.055)
     k.wheat('#b3975c', 0, 0.717, -0.16 + s * 0.289, 1.46, 0.118, 0.734, 0, s * 0.607)
   }
   for (let i = 0; i < 5; i++)
     k.plaster(earth, 0, 0.61 + i * 0.065, -0.16, 1.15, 0.073, 0.865 - i * 0.161)
   k.log('#806139', 0, 0.943, -0.16, 0.095, 1.5, 0.095, 0, 0, Math.PI / 2)
   k.box(dark, 0, 0.287, 0.31, 0.25, 0.46, 0.032)
-  k.box(wood, 0, 0.537, 0.33, 0.37, 0.054, 0.069)
+  k.timber(wood, 0, 0.537, 0.33, 0.37, 0.054, 0.069)
   k.box('#c3a576', 0, 0.038, 0.637, 0.333, 0.019, 0.642)
   for (let i = 0; i < 3; i++)
     k.log('#805536', -0.44, 0.09 + i * 0.074, 0.443, 0.085, 0.327, 0.085, 0, 0, Math.PI / 2)
@@ -199,7 +216,7 @@ function cottage(k: Kit, variation: number) {
 
 export function civicBuilding(k: Kit, kind: import('../data/game').Kind) {
   if (kind === 'shrine') {
-    k.box(stone, 0, 0.087, 0, 0.82, 0.15, 0.84)
+    k.masonry(stone, 0, 0.087, 0, 0.82, 0.15, 0.84)
     k.plaster(lime, 0, 0.443, -0.22, 0.59, 0.62, 0.14)
     for (const side of [-1, 1]) column(k, side * 0.267, 0.222, 0.731)
     k.box(red, 0, 0.266, 0, 0.32, 0.21, 0.26)
@@ -219,19 +236,19 @@ export function civicBuilding(k: Kit, kind: import('../data/game').Kind) {
       ),
     )
     // The altar straddles the two middle treads on the temple axis.
-    k.box(stone, 0, 0.255, altarZ, 0.205, 0.157, 0.15)
+    k.masonry(stone, 0, 0.255, altarZ, 0.205, 0.157, 0.15)
     k.box(lime, 0, 0.342, altarZ, 0.255, 0.033, 0.179)
     k.log('#785333', 0, 0.371, altarZ, 0.157, 0.03, 0.157)
     k.log('#e49b45', 0, altarHeight - 0.007, altarZ, 0.137, 0.018, 0.137)
     for (const x of [-1, -0.6, -0.2, 0.2, 0.6, 1]) {
-      k.box(stone, x, 0.407, 0.792, 0.214, 0.097, 0.214)
+      k.masonry(stone, x, 0.407, 0.792, 0.214, 0.097, 0.214)
       k.box(lime, x, 1.339, 0.792, 0.227, 0.098, 0.217)
     }
     k.box('#cf9f50', 0, 1.462, 0.965, 2.25, 0.045, 0.038)
     k.plaster(lime, 0, 0.88, -0.515, 1.68, 1.09, 1.23)
     k.box(dark, 0, 0.78, 0.112, 0.552, 0.9, 0.049)
     for (const side of [-1, 1]) {
-      k.box(wood, side * 0.246, 0.792, 0.185, 0.204, 0.846, 0.042, side * 1.29)
+      k.timber(wood, side * 0.246, 0.792, 0.185, 0.204, 0.846, 0.042, side * 1.29)
       k.box(red, side * 0.363, 0.792, 0.117, 0.098, 0.88, 0.123)
     }
     k.box(red, 0, 1.252, 0.118, 0.901, 0.099, 0.176)
@@ -325,7 +342,7 @@ export function civicBuilding(k: Kit, kind: import('../data/game').Kind) {
         )
     }
     for (let i = -6; i <= 6; i++)
-      k.box(
+      k.timber(
         i % 2 ? wood : '#955c37',
         i * 0.27 * scale,
         0.228 * scale,
@@ -334,7 +351,7 @@ export function civicBuilding(k: Kit, kind: import('../data/game').Kind) {
         0.027 * scale,
         0.67 * scale,
       )
-    k.box(wood, 0, 0.117 * scale, -0.772 * scale, 3.55 * scale, 0.23 * scale, 0.69 * scale)
+    k.timber(wood, 0, 0.117 * scale, -0.772 * scale, 3.55 * scale, 0.23 * scale, 0.69 * scale)
     k.plaster(red, 0, 0.621 * scale, -1.23 * scale, 3.52 * scale, 1.23 * scale, 0.277 * scale)
     for (let i = -2; i <= 2; i++)
       k.log(
@@ -359,9 +376,9 @@ export function civicBuilding(k: Kit, kind: import('../data/game').Kind) {
       k.box(dark, w * side * 0.32, 0.487, 0.123, 0.227, 0.247, 0.035)
       if (kind === 'school')
         for (let i = 0; i < 3; i++)
-          k.box(wood, side * 0.46, 0.137, 0.326 + i * 0.242, 0.53, 0.21, 0.118)
+          k.timber(wood, side * 0.46, 0.137, 0.326 + i * 0.242, 0.53, 0.21, 0.118)
       if (kind === 'clinic') {
-        k.box(wood, side * 0.647, 0.132, 0.565, 0.365, 0.22, 0.661)
+        k.timber(wood, side * 0.647, 0.132, 0.565, 0.365, 0.22, 0.661)
         for (let i = 0; i < 3; i++)
           k.rock('#637c45', side * 0.647, 0.266, 0.347 + i * 0.207, 0.315, 0.23, 0.26)
       }

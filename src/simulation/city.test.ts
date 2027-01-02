@@ -124,7 +124,7 @@ it('un incendio si propaga e i vigili lo spengono, il cittadino segnala il peric
   const id = address(person.home)
   w.conditions[id] = { ...healthy(), fire: 100 }
   expect(thought(w, 0, person.home)).toBe('fire')
-  expect(economy(w).levels.get(person.home)).toBe(0)
+  expect(economy(w).levels.get(person.home)).toBe(3)
   sites[0].paused = true
   expect(Object.values(economy(w).conditions).some((c) => c.fire === 15)).toBe(true)
   sites[0].paused = false
@@ -201,7 +201,7 @@ it('la caserma schiera sedici persone e la protezione segue la marcia', () => {
   expect(compatible(structuredClone(w))).toBe(true)
   expect(economy(w).training.size).toBe(0)
   w.cycle = danger.raidPeriod - 1
-  expect(economy(w, 30).loss).toBe(48)
+  expect(economy(w, 30).loss).toBe(0) // No raid without an approaching party.
 })
 it('le ronde, il lavoro e le visite usano itinerari continui e tornano al punto di partenza', () => {
   const { w } = town('odeon', 'watch', 'temple')

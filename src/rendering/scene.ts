@@ -1,3 +1,4 @@
+import { rank } from '../simulation/neighborhood'
 import { miniature } from './miniature'
 import { replaceRoads } from '../simulation/crossings'
 import { crowd } from './crowd'
@@ -11,7 +12,7 @@ import { input } from '../input/events'
 import { commandRoute, plan, get, pick, set, shortcut, useGame } from '../ui/store'
 import { steps, key, civic, size, specs, types, linear, balance, type Building } from '../data/game'
 import { cell, height, waterLevel, limit } from '../world/terrain'
-import { bounds } from '../simulation/construction'
+import { bounds, deckHeight, platformGrid } from '../simulation/construction'
 import { services } from '../simulation/services'
 import { woods } from '../world/forest'
 
@@ -121,7 +122,7 @@ export function mount(canvas: HTMLCanvasElement) {
       '|' +
       [...services(get().world).emergencies].map(([h, e]) => h.x + '_' + h.z + e).join(',') +
       '|' +
-      [...levels.values()].join(',') +
+      [...levels].map(([b, l]) => l + '-' + rank(get().world.districts[key(b.x, b.z)])).join(',') +
       '|' +
       [...routes]
         .map(([b, r]) => [b.x, b.z, r[0]?.x, r[0]?.z, r.at(-1)?.x, r.at(-1)?.z].join(':'))
@@ -135,29 +136,11 @@ export function mount(canvas: HTMLCanvasElement) {
     dispose(town)
     const k = new Kit()
     const world = get().world
-    const { levels, routes, grid } = services(world)
+    const { levels, routes } = services(world)
     levelSignature = signature(levels, routes)
     world.buildings.forEach((b) => {
       if (linear(b.kind)) return
       k.owner = b
-      const issue = services(world).emergencies.get(b)
-      if (issue === 'wear') {
-        k.at(b.x + 1, bounds(b).hi + 0.06, b.z + 1, (b.turn * Math.PI) / 4)
-        k.box('#725948', 0, 0, 0, 1.9, 0.13, 1.9)
-        for (let i = 0; i < 12; i++)
-          k.box(
-            i % 2 ? '#b89670' : '#864431',
-            Math.sin(i) * 0.59,
-            0.18 + i * 0.018,
-            Math.cos(i) * 0.58,
-            0.53,
-            0.27,
-            0.39,
-            i,
-            i * 0.31,
-          )
-        return
-      }
       model(
         k,
         b,
@@ -167,7 +150,7 @@ export function mount(canvas: HTMLCanvasElement) {
           : b.kind === 'baths'
             ? Number(routes.has(b))
             : (levels.get(b) ?? 1),
-        grid,
+        rank(world.districts[key(b.x, b.z)]),
       )
     })
     k.owner = undefined
@@ -206,6 +189,14 @@ export function mount(canvas: HTMLCanvasElement) {
           verts.push(x, height(x, z) + 0.043, z, x + dx, height(x + dx, z + dz) + 0.043, z + dz)
         }
       }
+    for (const b of get().world.buildings) {
+      if (b.kind !== 'terrace' || Math.abs(b.x - cx) > 28 || Math.abs(b.z - cz) > 28) continue
+      const { x, z } = b,
+        { w, d } = size(b),
+        y = deckHeight(b) + 0.014
+      for (let i = 0; i <= w; i++) verts.push(x + i, y, z, x + i, y, z + d)
+      for (let i = 0; i <= d; i++) verts.push(x, y, z + i, x + w, y, z + i)
+    }
     grid.geometry.dispose()
     grid.geometry = new T.BufferGeometry().setAttribute(
       'position',
@@ -235,7 +226,7 @@ export function mount(canvas: HTMLCanvasElement) {
       k.log('#ffda50', 0, 0, 0, 0.4, 0.04, 0.4)
     }
     for (const h of customers.get(b) ?? []) {
-      k.at(h.x + 1, bounds(h).hi + 0.08, h.z + 1, (h.turn * Math.PI) / 4)
+      k.at(h.x + 1, (h.deck ?? bounds(h).hi) + 0.08, h.z + 1, (h.turn * Math.PI) / 4)
       k.box('#50ffb0', 0, 0, 0, 2, 0.08, 2)
     }
     highlights = k.build()
@@ -262,8 +253,10 @@ export function mount(canvas: HTMLCanvasElement) {
       const path = commandRoute(s),
         r = services(s.world)
       cells.visible = !!s.point
+      const decks = platformGrid(s.world.buildings)
       const elevation = (x: number, z: number) =>
         r.grid.get(key(x, z))?.span?.deck ??
+        decks.get(key(x, z)) ??
         Math.max(height(x + 0.5, z + 0.5), waterLevel(x + 0.5, z + 0.5))
       if (s.point) {
         cells.material.color.set(path.length ? '#45ff68' : '#ff2920')
@@ -289,7 +282,7 @@ export function mount(canvas: HTMLCanvasElement) {
     }
     if (!b) return
     const { w, d } = size(b)
-    const { hi } = bounds(b)
+    const hi = issue === 'tooWide' ? height(b.x, b.z) : (b.deck ?? bounds(b).hi)
     cells.position.set(
       b.x + w / 2,
       Math.max(
@@ -300,7 +293,11 @@ export function mount(canvas: HTMLCanvasElement) {
     )
 
     cells.rotation.y = (b.turn * Math.PI) / 4
-    cells.scale.set(specs[b.kind].w + 0.08, 0.06, specs[b.kind].d + 0.08)
+    cells.scale.set(
+      (b.extent?.w ?? specs[b.kind].w) + 0.08,
+      0.06,
+      (b.extent?.d ?? specs[b.kind].d) + 0.08,
+    )
     cells.material.color.set(s.removing || issue ? '#ff2920' : s.selected ? '#ffd442' : '#45ff68')
     transparent.color.set(issue || s.removing ? '#ff6450' : '#ffffff')
     if (b.span) {
@@ -311,11 +308,11 @@ export function mount(canvas: HTMLCanvasElement) {
       cells.scale.z = (b.span.length - 1) * Math.hypot(dx, dz) + 0.6
       return
     }
+    if (issue === 'tooWide') return
     if (!s.selected || s.removing) {
       const k = new Kit()
       const pieces = fresh?.length ? fresh : [b]
-      if (!fresh?.length)
-        for (const piece of pieces) model(k, piece, false, 1, services(s.world).grid)
+      if (!fresh?.length) for (const piece of pieces) model(k, piece)
       if (fresh?.length)
         fittings(
           k,
@@ -362,6 +359,16 @@ export function mount(canvas: HTMLCanvasElement) {
         new T.Vector2((x / innerWidth) * 2 - 1, 1 - (y / innerHeight) * 2),
         view.camera,
       )
+      if (get().tool || get().commander) {
+        const hit = ray.intersectObject(town)[0]
+        const base: Building | undefined = hit?.object.userData.owners?.[hit.instanceId ?? -1]
+        if (base?.kind === 'terrace' || base?.deck !== undefined) {
+          if (get().tool !== 'tower') {
+            pick(cell(hit.point.x, hit.point.z), tap)
+            return
+          }
+        }
+      }
       if (tap && get().tool === 'tower') {
         const h = ray.intersectObject(town)[0]
         const wall: Building | undefined = h?.object.userData.owners?.[h.instanceId ?? -1]
@@ -439,6 +446,7 @@ export function mount(canvas: HTMLCanvasElement) {
       plant()
     }
     if (s.world.buildings !== old.world.buildings) {
+      center = ''
       build()
       redraw = true
     } else if (s.world !== old.world) {

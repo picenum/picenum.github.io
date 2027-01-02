@@ -5,7 +5,7 @@ import { founders, stage, year, years } from './life'
 import { economy } from './economy'
 import { activity, residents, ritual } from './citizens'
 import { arrivals } from './arrivals'
-import { validate, foundation, rules } from './construction'
+import { validate, rules } from './construction'
 import { compatible } from '../persistence/save'
 
 it('unisce una coppia, registra il figlio senza farlo arrivare dalla strada e conserva la genealogia', () => {
@@ -43,17 +43,14 @@ it('rimuove i defunti senza riutilizzarne il nome, scioglie il matrimonio e rica
   expect(compatible(w)).toBe(true)
 })
 it('orienta le gradinate verso monte e distingue campi, case e monumenti sul pendio', () => {
-  const site: Building = { kind: 'theater', x: -45, z: 12, turn: 0 }
+  const site: Building = { kind: 'theater', x: -30, z: 8, turn: 0 }
   const check = (b: Building) => validate([], balance.stock, b)
   expect(check({ ...site, x: 0, z: 0 })).toBe('needsHill')
   expect(check(site)).toBeNull()
   expect(check({ ...site, turn: 4 })).toBe('needsHill')
   expect(check({ ...site, kind: 'field' })).toBeNull()
-  expect(check({ ...site, kind: 'house' })).toBeNull()
-  expect(foundation({ ...site, kind: 'house' })).toBe('earthwork')
-  expect(foundation({ ...site, kind: 'temple' })).toBe('arcades')
-  expect(foundation({ ...site, kind: 'forum' })).toBe('arcades')
-  expect(foundation({ ...site, kind: 'field' })).toBeNull()
+  for (const kind of ['house', 'temple', 'forum'] as const)
+    expect(check({ ...site, kind })).toBe('needTerrace')
   expect(rules.stairs).toBeGreaterThan(rules.levelGrade)
 })
 function extension() {

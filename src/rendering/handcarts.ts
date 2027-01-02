@@ -2,12 +2,27 @@ import { figureScale } from './scale'
 import * as T from 'three'
 import { key, type Building } from '../data/game'
 import type { Resident } from '../simulation/citizens'
-import { lineLevel } from './buildings'
+import { lineLevel, landing } from './buildings'
 import { Kit } from './shapes'
 
 // One frame of reference for axle, shafts and hands, including the two U-turns.
 export function cartTrack(route: Building[], phase: number) {
-  const points = route.map((p) => new T.Vector3(p.x + 0.5, lineLevel(p) + 0.02, p.z + 0.5))
+  const points: T.Vector3[] = []
+  for (const [i, p] of route.entries()) {
+    const current = new T.Vector3(p.x + 0.5, lineLevel(p) + 0.02, p.z + 0.5)
+    const prev = points.at(-1)
+    if (prev) {
+      const edge = landing(route[i - 1], p, current.y - prev.y)
+      if (edge !== 0.5)
+        points.push(
+          prev
+            .clone()
+            .lerp(current, 0.5)
+            .setY(edge ? current.y : prev.y),
+        )
+    }
+    points.push(current)
+  }
   const along = [0]
   for (let i = 1; i < points.length; i++)
     along.push(along[i - 1] + points[i].distanceTo(points[i - 1]))
