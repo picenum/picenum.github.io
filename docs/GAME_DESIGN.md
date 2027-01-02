@@ -4,11 +4,11 @@ La partita inizia con 16 abitanti, quattro case, un pozzo, un campo, una fattori
 
 ## Costruzione
 
-Scegli un pezzo, indica il punto, ruota con R o con la freccia curva e conferma. La posa resta attiva per il pezzo successivo. Gli otto orientamenti ruotano lo stesso modello. Le collisioni dei lotti usano rettangoli orientati. Il terreno viene campionato sotto il rettangolo e la fondazione raggiunge il punto più alto. Si paga soltanto in denari. Il terreno è continuo e levigato. Acqua, margine delle sponde e pendenze locali superiori al 72% impediscono la posa. I massi decorativi si spostano dalla vista quando si costruisce.
+Scegli un pezzo, indica il punto, ruota con R o con la freccia curva e conferma. La posa resta attiva per il pezzo successivo. Gli otto orientamenti ruotano lo stesso modello. Le collisioni dei lotti usano rettangoli orientati. Il terreno viene campionato sotto il rettangolo e la fondazione raggiunge il punto più alto. Si paga soltanto in denari. Il terreno è continuo e levigato. L’acqua e il margine delle sponde impediscono la posa ordinaria. I massi decorativi si spostano dalla vista quando si costruisce.
 
-Se il lotto supera il 28% di pendenza locale o i 5,5 m di dislivello, la costruzione ordinaria è esclusa. Tempio, piazza porticata e casa del consiglio possono poggiare su una sostruzione ad arcate ispirata alle Grotte dell’Annunziata. I campi seguono la quota dei filari. Il teatro richiede che il terreno sotto le gradinate superi di almeno 3,6 metri la quota media sul lato del palco. Ruotare l’edificio cambia il lato campionato.
+Se il lotto supera il 28% di pendenza locale o i 5,5 m di dislivello, il gioco prepara automaticamente un terrapieno incluso nel costo della costruzione ordinaria. Il tempio e il Centro città ricevono invece una sostruzione ad arcate ispirata alle Grotte dell’Annunziata. I campi seguono la quota dei filari. Il teatro richiede che il terreno sotto le gradinate superi di almeno 3,6 metri la quota media sul lato del palco. Ruotare l’edificio cambia il lato campionato.
 
-Per la sostruzione si procede in due fasi. Il prezzo in denari è l’area in celle moltiplicata per 3 più 0,6 per metro di dislivello, arrotondando il totale per eccesso. La base riserva posizione, tipo e orientamento del progetto. Non dà posti letto, non impiega personale e non produce merci. La seconda conferma paga il costo normale dell’edificio. Una demolizione rimuove prima l’edificio, poi, con un’altra conferma, la base.
+La posa richiede una sola conferma. Per le sostruzioni il prezzo comprende un supplemento pari all’area in celle moltiplicata per 3 più 0,6 per metro di dislivello, arrotondato per eccesso. La demolizione rimuove anche la base.
 
 Gli edifici vicini a una diagonale si orientano automaticamente con la facciata rivolta alla strada quando c’è spazio. Una rotazione manuale prevale sull’orientamento automatico. Le strade seguono la quota del terreno e passano a scalinate sui raccordi con pendenza sopra il 38%. Le mura seguono il pendio a gradoni.
 
@@ -57,7 +57,7 @@ La scheda Città mostra la percentuale di case raggiunta dal servizio meno diffu
 | Categoria | Edificio | Addetti | Raggio |
 |---|---|---|---|
 | Istruzione | Scuola | 2 | 8 |
-| Istruzione | Biblioteca | 3 | 16 |
+| Istruzione | Biblioteca | 3 | Tutta la città |
 | Acqua e salute | Ambulatorio | 2 | 11 |
 | Culto | Santuario | 0 | 5 |
 | Culto | Tempio | 2 | 16 |
@@ -90,17 +90,17 @@ Il forno ricava sette pani da tre cereali, il vigneto produce sei ceste d’uva.
 
 ## Opere pubbliche e attraversamenti
 
-La casa del consiglio aumenta il gettito fino al 10% della popolazione in denari, in proporzione alle case entro 14 passi. La piazza porticata vale cinque punti di soddisfazione entro lo stesso raggio. Una piazza vale due punti entro sei passi, più quattro se decorata. Lo scultore trasforma quattro blocchi di travertino in una statua. Le piazze hanno precedenza sulle esportazioni. Le coperture dello stesso tipo non si sommano.
+Il Centro città attivo dà cinque punti di soddisfazione e un denaro aggiuntivo ogni dieci abitanti. La biblioteca attiva fornisce istruzione in tutta la città. Questi benefici includono anche i quartieri lontani o separati. Entrambe le strutture richiedono un collegamento ad almeno un quartiere abitato e personale sufficiente. Le visite individuali seguono solo percorsi stradali possibili. Una piazza vale due punti entro sei passi, più quattro se decorata. Lo scultore trasforma quattro blocchi di travertino in una statua. Le piazze hanno precedenza sulle esportazioni. Le coperture dello stesso tipo non si sommano.
 
 La porta ha un arco in travertino e si colloca su un rettilineo, con le mura ai lati. Il ponte cerca automaticamente due spalle asciutte a quota simile entro 13 celle di lunghezza. Si può ruotare l’asse di 45 gradi per volta. Un’unica arcata copre l’intera distanza tra le rive. Il prezzo è 14 denari per nodo, incluse le spalle. La pala rimuove tutto il ponte e ripristina le strade preesistenti.
 
 
-La piazza pavimenta un incrocio a quattro bracci, anche diagonale, in un quadrato pianeggiante di 3 × 3 caselle. La statua decora un angolo e lascia libero il centro. L’osteria consuma una misura di vino e una di pane o carne per ciclo e dà sei punti di soddisfazione a un massimo di quattro famiglie entro nove passi.
+La piazza pavimenta un incrocio a quattro bracci, anche diagonale, in un quadrato di 3 × 3 caselle. La statua decora un angolo e lascia libero il centro. L’osteria consuma una misura di vino e una di pane o carne per ciclo e dà sei punti di soddisfazione a un massimo di quattro famiglie entro nove passi.
 
 I nuovi abitanti camminano verso le case e i mercanti verso gli empori con scambi previsti. Usano una porta collegata o una strada periferica. Chi arriva da lontano può impiegare più cicli e viene conteggiato soltanto all’arrivo. I bambini possono frequentare la scuola. Gli anziani camminano più lentamente. Bambini e anziani restano fuori dalla forza lavoro.
 
 ## Famiglie e vita quotidiana
 
-Un anno di vita dura sei cicli, pari a 48 secondi. È una scelta di ritmo del gioco. Gli abitanti conservano identità, casa e legami familiari. Ogni tre cicli due adulti disponibili possono sposarsi e stabilirsi nella stessa casa. Una famiglia con viveri e spazio può avere un figlio con soddisfazione da 60 in su, fino a 49 anni e con almeno tre anni fra le nascite. La nascita occupa un posto nella crescita prevista. I bambini sotto i quattro anni restano a casa. La vecchiaia inizia a 60 anni e il decesso avviene fra 72 e 88 anni. Le partenze per carenza di servizi si contano separatamente dai decessi.
+Un anno di vita dura sei cicli, pari a 48 secondi. È una scelta di ritmo del gioco. Gli abitanti conservano identità, casa e legami familiari. Ogni tre cicli due adulti disponibili possono sposarsi e stabilirsi nella stessa casa. Una famiglia con viveri e spazio può avere un figlio con soddisfazione da 60 in su, fino a 49 anni e con almeno tre anni fra le nascite. La nascita occupa un posto nella crescita prevista. Sesso, nome e aspetto rimangono coerenti per tutta la vita. Prima dei quattro anni i bambini contano per il censimento e i posti letto e restano fuori dalla scena. La vecchiaia inizia a 60 anni e il decesso avviene fra 72 e 88 anni. Le partenze per carenza di servizi si contano separatamente dai decessi.
 
-Gli abitanti si fermano a conversare in piazza o al mercato, visitano i bagni pubblici e cercano cure in caso di malattia. Il sacrificio al tempio è rappresentato da un’offerta di cereali con braci e fumo ogni 48 secondi, senza prelievo dal granaio. Ogni 96 secondi la compagnia si esibisce a turno in uno dei teatri raggiungibili. Fino a venti spettatori raggiungono posti individuali. Queste attività illustrano i servizi del quartiere. La copertura viene calcolata per casa a ogni ciclo.
+Gli abitanti si fermano a conversare in piazza o al mercato, visitano i bagni pubblici e cercano cure in caso di malattia. Il sacrificio al tempio è rappresentato da un’offerta di cereali sull’altare al centro della scalinata, con braci e fumo ogni 48 secondi, senza prelievo dal granaio. Ogni 96 secondi la compagnia si esibisce a turno in uno dei teatri raggiungibili. Fino a venti spettatori raggiungono posti individuali. Queste attività illustrano i servizi del quartiere. La copertura viene calcolata per casa a ogni ciclo.

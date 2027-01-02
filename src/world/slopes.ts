@@ -18,7 +18,7 @@ export function steepCells() {
       const grade = Math.hypot(east - west, south - north[col]) * 2
       west = east
       north[col] = south
-      if (grade <= rules.maxSlope) continue
+      if (grade <= rules.rockGrade) continue
       // An edge or corner belongs to every adjacent lot.
       for (let j = Math.max(0, Math.floor((row - 1) / 2)); j <= row / 2 && j < size; j++)
         for (let i = Math.max(0, Math.floor((col - 1) / 2)); i <= col / 2 && i < size; i++)

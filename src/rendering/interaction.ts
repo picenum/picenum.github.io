@@ -1,4 +1,4 @@
-import { elevationScale } from './scale'
+import { altarZ, templeSteps, elevationScale } from './scale'
 import { center, specs, workshopKinds, type Building, type Kind } from '../data/game'
 import { platform } from './buildings'
 import { height } from '../world/terrain'
@@ -42,11 +42,6 @@ export function interact(position: T.Vector3, task: Task, id: number, time: numb
     case 'house': {
       x = 0
       z = level >= 5 ? -0.32 : 0.16
-      if (task.toddler) {
-        x = lane
-        z = 0.84
-        break
-      }
       y += 0.08
       if (task.purpose === 'extinguish' || task.purpose === 'patrol') {
         x = lane
@@ -73,12 +68,6 @@ export function interact(position: T.Vector3, task: Task, id: number, time: numb
       x = lane
       z = 0.961
       y += 0.086
-      break
-    case 'curia':
-      x = 0
-      z = 0.245
-      for (let i = 0; i < 3; i++) step(0, 0.784 - i * 0.111, 0.08 + i * 0.05)
-      y += 0.16
       break
     case 'school':
     case 'library':
@@ -176,13 +165,21 @@ export function interact(position: T.Vector3, task: Task, id: number, time: numb
       z = talk ? 0.883 : 0.79
       if (talk) yaw = angle - (sign * Math.PI) / 2
       break
-    case 'temple':
-      for (let i = 0; i < 4; i++) step(0, 1.37 - i * 0.135, 0.08 + i * 0.085)
-      x = task.purpose === 'offering' ? 0.444 : task.purpose === 'work' ? 0 : -0.48 + lane
-      z = task.purpose === 'work' ? 0.269 : 0.95
-      if (task.purpose === 'offering') yaw = angle + Math.PI / 2
-      y += 0.33
+    case 'temple': {
+      const offering = task.purpose === 'offering'
+      const aisle = offering ? -0.22 : (id % 2 ? -1 : 1) * 0.4
+      step(aisle, 1.48)
+      for (const { front, top } of templeSteps) {
+        if (offering && front <= altarZ) break
+        step(aisle, front - 0.03, top - 0.03)
+      }
+      x = offering ? aisle : task.purpose === 'work' ? 0 : aisle + lane * 0.4
+      z = offering ? altarZ : task.purpose === 'work' ? 0.269 : 0.94
+      if (offering) yaw = angle + Math.PI / 2
+      if (task.purpose === 'work') step(aisle, 0.58, 0.325)
+      y += offering ? 0.2 : 0.325
       break
+    }
     case 'theater':
     case 'odeon': {
       const scale = b.kind === 'theater' ? 1 : 0.49

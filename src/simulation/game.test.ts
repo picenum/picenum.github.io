@@ -247,37 +247,34 @@ it('mantiene continua la diagonale accanto a una facciata obliqua in entrambi gl
   expect(planned).toEqual(road)
   expect(roadIssue([b], balance.stock, planned)).toBeNull()
 })
-it('prepara il lotto inclinato in due fasi e restituisce la base dopo la demolizione', async () => {
-  const { proposal, price } = await import('./construction')
+it('costruisce e rimuove il tempio inclinato con un solo pagamento e senza basi residue', async () => {
+  const { foundation, price } = await import('./construction')
   const { toggleRemoval, cancel } = await import('../ui/store')
   const w = start(),
     lot = { ...house, kind: 'temple' as const, x: -45, z: 12, turn: 1 }
-  const base = proposal(lot, w.buildings)
-  expect(base.support).toBe('base')
-  expect(validate(w.buildings, w.stock, lot)).toBe('foundationRequired')
-  expect(place(w.buildings, w.stock, base)).toBe(true)
-  expect(economy(w).houses).toHaveLength(4)
-  const finished = proposal(lot, w.buildings)
-  expect(finished.support).toBe('built')
-  expect(place(w.buildings, { gold: 0 }, finished)).toBe(false)
-  expect(place(w.buildings, w.stock, finished)).toBe(true)
-  expect(economy(w).houses).toHaveLength(4)
-  expect(w.buildings).toContainEqual(finished)
-  expect(w.stock.gold).toBe(balance.stock.gold - price(base) - specs.temple.cost)
+  expect(foundation(lot)).toBe('arcades')
+  expect(price(lot)).toBeGreaterThan(specs.temple.cost)
+  const size = w.buildings.length
+  expect(place(w.buildings, { gold: price(lot) - 1 }, lot)).toBe(false)
+  expect(w.buildings).toHaveLength(size)
+  expect(place(w.buildings, w.stock, lot)).toBe(true)
+  expect(w.stock.gold).toBe(balance.stock.gold - price(lot))
+  expect(w.buildings).toHaveLength(size + 1)
   useGame.setState({ world: w })
   toggleRemoval()
-  pick(lot, true, finished)
+  pick(lot, true, lot)
   confirmBuild()
-  expect(useGame.getState().world.buildings).toContainEqual(base)
+  expect(useGame.getState().world.buildings).toHaveLength(size)
+  expect(validate(useGame.getState().world.buildings, w.stock, lot)).toBeNull()
   cancel()
 })
-it('permette a strade e mura di risalire il versante urbano e protegge la scarpata', async () => {
+it('permette a strade e mura di risalire anche i versanti più ripidi', async () => {
   const { roadPlan, roadIssue } = await import('./roads')
   for (const kind of ['road', 'wall'] as const) {
     const route = roadPlan({ x: -46, z: 6 }, { x: -46, z: 19 }, 0, [], kind)
     expect(route).toHaveLength(14)
     expect(roadIssue([], balance.stock, route)).toBeNull()
-    expect(validate([], balance.stock, { kind, turn: 0, x: -45, z: 39 })).toBe('slope')
+    expect(validate([], balance.stock, { kind, turn: 0, x: -45, z: 39 })).toBeNull()
   }
 })
 

@@ -5,7 +5,7 @@ import { founders, stage, year, years } from './life'
 import { economy } from './economy'
 import { activity, residents, ritual } from './citizens'
 import { arrivals } from './arrivals'
-import { validate, proposal, rules } from './construction'
+import { validate, foundation, rules } from './construction'
 import { compatible } from '../persistence/save'
 
 it('unisce una coppia, registra il figlio senza farlo arrivare dalla strada e conserva la genealogia', () => {
@@ -21,6 +21,8 @@ it('unisce una coppia, registra il figlio senza farlo arrivare dalla strada e co
   expect(child.parents).toEqual([0, 1])
   expect(child.home).toBe(a.home)
   expect(years(child, w.cycle)).toBe(0)
+  expect(residents(w).some((p) => p.id === child.id)).toBe(false)
+  expect(residents({ ...w, cycle: w.cycle + 4 * year }).some((p) => p.id === child.id)).toBe(true)
   expect(stage(child, w.cycle + 17 * year)).toBe('child')
   expect(stage(child, w.cycle + 18 * year)).toBe('adult')
   expect(stage(child, w.cycle + 60 * year)).toBe('elder')
@@ -47,9 +49,11 @@ it('orienta le gradinate verso monte e distingue campi, case e monumenti sul pen
   expect(check(site)).toBeNull()
   expect(check({ ...site, turn: 4 })).toBe('needsHill')
   expect(check({ ...site, kind: 'field' })).toBeNull()
-  expect(check({ ...site, kind: 'house' })).toBe('slope')
-  expect(check({ ...site, kind: 'house', support: 'base' })).toBe('slope')
-  expect(proposal({ ...site, kind: 'temple' }, []).support).toBe('base')
+  expect(check({ ...site, kind: 'house' })).toBeNull()
+  expect(foundation({ ...site, kind: 'house' })).toBe('earthwork')
+  expect(foundation({ ...site, kind: 'temple' })).toBe('arcades')
+  expect(foundation({ ...site, kind: 'forum' })).toBe('arcades')
+  expect(foundation({ ...site, kind: 'field' })).toBeNull()
   expect(rules.stairs).toBeGreaterThan(rules.levelGrade)
 })
 function extension() {

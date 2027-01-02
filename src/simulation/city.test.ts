@@ -164,12 +164,12 @@ it('il forno, il frantoio e la cantina trasformano le scorte prima della distrib
   expect(served.next.oil + served.next.wine).toBe(0)
   expect(served.next.bread).toBeLessThan(7)
 })
-it('lo scultore rifornisce la piazza una volta, foro e curia raggiungono le abitazioni', () => {
-  const { w, stock, sites } = town('plaza', 'curia', 'forum', 'sculptor')
+it('lo scultore rifornisce la piazza una volta, il centro città raggiunge tutte le abitazioni', () => {
+  const { w, stock, sites } = town('plaza', 'forum', 'sculptor')
   stock.stone = 8
   const id = address(sites[0])
   const r = economy(w)
-  expect(r.civicGroups.forum.size).toBeGreaterThan(0)
+  expect(r.civicGroups.forum.size).toBe(r.houses.length)
   expect(r.bonus).toBeGreaterThan(0)
   expect(w.monuments[id]).toBeUndefined()
   expect(r.monuments[id]).toBe(true)
@@ -271,4 +271,20 @@ it('il reparto incompleto torna al forte e riprende a reclutare', async () => {
   } finally {
     set(old)
   }
+})
+
+it('centro città e biblioteca servono perfino un altro quartiere, senza cumulare il gettito', () => {
+  const { w, sites } = town('library', 'forum')
+  const h: Building = { kind: 'house', x: 45, z: 1, turn: 0 }
+  w.buildings.push(h, { kind: 'road', x: 45, z: 0, turn: 0 })
+  const r = economy(w)
+  expect(r.path(sites[1], h).steps).toBe(Infinity)
+  expect(r.civicGroups.forum.has(h)).toBe(true)
+  expect(r.culture.school.has(h)).toBe(true)
+  expect(r.bonus).toBe(Math.floor(w.census.people.length / 10))
+  w.buildings.push({ kind: 'forum', x: 6, z: -3, turn: 0 })
+  expect(economy(w).bonus).toBe(r.bonus)
+  for (const b of w.buildings) if (b.kind === 'forum' || b.kind === 'library') b.paused = true
+  expect(economy(w).bonus).toBe(0)
+  expect(economy(w).culture.school.has(h)).toBe(false)
 })

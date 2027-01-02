@@ -1,4 +1,3 @@
-import { monumental } from '../simulation/construction'
 import { validCensus } from '../simulation/life'
 import { type World } from '../simulation/world'
 import { terrain } from '../world/terrain'
@@ -63,10 +62,7 @@ export function compatible(w: World) {
             b.span.index >= 0 &&
             b.span.index < b.span.length &&
             b.span.length <= 14)) &&
-        (b.paused === undefined ||
-          (typeof b.paused === 'boolean' && specs[b.kind].jobs > 0 && b.support !== 'base')) &&
-        (b.support === undefined ||
-          (monumental(b) && (b.support === 'base' || b.support === 'built'))) &&
+        (b.paused === undefined || (typeof b.paused === 'boolean' && specs[b.kind].jobs > 0)) &&
         b.turn >= 0 &&
         b.turn < 8 &&
         [b.x, b.z, b.turn].every(Number.isInteger),

@@ -1,7 +1,7 @@
 import { steps, type Building, type Treasury, center, linear, specs } from '../data/game'
 import { height, bank, slope, limit, type Point } from '../world/terrain'
 export const rules = {
-  maxSlope: 0.72,
+  rockGrade: 0.72,
   levelGrade: 0.28,
   levelRise: 0.55,
   stairs: 0.38,
@@ -109,7 +109,7 @@ export function bounds(b: Building) {
     }
   return { lo, hi, grade, shore }
 }
-export const monumental = (b: Building) => ['temple', 'forum', 'curia'].includes(b.kind)
+export const monumental = (b: Building) => ['temple', 'forum'].includes(b.kind)
 export function hillside(b: Building) {
   const { x, z, c, s } = footprint(b)
   // The cavea is behind the stage along the local positive Z axis.
@@ -117,37 +117,25 @@ export function hillside(b: Building) {
     [-1, 0, 1].reduce((h, u) => h + height(x + u * c + v * s, z - u * s + v * c), 0) / 3
   return row(1.45) - row(-0.9) >= rules.theaterRise
 }
-export function needsSupport(b: Building, site = bounds(b)) {
-  return (
-    !linear(b.kind) &&
-    b.kind !== 'field' &&
-    b.kind !== 'theater' &&
-    (site.grade > rules.levelGrade || site.hi - site.lo > rules.levelRise)
+export function foundation(b: Building, site?: ReturnType<typeof bounds>) {
+  if (
+    linear(b.kind) ||
+    b.kind === 'bridge' ||
+    b.kind === 'gate' ||
+    b.kind === 'field' ||
+    b.kind === 'theater' ||
+    b.kind === 'tower'
   )
+    return null
+  const { grade, hi, lo } = site ?? bounds(b)
+  if (grade <= rules.levelGrade && hi - lo <= rules.levelRise) return null
+  return monumental(b) ? 'arcades' : 'earthwork'
 }
 export function price(b: Building) {
-  if (b.support !== 'base') return specs[b.kind].cost
-  const { w, d } = specs[b.kind]
-  const { hi, lo } = bounds(b)
-  return Math.ceil(w * d * (3 + 6 * (hi - lo)))
-}
-export function proposal(b: Building, list: Building[]): Building {
-  if (b.kind === 'plaza' || b.kind === 'tower') return { ...b, turn: 0 }
-  if (linear(b.kind)) return b
+  const { w, d, cost } = specs[b.kind]
+  if (!monumental(b)) return cost
   const site = bounds(b)
-  if (!monumental(b) || checkSite(site) || !needsSupport(b, site)) return b
-  const finished: Building = { ...b, support: 'built' }
-  return list.some((a) => matchingBase(a, finished)) ? finished : { ...b, support: 'base' }
-}
-function matchingBase(a: Building, b: Building) {
-  return (
-    b.support === 'built' &&
-    a.support === 'base' &&
-    a.kind === b.kind &&
-    a.x === b.x &&
-    a.z === b.z &&
-    a.turn === b.turn
-  )
+  return cost + (foundation(b, site) ? Math.ceil(w * d * (3 + 6 * (site.hi - site.lo))) : 0)
 }
 export function validate(
   list: Building[],
@@ -157,8 +145,6 @@ export function validate(
   | 'outside'
   | 'occupied'
   | 'poor'
-  | 'foundationRequired'
-  | 'slope'
   | 'water'
   | 'shore'
   | 'needsHill'
@@ -184,28 +170,24 @@ export function validate(
       )
         return 'needsJunction'
       const site = bounds(b)
-      if (checkSite(site) || needsSupport(b, site)) return 'needsJunction'
+      if (checkSite(site)) return 'needsJunction'
     }
     return stock.gold < price(b) ? 'poor' : null
   }
   const { x, z, rx, rz } = footprint(b)
   if (Math.abs(x) + rx > limit + 1e-7 || Math.abs(z) + rz > limit + 1e-7) return 'outside'
-  if (list.some((a) => overlaps(a, b) && !matchingBase(a, b))) return 'occupied'
+  if (list.some((a) => overlaps(a, b))) return 'occupied'
   if (obstructsRoad(list, b)) return 'occupied'
   const site = bounds(b)
   const terrainIssue = checkSite(site)
   if (terrainIssue) return terrainIssue
   if (b.kind === 'theater' && !hillside(b)) return 'needsHill'
-  if ((b.support || needsSupport(b, site)) && !monumental(b)) return 'slope'
-  if (b.support === 'built' && !list.some((a) => matchingBase(a, b))) return 'foundationRequired'
-  if (!b.support && needsSupport(b, site)) return 'foundationRequired'
   if (stock.gold < price(b)) return 'poor'
   return null
 }
-export function checkSite({ grade, shore }: ReturnType<typeof bounds>) {
+export function checkSite({ shore }: ReturnType<typeof bounds>) {
   if (shore <= 0) return 'water'
   if (shore < rules.shore) return 'shore'
-  if (grade > rules.maxSlope) return 'slope'
   return null
 }
 export function place(list: Building[], stock: Treasury, b: Building) {
@@ -226,8 +208,6 @@ export function place(list: Building[], stock: Treasury, b: Building) {
     } else list.push({ ...b, turn: 0 })
     return true
   }
-  const index = list.findIndex((a) => matchingBase(a, b))
-  if (index >= 0) list[index] = b
-  else list.push(b)
+  list.push(b)
   return true
 }

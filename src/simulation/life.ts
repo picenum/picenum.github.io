@@ -2,6 +2,8 @@ import { balance, bedsPerLevel, key, type Building } from '../data/game'
 import { grow } from './population'
 
 export const year = 6
+// Identity survives changes of address, profession and generation.
+export const sexOf = (id: number) => (id % 2 ? 'male' : 'female')
 type Incoming = { id: number; home: number; start: number; route: string }
 export type Citizen = {
   id: number
@@ -140,7 +142,7 @@ export function nextCensus(
     for (const a of singles) {
       const b = singles.find(
         (b) =>
-          b !== a &&
+          sexOf(a.id) !== sexOf(b.id) &&
           Math.abs(years(a, now) - years(b, now)) <= 14 &&
           !a.parents?.includes(b.id) &&
           !b.parents?.includes(a.id) &&

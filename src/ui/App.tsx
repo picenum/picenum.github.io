@@ -1,5 +1,5 @@
 import { seconds } from '../simulation/march'
-import { years } from '../simulation/life'
+import { years, sexOf } from '../simulation/life'
 import { activity, residents, thought, ritual, festival } from '../simulation/citizens'
 import { useEffect, useRef, type ReactNode } from 'react'
 import {
@@ -20,7 +20,7 @@ import {
   FolderOpen,
   MapPlus,
 } from 'lucide-react'
-import { price } from '../simulation/construction'
+import { price, foundation } from '../simulation/construction'
 import { mount } from '../rendering/scene'
 import { view } from '../input/camera'
 import {
@@ -51,7 +51,6 @@ import {
   shortcut,
   persist,
   confirmBuild,
-  resumeConstruction,
   demolish,
   plan,
   beginMarch,
@@ -181,14 +180,8 @@ function Panel() {
         {person && citizen && (
           <>
             <small>
-              {age} {age === 1 ? it.year : it.years} ·{' '}
-              {person.job
-                ? it.workAt + ' · ' + it[person.job.kind]
-                : person.age === 'child'
-                  ? it.child
-                  : person.age === 'elder'
-                    ? it.elder
-                    : it.resident}
+              {age} {age === 1 ? it.year : it.years} · {it.identity[sexOf(id)][person.age]}
+              {person.job && ' · ' + it.workAt + ' · ' + it[person.job.kind]}
             </small>
             {citizen.spouse !== undefined && (
               <p>
@@ -245,15 +238,14 @@ function Panel() {
       ? amenities[level]
       : cultureServices.find((k) => b && !service.culture[k].has(b))
   const items = b ? (w.inventory[address(b)] ?? empty()) : empty()
+  const base = b && foundation(b)
   const issue = b ? service.blocked.get(b) : null
   return (
     <section key={panel} className="panel frame">
       <div className="heading">
         <h2>
           {b
-            ? b.support === 'base'
-              ? it.foundation
-              : it[b.span ? 'bridge' : b.gate ? 'gate' : b.kind]
+            ? it[b.span ? 'bridge' : b.gate ? 'gate' : b.kind]
             : panel === 'menu'
               ? it.settings
               : it.treasury}
@@ -264,225 +256,201 @@ function Panel() {
       </div>
       {b ? (
         <>
-          {b.support === 'base' ? (
+          {b.kind !== 'house' && <p>{it.details[b.span ? 'bridge' : b.gate ? 'gate' : b.kind]}</p>}
+          {base && <small>{it[base]}</small>}
+          {b.kind !== 'house' && (
+            <p>
+              {b.paused
+                ? it.suspended
+                : b.kind === 'wall'
+                  ? it.wallState
+                  : b.kind === 'field' && !linked.has(b)
+                    ? it.needFarm
+                    : b.kind === 'well'
+                      ? it.active
+                      : !linked.has(b)
+                        ? it.offline
+                        : !active.has(b)
+                          ? it.labor
+                          : it.linked}
+              {specs[b.kind].jobs > 0 &&
+                ` · ${it.jobs} ${active.has(b) ? specs[b.kind].jobs : 0}/${specs[b.kind].jobs}`}
+            </p>
+          )}
+          {(b.kind in civic ||
+            ['forum', 'plaza', 'watch', 'engineers', 'tower', 'fort', 'tavern'].includes(
+              b.kind,
+            )) && (
+            <p>
+              {it.reached} · {service.customers.get(b)?.length ?? 0}
+            </p>
+          )}
+          {b.kind === 'forum' && active.has(b) && (
+            <p>
+              {it.bonus} · {service.bonus}
+            </p>
+          )}
+          {service.performances.has(b) && (
+            <p>
+              {seconds(w) % festival >= 44 &&
+              seconds(w) % festival < 57 &&
+              residents(w).some((p) =>
+                p.legs.some((l) => l.target === b && l.purpose === 'perform'),
+              )
+                ? it.onStage
+                : it.scheduled}
+            </p>
+          )}
+          {b.kind === 'temple' && service.active.has(b) && ritual(seconds(w)) && (
+            <p>{it.offering}</p>
+          )}
+          {issue === 'needsActors' && (
+            <button className="action" onClick={() => choose('actors')}>
+              {it.build} · {it.actors}
+              <Cost amount={specs.actors.cost} />
+            </button>
+          )}
+          {issue && <p className="bad">{it[issue]}</p>}
+          {(b.kind === 'granary' || b.kind === 'store') && (
+            <>
+              <h3>
+                {it.stored} · {Object.values(items).reduce((a, c) => a + c, 0)}/
+                {specs[b.kind].capacity}
+              </h3>
+              {goods
+                .filter((g) => b.kind === storageFor(g))
+                .map((g) => (
+                  <div className="row" key={g}>
+                    <Icon id={g} />
+                    {it[g]}
+                    <b>{items[g]}</b>
+                  </div>
+                ))}
+              {Object.values(items).some((n) => n > 0) && <small>{it.stockLoss}</small>}
+            </>
+          )}
+          {service.visitors.has(b) && <p>{it.merchant}</p>}
+          {service.training.has(b) && <p>{it.training}</p>}
+          {b.kind === 'fort' && (
             <>
               <p>
-                {it.foundationFor} {it[b.kind]} · {b.turn * 45}°
+                {it.enlisted} · {service.garrisons[address(b)]}/16
               </p>
-              <button className="action" onClick={resumeConstruction}>
-                {it.complete} <Cost amount={specs[b.kind].cost} />
-              </button>
-            </>
-          ) : (
-            <>
-              {b.kind !== 'house' && (
-                <p>{it.details[b.span ? 'bridge' : b.gate ? 'gate' : b.kind]}</p>
+              {[...service.training.values()].some((t) => t.fort === b) && (
+                <small>{it.training}</small>
               )}
-              {b.support === 'built' && <small>{it.supported}</small>}
-              {b.kind !== 'house' && (
-                <p>
-                  {b.paused
-                    ? it.suspended
-                    : b.kind === 'wall'
-                      ? it.wallState
-                      : b.kind === 'field' && !linked.has(b)
-                        ? it.needFarm
-                        : b.kind === 'well'
-                          ? it.active
-                          : !linked.has(b)
-                            ? it.offline
-                            : !active.has(b)
-                              ? it.labor
-                              : it.linked}
-                  {specs[b.kind].jobs > 0 &&
-                    ` · ${it.jobs} ${active.has(b) ? specs[b.kind].jobs : 0}/${specs[b.kind].jobs}`}
-                </p>
-              )}
-              {(b.kind in civic ||
-                [
-                  'forum',
-                  'curia',
-                  'plaza',
-                  'watch',
-                  'engineers',
-                  'tower',
-                  'fort',
-                  'tavern',
-                ].includes(b.kind)) && (
-                <p>
-                  {it.reached} · {service.customers.get(b)?.length ?? 0}
-                </p>
-              )}
-              {b.kind === 'curia' && (
-                <p>
-                  {it.bonus} · {service.bonus}
-                </p>
-              )}
-              {service.performances.has(b) && (
-                <p>
-                  {seconds(w) % festival >= 44 &&
-                  seconds(w) % festival < 57 &&
-                  residents(w).some((p) =>
-                    p.legs.some((l) => l.target === b && l.purpose === 'perform'),
-                  )
-                    ? it.onStage
-                    : it.scheduled}
-                </p>
-              )}
-              {b.kind === 'temple' && service.active.has(b) && ritual(seconds(w)) && (
-                <p>{it.offering}</p>
-              )}
-              {issue === 'needsActors' && (
-                <button className="action" onClick={() => choose('actors')}>
-                  {it.build} · {it.actors}
-                  <Cost amount={specs.actors.cost} />
+              {w.orders[address(b)] && (
+                <button className="action" onClick={recall}>
+                  {it.recall}
                 </button>
               )}
-              {issue && <p className="bad">{it[issue]}</p>}
-              {(b.kind === 'granary' || b.kind === 'store') && (
-                <>
-                  <h3>
-                    {it.stored} · {Object.values(items).reduce((a, c) => a + c, 0)}/
-                    {specs[b.kind].capacity}
-                  </h3>
-                  {goods
-                    .filter((g) => b.kind === storageFor(g))
-                    .map((g) => (
-                      <div className="row" key={g}>
-                        <Icon id={g} />
-                        {it[g]}
-                        <b>{items[g]}</b>
-                      </div>
-                    ))}
-                  {Object.values(items).some((n) => n > 0) && <small>{it.stockLoss}</small>}
-                </>
-              )}
-              {service.visitors.has(b) && <p>{it.merchant}</p>}
-              {service.training.has(b) && <p>{it.training}</p>}
-              {b.kind === 'fort' && (
-                <>
-                  <p>
-                    {it.enlisted} · {service.garrisons[address(b)]}/16
-                  </p>
-                  {[...service.training.values()].some((t) => t.fort === b) && (
-                    <small>{it.training}</small>
-                  )}
-                  {w.orders[address(b)] && (
-                    <button className="action" onClick={recall}>
-                      {it.recall}
-                    </button>
-                  )}
-                </>
-              )}
-              {b.kind === 'fort' && (
+            </>
+          )}
+          {b.kind === 'fort' && (
+            <button
+              className="action"
+              disabled={!service.regiments.has(b) || !service.access(b).length}
+              onClick={beginMarch}
+            >
+              {it.march}
+            </button>
+          )}
+          {b.kind === 'plaza' && w.monuments[address(b)] && <p>{it.installed}</p>}
+          {routes.has(b) && (
+            <p>
+              {it.journey} · {routes.get(b)!.length} {it.cells}
+            </p>
+          )}
+          {b.kind === 'baths' && routes.has(b) && (
+            <p>
+              {it.heating} · {balance.bathFuel} {it.wood.toLowerCase()}
+            </p>
+          )}
+          {(b.kind === 'market' || b.kind === 'shop' || b.kind === 'baths') && (
+            <p>
+              {b.kind === 'shop' ? it.furniture : it.coverage} ·{' '}
+              {service.customers.get(b)?.length ?? 0}/
+              {b.kind === 'baths' ? balance.bathHomes : balance.marketHomes}
+            </p>
+          )}
+          {b.kind === 'shop' && (
+            <p>
+              {it.cloth} · {service.clothSales.get(b)?.length ?? 0}/{balance.marketHomes}
+            </p>
+          )}
+          {specs[b.kind].jobs > 0 && (
+            <button className="action" onClick={toggleWork}>
+              {b.paused ? it.resumeWork : it.pauseWork}
+            </button>
+          )}
+          {b.kind === 'house' && (
+            <>
+              <h3>
+                {service.emergencies.has(b)
+                  ? it.crisis[service.emergencies.get(b)!]
+                  : it.homeNames[level]}
+              </h3>
+              <small>
+                {it.fire} {condition?.fire ?? 0}% · {it.wear} {condition?.wear ?? 0}% · {it.illness}{' '}
+                {condition?.illness ?? 0}%
+              </small>
+              <small>
+                {it.protectedBy}{' '}
+                {[
+                  service.safe.has(b) && it.watch,
+                  service.maintained.has(b) && it.engineers,
+                  service.guarded.has(b) && it.defense,
+                ]
+                  .filter(Boolean)
+                  .join(' · ') || it.none}
+              </small>
+              {condition && condition.fire !== 100 && Math.max(...Object.values(condition)) > 0 && (
                 <button
                   className="action"
-                  disabled={!service.regiments.has(b) || !service.access(b).length}
-                  onClick={beginMarch}
+                  disabled={w.stock.gold < danger.repair}
+                  onClick={intervene}
                 >
-                  {it.march}
+                  {it.intervene} <Cost amount={danger.repair} />
                 </button>
               )}
-              {b.kind === 'plaza' && w.monuments[address(b)] && <p>{it.installed}</p>}
-              {routes.has(b) && (
-                <p>
-                  {it.journey} · {routes.get(b)!.length} {it.cells}
-                </p>
-              )}
-              {b.kind === 'baths' && routes.has(b) && (
-                <p>
-                  {it.heating} · {balance.bathFuel} {it.wood.toLowerCase()}
-                </p>
-              )}
-              {(b.kind === 'market' || b.kind === 'shop' || b.kind === 'baths') && (
-                <p>
-                  {b.kind === 'shop' ? it.furniture : it.coverage} ·{' '}
-                  {service.customers.get(b)?.length ?? 0}/
-                  {b.kind === 'baths' ? balance.bathHomes : balance.marketHomes}
-                </p>
-              )}
-              {b.kind === 'shop' && (
-                <p>
-                  {it.cloth} · {service.clothSales.get(b)?.length ?? 0}/{balance.marketHomes}
-                </p>
-              )}
-              {specs[b.kind].jobs > 0 && (
-                <button className="action" onClick={toggleWork}>
-                  {b.paused ? it.resumeWork : it.pauseWork}
-                </button>
-              )}
-              {b.kind === 'house' && (
+              <div className="row total">
+                {it.level} {level}/{amenities.length + 1}{' '}
+                <b>
+                  {level * bedsPerLevel} {it.beds.toLowerCase()}
+                </b>
+              </div>
+              <div className="amenities">
+                {amenities.map((kind, i) => (
+                  <span key={i} className={service.providers[kind].has(b) ? 'ready' : ''}>
+                    {service.providers[kind].has(b) ? <Check size={15} /> : <X size={15} />}{' '}
+                    {it.needs[i]}
+                  </span>
+                ))}
+                {cultureServices.map((k) => (
+                  <span key={k} className={service.culture[k].has(b) ? 'ready' : ''}>
+                    {service.culture[k].has(b) ? <Check /> : <X />}
+                    {it.cultureNeeds[k]}
+                  </span>
+                ))}
+              </div>
+              {service.emergencies.has(b) ? (
+                <small>
+                  {condition?.fire === 100
+                    ? [...service.brigade.missions.values()].some((m) => m.house === b)
+                      ? it.mission
+                      : it.fireHelp
+                    : it.recover}
+                </small>
+              ) : next ? (
                 <>
-                  <h3>
-                    {service.emergencies.has(b)
-                      ? it.crisis[service.emergencies.get(b)!]
-                      : it.homeNames[level]}
-                  </h3>
-                  <small>
-                    {it.fire} {condition?.fire ?? 0}% · {it.wear} {condition?.wear ?? 0}% ·{' '}
-                    {it.illness} {condition?.illness ?? 0}%
-                  </small>
-                  <small>
-                    {it.protectedBy}{' '}
-                    {[
-                      service.safe.has(b) && it.watch,
-                      service.maintained.has(b) && it.engineers,
-                      service.guarded.has(b) && it.defense,
-                    ]
-                      .filter(Boolean)
-                      .join(' · ') || it.none}
-                  </small>
-                  {condition &&
-                    condition.fire !== 100 &&
-                    Math.max(...Object.values(condition)) > 0 && (
-                      <button
-                        className="action"
-                        disabled={w.stock.gold < danger.repair}
-                        onClick={intervene}
-                      >
-                        {it.intervene} <Cost amount={danger.repair} />
-                      </button>
-                    )}
-                  <div className="row total">
-                    {it.level} {level}/{amenities.length + 1}{' '}
-                    <b>
-                      {level * bedsPerLevel} {it.beds.toLowerCase()}
-                    </b>
-                  </div>
-                  <div className="amenities">
-                    {amenities.map((kind, i) => (
-                      <span key={i} className={service.providers[kind].has(b) ? 'ready' : ''}>
-                        {service.providers[kind].has(b) ? <Check size={15} /> : <X size={15} />}{' '}
-                        {it.needs[i]}
-                      </span>
-                    ))}
-                    {cultureServices.map((k) => (
-                      <span key={k} className={service.culture[k].has(b) ? 'ready' : ''}>
-                        {service.culture[k].has(b) ? <Check /> : <X />}
-                        {it.cultureNeeds[k]}
-                      </span>
-                    ))}
-                  </div>
-                  {service.emergencies.has(b) ? (
-                    <small>
-                      {condition?.fire === 100
-                        ? [...service.brigade.missions.values()].some((m) => m.house === b)
-                          ? it.mission
-                          : it.fireHelp
-                        : it.recover}
-                    </small>
-                  ) : next ? (
-                    <>
-                      <h3>{it.nextLevel}</h3>
-                      <small>{it.nextSteps[level]}</small>
-                      <button className="action" onClick={() => choose(next)}>
-                        {it.build} · {it[next]} <Cost amount={specs[next].cost} />
-                      </button>
-                    </>
-                  ) : (
-                    <p>{it.fulfilled}</p>
-                  )}
+                  <h3>{it.nextLevel}</h3>
+                  <small>{it.nextSteps[level]}</small>
+                  <button className="action" onClick={() => choose(next)}>
+                    {it.build} · {it[next]} <Cost amount={specs[next].cost} />
+                  </button>
                 </>
+              ) : (
+                <p>{it.fulfilled}</p>
               )}
             </>
           )}
@@ -568,6 +536,7 @@ export function App() {
     }
   }, [])
   const { b: draft, route, fresh, issue } = plan(s)
+  const base = draft && foundation(draft)
   const emergencies = services(w).emergencies.size
   const risks = Object.values(w.conditions).filter(
     (c) => Math.max(c.wear, c.illness, c.fire) >= 70,
@@ -654,9 +623,7 @@ export function App() {
                 {it.remove}
                 {s.selected
                   ? ' · ' +
-                    (s.selected.support === 'base'
-                      ? it.foundation
-                      : it[s.selected.span ? 'bridge' : s.selected.gate ? 'gate' : s.selected.kind])
+                    it[s.selected.span ? 'bridge' : s.selected.gate ? 'gate' : s.selected.kind]
                   : s.tree !== null
                     ? ' · ' + it.tree
                     : ''}
@@ -688,7 +655,7 @@ export function App() {
           <div className="preview frame">
             <div>
               <strong>
-                {draft?.support === 'base' ? it.foundation : it[tool]}
+                {it[tool]}
                 {route && route.length > 1
                   ? ' · ' + fresh?.length + ' ' + it.pieces
                   : ' · ' + (draft?.turn ?? s.turn) * 45 + '°'}
@@ -697,32 +664,24 @@ export function App() {
               <small className={issue ? 'bad' : ''}>
                 {issue
                   ? it[issue]
-                  : draft?.support === 'base'
-                    ? it.prepare +
-                      ' ' +
-                      it[tool].toLowerCase() +
-                      ' · ' +
-                      specs[tool].cost +
-                      ' ' +
-                      it.gold.toLowerCase()
-                    : draft?.support === 'built'
-                      ? it.complete
-                      : linear(tool)
-                        ? !point
-                          ? it.line
-                          : route && route.length > 1
-                            ? it.path
-                            : it.piece
-                        : point
-                          ? tool === 'baths'
-                            ? it.bathPlan
-                            : it.details[tool]
-                          : tool === 'tower' ||
-                              tool === 'plaza' ||
-                              tool === 'bridge' ||
-                              tool === 'gate'
-                            ? it.details[tool]
-                            : it.select}
+                  : base
+                    ? it[base]
+                    : linear(tool)
+                      ? !point
+                        ? it.line
+                        : route && route.length > 1
+                          ? it.path
+                          : it.piece
+                      : point
+                        ? tool === 'baths'
+                          ? it.bathPlan
+                          : it.details[tool]
+                        : tool === 'tower' ||
+                            tool === 'plaza' ||
+                            tool === 'bridge' ||
+                            tool === 'gate'
+                          ? it.details[tool]
+                          : it.select}
               </small>
             </div>
             {tool !== 'tower' &&

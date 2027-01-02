@@ -135,7 +135,7 @@ export function mount(canvas: HTMLCanvasElement) {
     dispose(town)
     const k = new Kit()
     const world = get().world
-    const { levels, routes } = services(world)
+    const { levels, routes, grid } = services(world)
     levelSignature = signature(levels, routes)
     world.buildings.forEach((b) => {
       if (linear(b.kind)) return
@@ -167,6 +167,7 @@ export function mount(canvas: HTMLCanvasElement) {
           : b.kind === 'baths'
             ? Number(routes.has(b))
             : (levels.get(b) ?? 1),
+        grid,
       )
     })
     k.owner = undefined
@@ -313,7 +314,8 @@ export function mount(canvas: HTMLCanvasElement) {
     if (!s.selected || s.removing) {
       const k = new Kit()
       const pieces = fresh?.length ? fresh : [b]
-      if (!fresh?.length) for (const piece of pieces) model(k, piece)
+      if (!fresh?.length)
+        for (const piece of pieces) model(k, piece, false, 1, services(s.world).grid)
       if (fresh?.length)
         fittings(
           k,

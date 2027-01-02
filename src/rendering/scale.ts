@@ -1,15 +1,14 @@
 import { type Kind, workshopKinds } from '../data/game'
 
 // Local art scale. Foundations, simulation footprints and river elevations remain in map units.
-export const figureScale = 0.71
+export const figureScale = 0.56
 export const driverOffset = 0.526 * figureScale
 export function elevationScale(kind: Kind) {
   switch (kind) {
     case 'temple':
-      return 1.13
+      return 1.24
     case 'forum':
-    case 'curia':
-      return 1.08
+      return 1.16
     case 'theater':
       return 1.04
     case 'tower':
@@ -25,7 +24,7 @@ export function elevationScale(kind: Kind) {
     case 'fort':
     case 'baths':
     case 'library':
-      return 0.91
+      return 1.03
     case 'forest':
     case 'quarry':
     case 'pit':
@@ -37,3 +36,10 @@ export function elevationScale(kind: Kind) {
       return workshopKinds.includes(kind) ? 0.73 : 0.8
   }
 }
+
+export const templeSteps = Array.from({ length: 8 }, (_, i) => ({
+  top: 0.05 + i * 0.045,
+  front: 1.425 - i * 0.06,
+}))
+export const altarZ = templeSteps[4].front - 0.03
+export const altarHeight = 0.396

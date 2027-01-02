@@ -14,7 +14,11 @@ export class View {
     this.dirty = true
   }
   zoom(scale: number) {
-    this.radius = clamp(this.radius * scale, 5, Math.max(limit * 5, backdrop / this.camera.aspect))
+    this.radius = clamp(
+      this.radius * scale,
+      3.6,
+      Math.max(limit * 5, backdrop / this.camera.aspect),
+    )
     this.dirty = true
   }
   rotate(delta: number) {

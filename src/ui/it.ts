@@ -1,3 +1,4 @@
+import { sexOf } from '../simulation/life'
 import { balance, specs } from '../data/game'
 export const it = {
   needsHill: 'Ruota il teatro con le gradinate verso monte o scegli un pendio più marcato.',
@@ -30,8 +31,10 @@ export const it = {
   cloth: 'Stoffe',
   pigs: 'Suini',
   tavern: 'Osteria',
-  child: 'Bambino',
-  elder: 'Anziano',
+  identity: {
+    female: { child: 'Bambina', adult: 'Donna', elder: 'Anziana' },
+    male: { child: 'Bambino', adult: 'Uomo', elder: 'Anziano' },
+  },
   needsMeal: 'Servono vino e pane o carne suina.',
   needsFort: 'Collega un forte alla caserma.',
   needsBarracks: 'Collega una caserma attiva per ricevere reclute.',
@@ -66,8 +69,7 @@ export const it = {
   vineyard: 'Vigneto',
   winery: 'Cantina',
   sculptor: 'Scultore',
-  forum: 'Piazza porticata',
-  curia: 'Casa del consiglio',
+  forum: 'Centro città',
   plaza: 'Piazza',
   gate: 'Porta',
   bridge: 'Ponte',
@@ -86,17 +88,14 @@ export const it = {
   bonus: 'Gettito aggiuntivo in città',
   categories: {
     foodcraft: 'Alimenti',
-    publicWorks: 'Opere pubbliche',
     craft: 'Artigianato',
     safety: 'Sicurezza',
     settlement: 'Abitato',
     farming: 'Campi e allevamenti',
     industry: 'Materie prime',
     trading: 'Scambi',
-    health: 'Acqua e salute',
-    education: 'Istruzione',
-    worship: 'Culto',
-    shows: 'Spettacoli',
+    services: 'Servizi',
+    culture: 'Vita pubblica',
   },
   catalog: 'Categorie',
   culture: 'Cultura',
@@ -206,14 +205,10 @@ export const it = {
     'Completa i servizi culturali del quartiere per arrivare a 24 posti.',
   ],
   journey: 'Percorso di consegna',
-  foundation: 'Sostruzione',
-  foundationRequired: 'Occorre una sostruzione',
-  prepare: 'Poi',
-  complete: 'Completa edificio',
-  foundationFor: 'Base predisposta per',
-  supported: 'Su sostruzione. Demolendo l’edificio conserverai la base.',
+  arcades: 'Sostruzione inclusa nel prezzo',
+  earthwork: 'Terrapieno automatico',
   slopeHelp:
-    'I campi seguono il pendio. Solo tempio, piazza porticata e casa del consiglio ammettono una sostruzione. Il teatro richiede una collina alle spalle degli spettatori.',
+    'Il terreno si adatta alla costruzione. Per il tempio e il centro città sui pendii il prezzo include le sostruzioni. I campi seguono il terreno. Orienta il teatro con le gradinate verso monte.',
   woodHelp:
     'Gli alberi si rimuovono con la pala o costruendoci sopra. Solo il taglialegna ricava legname e lascia ricrescere gli alberi.',
   toolsHelp:
@@ -277,42 +272,43 @@ export const it = {
   prevention:
     'Vigili e ingegneri proteggono le case. Acqua, dieta varia, bagni pubblici e ambulatori riducono le malattie. Una casa scoperta può perdere 12 denari a ogni incursione.',
   workAt: 'Lavora presso',
-  resident: 'Residente',
   visit: 'Vai alla casa',
   risks: 'Case a rischio',
   alerts: 'Case in emergenza',
-  names: [
-    'Livia',
-    'Tito',
-    'Aelia',
-    'Marco',
-    'Gaia',
-    'Lucio',
-    'Tullia',
-    'Quinto',
-    'Sabina',
-    'Publio',
-    'Flavia',
-    'Sesto',
-    'Prima',
-    'Aulo',
-    'Claudia',
-    'Gaio',
-  ],
-  families: [
-    'Felix',
-    'Rufa',
-    'Severa',
-    'Crispa',
-    'Alba',
-    'Longa',
-    'Prisca',
-    'Flacca',
-    'Nera',
-    'Vera',
-    'Marcia',
-    'Silva',
-  ],
+  names: {
+    female: ['Livia', 'Aelia', 'Gaia', 'Tullia', 'Sabina', 'Flavia', 'Prima', 'Claudia'],
+    male: ['Tito', 'Marco', 'Lucio', 'Quinto', 'Publio', 'Sesto', 'Aulo', 'Gaio'],
+  },
+  families: {
+    female: [
+      'Felice',
+      'Rufa',
+      'Severa',
+      'Crispa',
+      'Alba',
+      'Longa',
+      'Prisca',
+      'Flacca',
+      'Nera',
+      'Vera',
+      'Marcia',
+      'Silva',
+    ],
+    male: [
+      'Felice',
+      'Rufo',
+      'Severo',
+      'Crispo',
+      'Albo',
+      'Longo',
+      'Prisco',
+      'Flacco',
+      'Nero',
+      'Vero',
+      'Marcio',
+      'Silvo',
+    ],
+  },
   thoughts: {
     fire: 'Il tetto brucia! Mandate i vigili!',
     wear: 'Il tetto è venuto giù. Ci servono gli ingegneri.',
@@ -374,7 +370,6 @@ export const it = {
   occupied: 'Spazio occupato',
   shore: 'Troppo vicino alla riva',
   water: 'In acqua',
-  slope: 'Pendenza eccessiva',
   left: 'Ruota a sinistra',
   right: 'Ruota a destra',
   reset: 'Ripristina visuale',
@@ -404,9 +399,8 @@ export const it = {
     vineyard: 'Invia 6 ceste d’uva al granaio per la cantina o gli scambi.',
     winery: 'Da 3 ceste d’uva ricava 3 anfore di vino. Olio e vino migliorano la soddisfazione.',
     sculptor: 'Ricava una statua da 4 blocchi di travertino e la consegna al magazzino.',
-    forum: 'Luogo di incontro e affari. Aumenta la soddisfazione entro 14 passi stradali.',
-    curia:
-      'Amministra le imposte entro 14 passi. Rende fino a un denaro in più ogni dieci abitanti.',
+    forum:
+      'Aumenta la soddisfazione in tutta la città e aggiunge un denaro di imposte ogni dieci abitanti. Il beneficio si applica una sola volta.',
     plaza:
       'Tocca un incrocio libero di 3×3 caselle. La piazza resta percorribile e riceve una statua dal magazzino.',
     gate: 'Tocca un rettilineo o un varco tra le mura. La strada attraversa l’arco.',
@@ -429,7 +423,7 @@ export const it = {
       'Due istruttori inviano una recluta per ciclo al forte più vicino. Servono un lavoratore libero e un’arma per soldato.',
 
     school: 'Dà istruzione alle case entro 8 passi stradali.',
-    library: 'Estende l’istruzione fino a 16 passi stradali. Può sostituire la scuola.',
+    library: 'Offre istruzione a tutte le case della città. Può sostituire la scuola.',
     clinic: 'Due addetti offrono cure entro 11 passi stradali.',
     shrine: 'Piccolo luogo di culto su strada. Serve le case entro 5 passi senza addetti.',
     temple: 'Due addetti celebrano sacrifici di cereali e assicurano il culto entro 16 passi.',
@@ -459,11 +453,16 @@ export const it = {
 }
 
 export function citizenName(id: number) {
-  const suffix = Math.floor(id / (it.names.length * it.families.length))
+  const sex = sexOf(id),
+    names = it.names[sex],
+    families = it.families[sex]
+  const index = Math.floor(id / 2),
+    family = Math.floor(index / names.length),
+    suffix = Math.floor(family / families.length)
   return (
-    it.names[id % it.names.length] +
+    names[index % names.length] +
     ' ' +
-    it.families[Math.floor(id / it.names.length) % it.families.length] +
+    families[family % families.length] +
     (suffix ? ' ' + (suffix + 1) : '')
   )
 }

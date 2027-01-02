@@ -2,9 +2,9 @@ import { elevationScale } from './scale'
 import { gate, bridge, monuments } from './monuments'
 import { production } from './production'
 import { civicBuilding, residence, baths, warehouse, roof, room, door } from './architecture'
-import { type Building, steps, size, specs, linear } from '../data/game'
-import { bounds, footprint, rules } from '../simulation/construction'
-import { hash, waterLevel, height } from '../world/terrain'
+import { type Building, steps, size, specs, linear, key } from '../data/game'
+import { bounds, footprint, foundation, rules } from '../simulation/construction'
+import { hash, waterLevel, height, bank } from '../world/terrain'
 import { joins } from '../simulation/roads'
 import { Kit } from './shapes'
 const timber = '#81502c',
@@ -127,10 +127,34 @@ function arcades(k: Kit, b: Building, base: number) {
     }
   }
 }
-export function model(k: Kit, b: Building, icon = false, level = 1) {
+// Detect free verges in the lot's local frame, including diagonal sites.
+function verges(b: Building, grid: Map<number, Building>) {
+  const { x, z, c, s, w, d } = footprint(b)
+  let mask = 0
+  for (let side = 0; side < 4; side++) {
+    const sign = side < 2 ? 1 : -1
+    const half = (side % 2 ? d : w) * 0.75
+    let clear = true
+    for (let i = -half; i <= half; i += 0.25) {
+      const u = side % 2 ? sign * w * 0.74 : i,
+        v = side % 2 ? i : sign * d * 0.74
+      const px = x + c * u + s * v,
+        pz = z - s * u + c * v
+      const neighbor = grid.get(key(Math.floor(px), Math.floor(pz)))
+      if ((neighbor && neighbor !== b) || bank(px, pz) < rules.shore) {
+        clear = false
+        break
+      }
+    }
+    if (clear) mask |= 1 << side
+  }
+  return mask
+}
+export function model(k: Kit, b: Building, icon = false, level = 1, grid?: Map<number, Building>) {
   const { x, z, turn, kind } = b,
     { w, d } = size(b)
-  const { hi: top, lo } = icon ? { hi: 0, lo: 0 } : bounds(b)
+  const site = icon ? { hi: 0, lo: 0, grade: 0, shore: Infinity } : bounds(b)
+  const { hi: top, lo } = site
   const hi = icon ? 0 : platform(b, top)
   if (kind === 'field' && !icon) {
     k.at(x + w / 2, 0, z + d / 2, (turn * Math.PI) / 4)
@@ -169,7 +193,8 @@ export function model(k: Kit, b: Building, icon = false, level = 1) {
     }
     return
   }
-  if (b.support) {
+  const base = foundation(b, site)
+  if (base === 'arcades') {
     k.box('#867766', 0, -depth / 2, 0, a, depth, l)
     // Stagger the facing stones on all four exposed sides.
     const rows = Math.ceil(depth / 0.18)
@@ -196,9 +221,10 @@ export function model(k: Kit, b: Building, icon = false, level = 1) {
     }
     k.box('#d2c2a6', 0, -0.013, 0, a + 0.055, 0.072, l + 0.055)
     arcades(k, b, hi)
-    if (b.support === 'base') return
-  }
-  if (!b.support) k.box('#b59a68', 0, -depth / 2, 0, a, depth, l)
+  } else if (base === 'earthwork') {
+    k.embankment(a, depth, l, grid ? verges(b, grid) : 0)
+    k.box('#a99965', 0, -0.021, 0, a, 0.052, l)
+  } else k.box('#b59a68', 0, -depth / 2, 0, a, depth, l)
   if (kind === 'temple' || kind === 'theater') {
     for (let i = 0; i < a * 2; i++)
       for (let j = 0; j < l * 2; j++)

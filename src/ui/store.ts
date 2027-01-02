@@ -15,7 +15,7 @@ import {
   key,
   type Policy,
 } from '../data/game'
-import { covers, place, validate, proposal } from '../simulation/construction'
+import { covers, place, validate } from '../simulation/construction'
 import { woods } from '../world/forest'
 import { address } from '../simulation/economy'
 import { type Point } from '../world/terrain'
@@ -122,7 +122,7 @@ export function draft(s: State): Building | null {
   const b = { ...p, kind: s.tool, turn: s.turn }
   if (b.kind === 'gate' || b.kind === 'bridge') return b
   if (!s.manualTurn) b.turn = frontage(b, s.world.buildings)
-  return proposal(b, s.world.buildings)
+  return b
 }
 
 export function plan(s: State) {
@@ -222,8 +222,7 @@ export function confirmBuild() {
       ...clear,
       tool: s.tool,
       turn: b.turn,
-      manualTurn: s.manualTurn || b.support === 'base',
-      point: b.support === 'base' ? { x: b.x, z: b.z } : null,
+      manualTurn: s.manualTurn,
       world: {
         ...w,
         buildings,
@@ -232,19 +231,6 @@ export function confirmBuild() {
         cleared: clearLots(w.cleared, route ?? [b]),
       },
     })
-}
-export function resumeConstruction() {
-  const { selected } = get()
-  if (selected?.support !== 'base') return
-  const { kind, x, z, turn } = selected
-  set({
-    ...clear,
-    category: categoryFor(kind),
-    tool: kind,
-    point: { x, z },
-    turn,
-    manualTurn: true,
-  })
 }
 export function toggleRemoval() {
   set({ ...clear, removing: !get().removing })
@@ -260,12 +246,7 @@ export function demolish() {
   const conditions = { ...world.conditions }
   delete conditions[address(selected)]
   delete inventory[address(selected)]
-  const buildings =
-    selected.support === 'built'
-      ? world.buildings.map((b) =>
-          b === selected ? { ...b, paused: undefined, support: 'base' as const } : b,
-        )
-      : dismantle(world.buildings, selected)
+  const buildings = dismantle(world.buildings, selected)
   const garrisons = { ...world.garrisons }
   delete garrisons[address(selected)]
   const orders = retainOrders(world, buildings),
@@ -300,7 +281,7 @@ export function intervene() {
 }
 export function toggleWork() {
   const { world, selected } = get()
-  if (!selected || !specs[selected.kind].jobs || selected.support === 'base') return
+  if (!selected || !specs[selected.kind].jobs) return
   const next = { ...selected, paused: !selected.paused }
   const buildings = world.buildings.map((b) => (b === selected ? next : b))
   set({ selected: next, world: { ...world, buildings } })

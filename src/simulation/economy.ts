@@ -13,6 +13,7 @@ import {
   type Condition,
   amenities,
   civic,
+  citywide,
   cultureServices,
   bedsPerLevel,
   center,
@@ -53,7 +54,7 @@ type Problem =
 // Project one complete settlement without mutating the city. The same projection
 // drives the advisor, route animations and the next committed simulation step.
 export function economy(w: World, now = seconds(w)) {
-  const operating = w.buildings.filter((b) => b.support !== 'base')
+  const operating = w.buildings
   const forts = operating.filter((b) => b.kind === 'fort')
   const garrisons: Record<number, number> = {}
   const people = w.census.people.length
@@ -99,18 +100,19 @@ export function economy(w: World, now = seconds(w)) {
   const monuments = { ...w.monuments }
   const civicGroups = {
     forum: new Set<Building>(),
-    curia: new Set<Building>(),
     plaza: new Set<Building>(),
     statues: new Set<Building>(),
   }
   for (const b of active) {
     const kind = b.kind
-    if (kind !== 'forum' && kind !== 'curia' && kind !== 'plaza') continue
-    const homes = houses.filter((h) => path(b, h).steps <= specs[kind].capacity)
+    if (kind !== 'forum' && kind !== 'plaza') continue
+    const homes = citywide(kind)
+      ? houses
+      : houses.filter((h) => path(b, h).steps <= specs[kind].capacity)
     customers.set(b, homes)
     for (const h of homes) civicGroups[kind].add(h)
   }
-  const bonus = Math.floor((people * 0.1 * civicGroups.curia.size) / Math.max(1, houses.length))
+  const bonus = civicGroups.forum.size ? Math.floor(people / 10) : 0
   const taxes = bonus + Math.floor(people * [0.15, 0.25, 0.38][w.policy.tax])
   const jobs = soldiers + [...active].reduce((n, b) => n + specs[b.kind].jobs, 0)
   const wages = Math.ceil(jobs * [0.35, 0.55, 0.8][w.policy.wage])
@@ -459,7 +461,9 @@ export function economy(w: World, now = seconds(w)) {
       performances.set(b, path(troupe, b, true).route)
     }
     const group = culture[civic[b.kind as keyof typeof civic]]
-    const nearby = houses.filter((h) => path(b, h).steps <= specs[b.kind].capacity)
+    const nearby = citywide(b.kind)
+      ? houses
+      : houses.filter((h) => path(b, h).steps <= specs[b.kind].capacity)
     customers.set(b, nearby)
     if (!nearby.length) blocked.set(b, 'noHomes')
     for (const h of nearby) group.add(h)
@@ -496,15 +500,7 @@ export function economy(w: World, now = seconds(w)) {
     )
     const wear = change(
       old.wear,
-      restored.has(h)
-        ? -100
-        : maintained.has(h)
-          ? -30
-          : w.cycle < 30 - offset
-            ? 0
-            : h.support
-              ? 3
-              : 1,
+      restored.has(h) ? -100 : maintained.has(h) ? -30 : w.cycle < 30 - offset ? 0 : 1,
     )
     const illness = change(
       old.illness,

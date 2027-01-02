@@ -136,7 +136,6 @@ export const types = [
   'winery',
   'sculptor',
   'forum',
-  'curia',
   'plaza',
   'gate',
   'bridge',
@@ -148,24 +147,22 @@ export const types = [
 ] as const
 export type Kind = (typeof types)[number]
 export const categories = {
-  settlement: ['house', 'road', 'wall', 'gate', 'bridge'],
+  settlement: ['house', 'road', 'wall', 'gate', 'bridge', 'plaza'],
   foodcraft: ['bakery', 'press', 'winery', 'butcher'],
-  publicWorks: ['forum', 'curia', 'plaza', 'tavern'],
   farming: ['farm', 'field', 'orchard', 'vineyard', 'pigsty', 'sheepfold'],
   industry: ['forest', 'quarry', 'pit', 'mine'],
   craft: ['carpenter', 'smith', 'goldsmith', 'potter', 'sculptor', 'weaver'],
   safety: ['watch', 'engineers', 'tower', 'barracks', 'fort'],
-  trading: ['market', 'shop', 'store', 'depot', 'granary'],
-  health: ['well', 'baths', 'clinic'],
-  education: ['school', 'library'],
-  worship: ['shrine', 'temple'],
-  shows: ['actors', 'theater', 'odeon'],
+  trading: ['market', 'shop', 'store', 'depot', 'granary', 'tavern'],
+  services: ['well', 'baths', 'clinic', 'school', 'library'],
+  culture: ['forum', 'shrine', 'temple', 'actors', 'theater', 'odeon'],
 } satisfies Record<string, Kind[]>
 export type Category = keyof typeof categories
 export const categoryNames = Object.keys(categories) as Category[]
 export const categoryFor = (kind: Kind) =>
   categoryNames.find((c) => categories[c].some((k) => k === kind))!
 export const cultureServices = ['school', 'clinic', 'shrine', 'odeon'] as const
+export const citywide = (kind: Kind) => kind === 'forum' || kind === 'library'
 export const civic = {
   school: 'school',
   library: 'school',
@@ -182,7 +179,6 @@ export type Building = {
   gate?: boolean
   span?: { id: number; index: number; length: number; deck: number; restore: boolean }
   paused?: boolean
-  support?: 'base' | 'built'
   kind: Kind
   x: number
   z: number
@@ -199,8 +195,7 @@ export const specs = {
   vineyard: def(3, 2, 40, 2),
   winery: def(2, 2, 70, 2),
   sculptor: def(2, 2, 90, 2),
-  forum: def(4, 3, 155, 3, 14),
-  curia: def(3, 2, 120, 2, 14),
+  forum: def(4, 3, 155, 3),
   plaza: def(3, 3, 25, 0, 6),
   gate: def(1, 1, 42),
   bridge: def(1, 1, 14),
@@ -221,7 +216,7 @@ export const specs = {
   butcher: def(2, 2, 54, 2),
   tavern: def(2, 2, 65, 2, 9),
   school: def(2, 2, 60, 2, 8),
-  library: def(3, 2, 125, 3, 16),
+  library: def(3, 2, 125, 3),
   clinic: def(2, 2, 75, 2, 11),
   shrine: def(1, 1, 25, 0, 5),
   temple: def(3, 3, 145, 2, 16),

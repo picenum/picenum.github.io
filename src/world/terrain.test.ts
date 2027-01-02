@@ -16,14 +16,14 @@ describe('griglia e morfologia', () => {
     expect(backdrop).toBe(650)
     expect(Math.abs(base(200, 40) - base(300, 40))).toBeGreaterThan(0.1)
   })
-  it('blocca acqua, occupazione fuori mappa e pendenze', () => {
+  it('blocca acqua e occupazione fuori mappa ma ammette tutti i pendii', () => {
     const road = { kind: 'road', turn: 0, x: 33, z: -36 } as const
     expect(validate([], balance.stock, road)).toBe('water')
     expect(validate([], balance.stock, { ...road, x: 150 })).toBe('outside')
     const site = { lo: 1, hi: 1.2, grade: 0.2, shore: 1.5 }
     expect(checkSite(site)).toBeNull()
-    expect(checkSite({ ...site, grade: rules.maxSlope + 0.01 })).toBe('slope')
-    expect(checkSite({ ...site, hi: 2, grade: rules.maxSlope })).toBeNull()
+    expect(checkSite({ ...site, grade: rules.rockGrade + 0.01 })).toBeNull()
+    expect(checkSite({ ...site, hi: 2, grade: rules.rockGrade })).toBeNull()
     expect(checkSite({ ...site, shore: 0.3 })).toBe('shore')
   })
 })
@@ -50,17 +50,17 @@ it('mantiene inciso tutto il corso dei due fiumi anche fuori dal limite', () => 
   }
 })
 
-it('evidenzia le pendenze con gli stessi limiti dei lotti singoli', () => {
+it('colora la roccia in base al gradiente dei lotti singoli', () => {
   const steep = steepCells()
-  let blocked = 0
+  let steepCount = 0
   for (let z = -limit; z < limit; z += 11)
     for (let x = -limit; x < limit; x += 7) {
       const { grade } = bounds({ kind: 'road', x, z, turn: 0 })
       const value = steep[(z + limit) * 2 * limit + x + limit]
-      expect(!!value).toBe(grade > rules.maxSlope)
-      blocked += value
+      expect(!!value).toBe(grade > rules.rockGrade)
+      steepCount += value
     }
-  expect(blocked).toBeGreaterThan(0)
+  expect(steepCount).toBeGreaterThan(0)
   expect(steep[limit * 2 * limit + limit]).toBe(0)
 })
 

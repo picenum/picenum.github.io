@@ -26,22 +26,19 @@ Le regole di servizi e quartieri sono un design originale di PICENUM. La ricerca
 
 ## Confronto del catalogo
 
-Il capitolo «Building Classes» della guida Prima (pp. 33–53) raggruppa le costruzioni per funzione. Per lo schermo piccolo PICENUM accorpa alcune famiglie in dodici categorie. L’elenco seguente distingue ciò che si può già costruire dalle possibilità ancora da valutare.
+Il capitolo «Building Classes» della guida Prima (pp. 33–53) raggruppa le costruzioni per funzione. Per lo schermo piccolo PICENUM accorpa alcune famiglie in nove categorie. L’elenco seguente distingue ciò che si può già costruire dalle possibilità ancora da valutare.
 
 | Menu di PICENUM | Disponibile | Possibili sviluppi |
 |---|---|---|
-| Abitato | Casa, strada, mura, porta, ponte | Giardini |
+| Abitato | Casa, strada, mura, porta, ponte, piazza | Giardini |
 | Campi e allevamenti | Campo, fattoria, porcile, oliveto, vigneto, ovile | Frutteti |
 | Alimenti | Macello, cantina, forno, frantoio | Altri trasformati |
-| Opere pubbliche | Curia, foro, piazza, osteria | Altri monumenti |
 | Materie prime | Taglialegna, cava, argillaia, miniera | Altre risorse |
 | Artigianato | Falegname, vasaio, armaiolo, orafo, scultore, tessitura | Tintoria |
 | Sicurezza | Vigili, ingegneri, torre, caserma, forte, ronde e reggimenti | Postazioni di guardia |
-| Scambi | Mercato, bottega, magazzino, emporio, granaio | Mercati specializzati e rotte multiple |
-| Acqua e salute | Pozzo, terme, ambulatorio | Acquedotti, cisterne, fontane e ospedali |
-| Istruzione | Scuola, biblioteca | Distinguere i due livelli di istruzione |
-| Culto | Sacello, tempio | Culti locali documentati |
-| Spettacoli | Attori, teatro, odeon | Altri luoghi di spettacolo |
+| Scambi | Mercato, bottega, magazzino, emporio, granaio, osteria | Mercati specializzati e rotte multiple |
+| Servizi | Pozzo, bagni pubblici, ambulatorio, scuola, biblioteca | Acquedotti, cisterne, fontane e ospedali |
+| Vita pubblica | Centro città, santuario, tempio, attori, teatro, sala della musica | Altri monumenti |
 
 Le sezioni «Guilds», «Medical Buildings» e «Culture In-Depth» motivano la dipendenza del teatro dagli attori, la distinzione tra igiene e cure e l’attenzione al servizio meno diffuso. Raggi, costi, capienza della villa e calcolo della copertura sono scelte di PICENUM. La difesa di PICENUM è limitata alla protezione dei quartieri dalle razzie.
 

@@ -88,10 +88,10 @@ export function gate(k: Kit) {
   for (const s of [-1, 1]) k.box('#933f2b', 0, 1.18, s * 0.286, 0.43, 0.092, 0.02)
 }
 export function monuments(k: Kit, kind: Kind, level: number) {
-  if (kind === 'forum' || kind === 'curia' || kind === 'plaza') {
+  if (kind === 'forum' || kind === 'plaza') {
     const forum = kind === 'forum',
       w = forum ? 4 : 3,
-      d = forum || kind === 'plaza' ? 3 : 2
+      d = 3
     k.box(shade, 0, 0.026, 0, w, 0.04, d)
     for (let i = 0; i < w * 2; i++)
       for (let j = 0; j < d * 2; j++)
@@ -116,7 +116,7 @@ export function monuments(k: Kit, kind: Kind, level: number) {
       if (level) statue(k, w * 0.39, -d * 0.39)
       return true
     }
-    const z = forum ? -0.89 : -0.32
+    const z = -0.89
     room(k, 0, z, 2.38, 1.15, 0.88, pale, brick)
     door(k, 0, z + 0.45)
     for (let i = 0; i < 3; i++)
@@ -129,13 +129,11 @@ export function monuments(k: Kit, kind: Kind, level: number) {
     }
     k.box('#ad3d25', 0, 1.22, z + 0.79, 2.62, 0.12, 0.23)
     roof(k, 0, 1.27, z + 0.21, 2.83, 1.61, brick)
-    if (forum) {
-      for (const s of [-1, 1]) {
-        for (let i = 0; i < 6; i++) k.log(pale, s * 1.6, 0.47, i * 0.49 - 1.23, 0.145, 0.84, 0.145)
-        roof(k, 1.6 * s, 0.9, 0, 0.75, 2.92, brick)
-      }
-      statue(k, 0, 0.69)
+    for (const s of [-1, 1]) {
+      for (let i = 0; i < 6; i++) k.log(pale, s * 1.6, 0.47, i * 0.49 - 1.23, 0.145, 0.84, 0.145)
+      roof(k, 1.6 * s, 0.9, 0, 0.75, 2.92, brick)
     }
+    statue(k, 0, 0.69)
     return true
   }
   if (kind === 'vineyard') {

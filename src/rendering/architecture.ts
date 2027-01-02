@@ -1,3 +1,4 @@
+import { altarZ, templeSteps, altarHeight } from './scale'
 import type { Kit } from './shapes'
 import { hash } from '../world/terrain'
 
@@ -206,21 +207,22 @@ export function civicBuilding(k: Kit, kind: import('../data/game').Kind) {
     k.rock('#ecc785', 0, 0.62, 0, 0.118, 0.14, 0.118)
     roof(k, 0, 0.754, 0, 0.8, 0.81, clay)
   } else if (kind === 'temple') {
-    for (let i = 0; i < 4; i++)
+    templeSteps.forEach(({ top, front }, i) =>
       k.box(
         i % 2 ? lime : stone,
         0,
-        0.062 + i * 0.085,
-        -i * 0.065,
-        2.7 - i * 0.14,
-        0.096,
-        2.81 - i * 0.14,
-      )
-    // Offering table on the landing, clear of the main stair.
-    k.box(stone, 0.71, 0.484, 0.96, 0.34, 0.25, 0.263)
-    k.box(lime, 0.71, 0.626, 0.96, 0.4, 0.057, 0.305)
-    k.log('#785333', 0.71, 0.675, 0.96, 0.256, 0.064, 0.256)
-    k.log('#e49b45', 0.71, 0.709, 0.96, 0.19, 0.035, 0.19)
+        top - 0.026,
+        (front - 1.405) / 2,
+        2.7 - i * 0.06,
+        0.052,
+        front + 1.405,
+      ),
+    )
+    // The altar straddles the two middle treads on the temple axis.
+    k.box(stone, 0, 0.255, altarZ, 0.205, 0.157, 0.15)
+    k.box(lime, 0, 0.342, altarZ, 0.255, 0.033, 0.179)
+    k.log('#785333', 0, 0.371, altarZ, 0.157, 0.03, 0.157)
+    k.log('#e49b45', 0, altarHeight - 0.007, altarZ, 0.137, 0.018, 0.137)
     for (const x of [-1, -0.6, -0.2, 0.2, 0.6, 1]) {
       k.box(stone, x, 0.407, 0.792, 0.214, 0.097, 0.214)
       k.box(lime, x, 1.339, 0.792, 0.227, 0.098, 0.217)

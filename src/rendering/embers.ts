@@ -1,3 +1,4 @@
+import { altarZ, altarHeight, elevationScale } from './scale'
 import * as T from 'three'
 import { center } from '../data/game'
 import { ritual } from '../simulation/citizens'
@@ -40,9 +41,9 @@ export function embers(report: ReturnType<typeof services>) {
     const a = (b.turn * Math.PI) / 4,
       c = center(b)
     fires.push({
-      x: c.x + 0.71 * Math.cos(a) + 0.96 * Math.sin(a),
-      z: c.z + 0.96 * Math.cos(a) - 0.71 * Math.sin(a),
-      y: floor(b) + 0.776,
+      x: c.x + altarZ * Math.sin(a),
+      z: c.z + altarZ * Math.cos(a),
+      y: floor(b) - 0.04 + altarHeight * elevationScale('temple'),
       altar: true,
     })
   }
@@ -61,7 +62,7 @@ export function embers(report: ReturnType<typeof services>) {
   })
   function move(time: number) {
     fires.forEach(({ x, y, z, altar }, j) => {
-      const scale = altar ? 0.235 : 1
+      const scale = altar ? 0.15 : 1
       for (let i = 0; i < count; i++) {
         const flame = i >= 12
         const t = (time * (flame ? 1.38 : 0.41) + i * 0.618) % 1
