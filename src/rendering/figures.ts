@@ -66,6 +66,7 @@ export function figures(count: number) {
   const mesh = new T.InstancedMesh(plane, material, count)
   // The fragment shader also needs a colour buffer in animal-only towns.
   if (count) mesh.setColorAt(0, new T.Color())
+  else mesh.visible = false
   mesh.frustumCulled = false
   mesh.instanceMatrix.setUsage(T.DynamicDrawUsage)
   const shade = new T.InstancedMesh(plane, contact, count)

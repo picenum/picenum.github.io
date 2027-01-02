@@ -18,9 +18,11 @@ const cube = new T.BoxGeometry()
 const ball = new T.IcosahedronGeometry(0.5)
 const cone = new T.ConeGeometry(0.5, 1, 7)
 const round = new T.CylinderGeometry(0.5, 0.5, 1, 10)
+export const pavingDisc = new T.CylinderGeometry(0.5, 0.5, 1, 16)
 const mat = new T.MeshStandardMaterial({ roughness: 0.91 })
 const surfaces = new Map<T.BufferGeometry, T.Material>([
   [stoneBlocks, stoneFinish],
+  [pavingDisc, stoneFinish],
   [boards, timberFinish],
   [cloth, fabricFinish],
   [plaster, stucco],

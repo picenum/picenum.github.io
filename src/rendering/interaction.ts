@@ -74,19 +74,12 @@ export function interact(position: T.Vector3, task: Task, id: number, time: numb
       z = 0.961
       y += 0.086
       break
-    case 'school':
     case 'library':
     case 'clinic':
     case 'actors':
       x = 0
       z = 0.21
       y += 0.06
-      if (b.kind === 'school' && task.purpose === 'study') {
-        z = 0.1753 + 0.242 * (id % 3)
-        x = id % 2 ? 0.41 : -0.41
-        step(0, z)
-        y += 0.1
-      }
       break
     case 'store':
     case 'granary':
@@ -149,11 +142,10 @@ export function interact(position: T.Vector3, task: Task, id: number, time: numb
       z = 0.836
       break
     case 'well': {
-      front = false
-      const a = Math.atan2(px, pz) + lane
-      x = 0.438 * Math.sin(a)
-      z = 0.438 * Math.cos(a)
-      yaw += a
+      // The sheltered basins open towards local +Z.
+      x = (id % 2 ? 0.42 : -0.42) + lane * 0.52
+      z = 0.31
+      step(x, 0.417)
       break
     }
     case 'plaza':
@@ -195,12 +187,10 @@ export function interact(position: T.Vector3, task: Task, id: number, time: numb
       y += offering ? 0.2 : 0.325
       break
     }
-    case 'theater':
-    case 'odeon': {
-      const scale = b.kind === 'theater' ? 1 : 0.49
+    case 'theater': {
       if (task.purpose === 'work') {
-        x = id % 2 ? 1.872 * scale : -1.872 * scale
-        z = (0.24 + (id % 3) * 0.412) * scale
+        x = id % 2 ? 1.872 : -1.872
+        z = 0.24 + (id % 3) * 0.412
         yaw += id % 2 ? Math.PI / 2 : -Math.PI / 2
         break
       }
@@ -208,28 +198,28 @@ export function interact(position: T.Vector3, task: Task, id: number, time: numb
       const aisle = seat % 2 ? 1 : -1
       // The entrances flank the stage. Climb the aisle and follow a row
       // along its arc instead of walking through the tiers.
-      step(aisle * 1.918 * scale, 1.39 * scale)
-      step(aisle * 1.918 * scale, -0.457 * scale)
+      step(aisle * 1.918, 1.39)
+      step(aisle * 1.918, -0.457)
       if (task.purpose === 'perform') {
-        step(aisle * 1.79 * scale, -0.69 * scale, 0.115 * scale)
-        step(aisle * 1.55 * scale, -0.69 * scale, 0.21 * scale)
-        x = aisle * (0.47 + 0.19 * Math.sin(time * 1.18)) * scale
-        z = -0.67 * scale
-        y += 0.21 * scale
+        step(aisle * 1.79, -0.69, 0.115)
+        step(aisle * 1.55, -0.69, 0.21)
+        x = aisle * (0.47 + 0.19 * Math.sin(time * 1.18))
+        z = -0.67
+        y += 0.21
         yaw = angle - aisle * 0.48
         break
       }
-      const row = b.kind === 'theater' ? 1 + (Math.floor(seat / 5) % 4) : 1 + (seat % 3)
+      const row = 1 + (Math.floor(seat / 5) % 4)
       const at = (i: number, j: number) => {
         const a = (i * Math.PI) / 13,
-          r = (0.61 + (1.12 * j) / (scale === 1 ? 5 : 3)) * scale
+          r = 0.61 + (1.12 * j) / 5
         return {
           u: Math.sin(a) * r,
-          v: Math.cos(a) * r - 0.49 * scale,
-          h: (0.15 + 0.151 * j) * scale,
+          v: Math.cos(a) * r - 0.49,
+          h: 0.15 + 0.151 * j,
         }
       }
-      step(aisle * 0.41 * scale, -0.445 * scale)
+      step(aisle * 0.41, -0.445)
       for (let j = 0; j <= row; j++) {
         const { u, v, h } = at(aisle * 5, j)
         step(u, v, h)

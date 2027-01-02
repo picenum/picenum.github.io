@@ -12,6 +12,7 @@ export function crossing(list: Building[], b: Building, manual = false): Buildin
   if (b.kind === 'gate') {
     const tile = at(b)
     if (
+      platformAt(list, b) ||
       !inside(b) ||
       (tile && (tile.kind !== 'road' || tile.span || tile.gate)) ||
       checkSite(bounds({ ...b, kind: 'road' }))
@@ -28,7 +29,7 @@ export function crossing(list: Building[], b: Building, manual = false): Buildin
   function scan(turn: number): Building[] {
     const [dx, dz] = steps[turn]
     const row: Building[] = [{ ...b, turn, kind: 'road' }]
-    if (at(b)) return []
+    if (at(b) || platformAt(list, b)) return []
     for (const side of [-1, 1]) {
       let found = false
       for (let i = 1; i <= 9; i++) {

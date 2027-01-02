@@ -44,7 +44,6 @@ type Problem =
   | 'needsMeal'
   | 'needsWeapons'
   | 'needsActors'
-  | 'needsWell'
   | 'needsFuel'
   | 'noStorage'
   | 'storageFull'
@@ -355,8 +354,7 @@ export function economy(w: World, now = seconds(w)) {
     const homes = closestHomes(b, bathed, balance.bathHomes)
     const stores = accessible(b, 'wood')
     const source = stores.find((d) => contents(d).wood >= balance.bathFuel)
-    if (!net.hasWater(b)) blocked.set(b, 'needsWell')
-    else if (!homes.length) blocked.set(b, 'noHomes')
+    if (!homes.length) blocked.set(b, 'noHomes')
     else if (!source) blocked.set(b, stores.length ? 'needsFuel' : 'noStorage')
     else {
       contents(source).wood -= balance.bathFuel
@@ -446,10 +444,10 @@ export function economy(w: World, now = seconds(w)) {
   exchange('sell')
   for (const g of goods) next[g] = depots.reduce((sum, b) => sum + contents(b)[g], 0)
   const culture = {
-    school: new Set<Building>(),
+    library: new Set<Building>(),
     clinic: new Set<Building>(),
     shrine: new Set<Building>(),
-    odeon: new Set<Building>(),
+    theater: new Set<Building>(),
   }
   const troupes = [...active].filter((b) => b.kind === 'actors')
   const performances = new Map<Building, Building[]>()
@@ -538,7 +536,7 @@ export function economy(w: World, now = seconds(w)) {
     luxury,
     bathed,
     furnished,
-    educated: culture.school,
+    educated: culture.library,
     squares: civicGroups.plaza,
     safe,
     guarded,
@@ -566,7 +564,7 @@ export function economy(w: World, now = seconds(w)) {
       40 * coverage.food +
       20 * coverage.furniture +
       balance.bathMood * coverage.baths +
-      balance.showMood * culture.odeon.size +
+      balance.showMood * culture.theater.size +
       6 * luxury.size +
       5 * clothed.size +
       5 * cellar.size +

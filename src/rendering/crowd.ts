@@ -165,9 +165,7 @@ export function crowd(w: World) {
         }
       }
       const resting = task?.approach === 1
-      const seated =
-        resting &&
-        (task.purpose === 'show' || (task.purpose === 'study' && task.target.kind === 'school'))
+      const seated = resting && task.purpose === 'show'
       const acting = resting && task.purpose === 'perform'
       const sacrifice = resting && task.purpose === 'offering' && ritual(time)
       const pouring = resting && task.purpose === 'extinguish'

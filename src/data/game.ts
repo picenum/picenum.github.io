@@ -111,14 +111,12 @@ export const types = [
   'shop',
   'depot',
   'baths',
-  'school',
   'library',
   'clinic',
   'shrine',
   'temple',
   'actors',
   'theater',
-  'odeon',
   'orchard',
   'pigsty',
   'pit',
@@ -155,23 +153,21 @@ export const categories = {
   craft: ['carpenter', 'smith', 'goldsmith', 'potter', 'sculptor', 'weaver'],
   safety: ['watch', 'engineers', 'tower', 'barracks', 'fort'],
   trading: ['market', 'shop', 'store', 'depot', 'granary', 'tavern'],
-  services: ['well', 'baths', 'clinic', 'school', 'library', 'plaza'],
-  culture: ['forum', 'shrine', 'temple', 'actors', 'theater', 'odeon'],
+  services: ['well', 'baths', 'clinic', 'library', 'plaza'],
+  culture: ['forum', 'shrine', 'temple', 'actors', 'theater'],
 } satisfies Record<string, Kind[]>
 export type Category = keyof typeof categories
 export const categoryNames = Object.keys(categories) as Category[]
 export const categoryFor = (kind: Kind) =>
   categoryNames.find((c) => categories[c].some((k) => k === kind))!
-export const cultureServices = ['school', 'clinic', 'shrine', 'odeon'] as const
+export const cultureServices = ['library', 'clinic', 'shrine', 'theater'] as const
 export const citywide = (kind: Kind) => kind === 'forum' || kind === 'library'
 export const civic = {
-  school: 'school',
-  library: 'school',
+  library: 'library',
   clinic: 'clinic',
   shrine: 'shrine',
   temple: 'shrine',
-  theater: 'odeon',
-  odeon: 'odeon',
+  theater: 'theater',
 } as const
 export type Building = {
   extent?: { w: number; d: number }
@@ -219,14 +215,12 @@ export const specs = {
   fort: def(3, 3, 125, 0, 16),
   butcher: def(2, 2, 54, 2),
   tavern: def(2, 2, 65, 2, 9),
-  school: def(2, 2, 60, 2, 8),
   library: def(3, 2, 125, 3),
   clinic: def(2, 2, 75, 2, 11),
   shrine: def(1, 1, 25, 0, 5),
   temple: def(3, 3, 145, 2, 16),
   actors: def(2, 2, 65, 2, 10),
   theater: def(4, 4, 180, 3, 22),
-  odeon: def(2, 2, 85, 2, 7),
   wall: def(1, 1, 6),
   market: def(2, 2, 55, 2, 14),
   road: def(1, 1, 2),
@@ -237,7 +231,7 @@ export const specs = {
   quarry: def(2, 2, 35, 2),
   granary: def(2, 2, 40, 0, 160),
   store: def(2, 2, 45, 0, 120),
-  well: def(1, 1, 15, 0, 6),
+  well: def(2, 1, 15, 0, 6),
   carpenter: def(2, 2, 65, 2),
   shop: def(2, 2, 50, 2, 14),
   baths: def(3, 3, 140, 3, 12),
@@ -254,7 +248,7 @@ export const balance = {
   bathMood: 10,
   showMood: 8,
   stepMs: 8000,
-  regrow: 30,
+  regrow: 2,
 }
 export function size({ kind, turn, extent }: Building) {
   if (kind === 'terrace' && extent) return extent

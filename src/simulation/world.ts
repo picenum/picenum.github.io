@@ -31,7 +31,7 @@ export function start() {
   add('house', 1, -2)
   add('house', -2, 1, 4)
   add('house', 2, 1, 4)
-  add('well', 1, 1)
+  add('well', 1, 1, 6)
   add('farm', -5, -2)
   add('field', -5, 1, 4)
   add('granary', 3, -2)

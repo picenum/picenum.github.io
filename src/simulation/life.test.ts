@@ -45,7 +45,7 @@ it('rimuove i defunti senza riutilizzarne il nome, scioglie il matrimonio e rica
 it('orienta le gradinate verso monte e distingue campi, case e monumenti sul pendio', () => {
   const site: Building = { kind: 'theater', x: -30, z: 8, turn: 0 }
   const check = (b: Building) => validate([], balance.stock, b)
-  expect(check({ ...site, x: 0, z: 0 })).toBe('needsHill')
+  for (const turn of [0, 1, 2, 4, 7]) expect(check({ ...site, x: 0, z: 0, turn })).toBeNull()
   expect(check(site)).toBeNull()
   expect(check({ ...site, turn: 4 })).toBe('needsHill')
   expect(check({ ...site, kind: 'field' })).toBeNull()
@@ -91,7 +91,7 @@ it('sincronizza i gesti dei vicini che si fermano al mercato', () => {
   expect(activity(a, t)?.approach).toBe(1)
   expect(activity(b, t)).toMatchObject({ purpose: 'talk', target: leg.target, approach: 1 })
 })
-it('i vigili devono prima raggiungere il pozzo e trasportare il secchio fino alla casa', () => {
+it('i vigili devono prima raggiungere i lavatoi e trasportare il secchio fino alla casa', () => {
   const w = extension()
   const watch: Building = { kind: 'watch', x: 6, z: 1, turn: 4 }
   w.buildings.push(watch)

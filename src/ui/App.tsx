@@ -1,3 +1,4 @@
+import { terraceHeight, rules } from '../simulation/construction'
 import { classes, rank } from '../simulation/neighborhood'
 import { raider } from '../simulation/raid'
 import { seconds } from '../simulation/march'
@@ -284,7 +285,7 @@ function Panel() {
             </p>
           )}
           {b.kind === 'terrace' &&
-            (['house', 'road', 'terrace'] as const).map((tool) => (
+            (['house', 'wall', 'terrace'] as const).map((tool) => (
               <button key={tool} className="action" onClick={() => choose(tool)}>
                 {it.build} · {it[tool]}
                 <Cost amount={specs[tool].cost} />
@@ -705,7 +706,12 @@ export function App() {
                 {issue
                   ? it[issue]
                   : tool === 'terrace'
-                    ? it.details.terrace
+                    ? draft && point
+                      ? terraceHeight(w.buildings, draft).toFixed(1).replace('.', ',') +
+                        ' / ' +
+                        rules.terraceMeters +
+                        ' m'
+                      : it.details.terrace
                     : draft?.deck !== undefined && !linear(tool)
                       ? it.onDeck
                       : linear(tool)

@@ -1,3 +1,4 @@
+import { statue } from './statue'
 import { type Kind } from '../data/game'
 import { roof, door, room } from './architecture'
 import type { Kit } from './shapes'
@@ -7,15 +8,6 @@ const pale = '#f4ddba',
   shade = '#977e64',
   wood = '#784627',
   brick = '#ae4930'
-function statue(k: Kit, x: number, z: number) {
-  k.box(shade, x, 0.15, z, 0.43, 0.28, 0.43)
-  k.masonry(pale, x, 0.32, z, 0.51, 0.07, 0.51)
-  k.log(stone, x, 0.53, z, 0.23, 0.38, 0.2)
-  k.rock(pale, x, 0.79, z, 0.34, 0.45, 0.26)
-  k.rock(pale, x, 1.04, z, 0.2, 0.24, 0.21)
-  k.log(pale, x - 0.16, 0.88, z, 0.09, 0.38, 0.1, 0, 0.7, 0.35)
-  k.log(stone, x + 0.07, 0.66, z + 0.06, 0.14, 0.56, 0.14, 0, 0, 0.32)
-}
 export function bridge(k: Kit, length: number, clearance: number) {
   const spans = 1,
     span = length / spans

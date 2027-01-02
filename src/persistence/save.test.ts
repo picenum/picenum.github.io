@@ -24,8 +24,8 @@ it('rifiuta salvataggi precedenti e ordini non validi', () => {
 
 it('conserva il tempio a 45° con sostruzione indipendente senza altri pagamenti', async () => {
   const w = start()
-  const lot = { kind: 'temple' as const, turn: 1, x: -30, z: 8 }
-  const base = terracePlan({ x: -31, z: 7 }, { x: -27, z: 11 })
+  const lot = { kind: 'temple' as const, turn: 1, x: -41, z: -3 }
+  const base = terracePlan({ x: -42, z: -4 }, { x: -38, z: 0 })
   expect(place(w.buildings, w.stock, base)).toBe(true)
   expect(place(w.buildings, w.stock, lot)).toBe(true)
   await slot(w)

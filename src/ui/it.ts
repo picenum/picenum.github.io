@@ -1,3 +1,4 @@
+import { rules } from '../simulation/construction'
 import { sexOf } from '../simulation/life'
 import { balance, specs } from '../data/game'
 export const it = {
@@ -14,8 +15,8 @@ export const it = {
   parents: 'Genitori',
   offspring: 'Figli',
   gone: 'Non abita più in città.',
-  mission: 'I vigili stanno portando acqua dal pozzo.',
-  fireHelp: 'Collega vigili, pozzo e casa con una strada per spegnere il fuoco.',
+  mission: 'I vigili stanno portando acqua dai lavatoi.',
+  fireHelp: 'Collega vigili, lavatoi e casa con una strada per spegnere il fuoco.',
   offering: 'Sacrificio di cereali all’altare',
   scheduled: 'Spettacolo in programma',
   miniature: 'Effetto miniatura',
@@ -56,7 +57,7 @@ export const it = {
     study: 'A lezione',
     patrol: 'Di ronda nel quartiere',
     work: 'Al lavoro',
-    water: 'A prendere acqua al pozzo',
+    water: 'A prendere acqua ai lavatoi',
     supplies: 'A ritirare le merci in bottega',
     shopping: 'A fare provviste al mercato',
     show: 'A vedere lo spettacolo',
@@ -101,15 +102,13 @@ export const it = {
   culture: 'Cultura',
   cultureHelp:
     'Il servizio meno diffuso determina la cultura. Con tutti e quattro i servizi la casa con cortile diventa una villa.',
-  cultureNeeds: { school: 'Istruzione', clinic: 'Cure', shrine: 'Culto', odeon: 'Spettacoli' },
-  school: 'Scuola',
+  cultureNeeds: { library: 'Istruzione', clinic: 'Cure', shrine: 'Culto', theater: 'Spettacoli' },
   library: 'Biblioteca',
   shrine: 'Santuario',
   temple: 'Tempio',
   clinic: 'Ambulatorio',
   actors: 'Compagnia teatrale',
   theater: 'Teatro',
-  odeon: 'Sala della musica',
   needsActors: 'Collega una compagnia di attori attiva entro 10 passi stradali.',
   reached: 'Case raggiunte',
   onStage: 'Compagnia in scena',
@@ -175,9 +174,8 @@ export const it = {
   depot: 'Emporio',
   furnitureCoverage: 'Case con mobili',
   baths: 'Bagni pubblici',
-  bathPlan: `Pozzo, magazzino e ${specs.baths.jobs} addetti. Fino a ${balance.bathHomes} case entro ${specs.baths.capacity} passi.`,
+  bathPlan: `Magazzino e ${specs.baths.jobs} addetti. Fino a ${balance.bathHomes} case entro ${specs.baths.capacity} passi.`,
   bathCoverage: 'Case servite dai bagni pubblici',
-  needsWell: `Serve un pozzo entro ${specs.well.capacity} celle dai bagni pubblici.`,
   needsFuel: `Servono ${balance.bathFuel} unità di legname nello stesso magazzino dopo il lavoro del falegname.`,
   heating: 'Focolare acceso',
   pauseWork: 'Sospendi attività',
@@ -198,10 +196,10 @@ export const it = {
   build: 'Costruisci',
   nextSteps: [
     'Collega il lotto a una strada.',
-    'Scava un pozzo entro sei celle.',
+    'Costruisci i lavatoi entro sei celle.',
     'Verifica che il mercato abbia viveri, personale e un percorso libero.',
     'Rifornisci una bottega con i mobili del falegname o dell’emporio.',
-    'Collega i bagni pubblici e assicurati che abbiano acqua, legna e personale.',
+    'Collega i bagni pubblici e assicurati che abbiano legna e personale.',
     'Completa i servizi culturali del quartiere per arrivare a 24 posti.',
   ],
   journey: 'Percorso di consegna',
@@ -210,10 +208,11 @@ export const it = {
   needTerrace: 'Pendio ripido. Prepara una sostruzione in Abitato.',
   partialTerrace:
     'Copri tutto il lotto con sostruzioni contigue. Il teatro richiede terreno naturale.',
-  occupiedDeck: 'Rimuovi prima le costruzioni e le strade sul piano.',
+  occupiedDeck: 'Rimuovi prima le costruzioni sul piano.',
+  roadOnTerrace: 'Le strade devono aggirare la sostruzione.',
+  tooHigh: `Altezza oltre ${rules.terraceMeters} m. Riduci l’area o distanzia i piani.`,
   tooWide: 'Scegli un rettangolo fino a 12 × 12 celle.',
-  slopeHelp:
-    'Su un pendio ripido apri Abitato e scegli Sostruzione. Tocca due angoli opposti e conferma. Le aree affiancate si uniscono alla quota più alta. Puoi poi costruirci edifici e strade. I campi seguono il terreno e i teatri richiedono una collina.',
+  slopeHelp: `Su un pendio ripido apri Abitato e scegli Sostruzione. Tocca due angoli opposti e conferma. Le aree affiancate si uniscono alla quota più alta, fino a ${rules.terraceMeters} metri dal terreno. Costruisci sul piano e traccia le strade lungo il bordo. I campi seguono il terreno e i teatri si possono costruire anche in piano.`,
   woodHelp:
     'Gli alberi si rimuovono con la pala o costruendoci sopra. Solo il taglialegna ricava legname e lascia ricrescere gli alberi.',
   toolsHelp:
@@ -238,7 +237,7 @@ export const it = {
   quarry: 'Cava',
   granary: 'Granaio',
   store: 'Magazzino',
-  well: 'Pozzo',
+  well: 'Lavatoi',
   gold: 'Denari',
   wood: 'Legname',
   stone: 'Travertino',
@@ -352,7 +351,7 @@ export const it = {
     variety: 'Finalmente a tavola abbiamo qualcosa di diverso!',
     happy: 'Qui si vive bene. Vorrei che la mia famiglia restasse.',
     market: 'Dal mercato si arriva a casa in pochi passi.',
-    school: 'Ora anche i piccoli possono studiare vicino a casa.',
+    library: 'Ora anche i piccoli possono studiare vicino a casa.',
   },
   grain: 'Cereali',
   people: 'Abitanti',
@@ -381,7 +380,7 @@ export const it = {
   instructions:
     'Trascina per muoverti o usa WASD e le frecce. Usa due dita o la rotella per lo zoom. Ruota con Q ed E. Seleziona un edificio con un tocco. Per costruire, scegli uno strumento (1–9), indica il punto e conferma. Per strade e mura tocca la fine per tracciare un percorso. Canc attiva la rimozione. Le facciate si orientano sulle strade diagonali. R ruota di 45° e passa alla rotazione manuale. Esc annulla.',
   guide:
-    'Collega le attività alle case con strade adiacenti. Un pozzo raddoppia la capienza delle case vicine. Unisci fattoria, granaio e mercato con strade per portare le case a 12 posti.',
+    'Collega le attività alle case con strade adiacenti. I lavatoi raddoppiano la capienza delle case vicine. Unisci fattoria, granaio e mercato con strade per portare le case a 12 posti.',
   provisional: 'Terreno procedurale provvisorio · Asculum',
   construction: 'Costruzioni',
   confirm: 'Conferma',
@@ -440,7 +439,7 @@ export const it = {
     goldsmith: 'Trasforma 3 unità di metallo in 2 gioielli.',
     smith: 'Trasforma 2 unità di metallo in 2 armi.',
     watch:
-      'Sorveglia le case entro 12 passi. Per spegnere un incendio serve un pozzo raggiungibile su strada.',
+      'Sorveglia le case entro 12 passi. Per spegnere un incendio servono lavatoi raggiungibili su strada.',
     engineers:
       'Riparano le case entro 14 passi. Dal 70% di danni usano un blocco di travertino, se disponibile, per un ripristino immediato.',
     tower:
@@ -448,15 +447,13 @@ export const it = {
     barracks:
       'Due istruttori inviano una recluta per ciclo al forte più vicino. Servono un lavoratore libero e un’arma per soldato.',
 
-    school: 'Dà istruzione alle case entro 8 passi stradali.',
-    library: 'Offre istruzione a tutte le case della città. Può sostituire la scuola.',
+    library: 'Offre istruzione a tutte le case della città.',
     clinic: 'Due addetti offrono cure entro 11 passi stradali.',
     shrine: 'Piccolo luogo di culto su strada. Serve le case entro 5 passi senza addetti.',
     temple: 'Due addetti celebrano sacrifici di cereali e assicurano il culto entro 16 passi.',
     actors: 'La compagnia porta spettacoli nei teatri entro 10 passi stradali.',
     theater:
-      'Orienta le gradinate verso monte. Una compagnia vicina offre spettacoli entro 22 passi stradali.',
-    odeon: 'Offre musica e spettacoli entro 7 passi stradali senza una compagnia di attori.',
+      'In piano puoi scegliere l’orientamento. Sul pendio rivolgi le gradinate verso monte. Una compagnia vicina offre spettacoli entro 22 passi stradali.',
 
     carpenter: 'Trasforma tre unità di legname in quattro mobili. Richiede un magazzino collegato.',
     shop: 'Distribuisce mobili e stoffe a quattro famiglie con cibo. Stoffe, ceramiche e gioielli aumentano la soddisfazione.',
@@ -468,14 +465,14 @@ export const it = {
     market:
       'Due addetti ritirano viveri dal granaio e servono fino a quattro case entro 14 passi stradali.',
     house: 'Da 4 a 24 posti con servizi, merci e cultura.',
-    baths: `Con un pozzo e ${balance.bathFuel} unità di legname per ciclo, ${specs.baths.jobs} addetti servono fino a ${balance.bathHomes} case entro ${specs.baths.capacity} passi stradali. I bagni pubblici aumentano la soddisfazione e permettono alle case arredate di diventare case con cortile.`,
+    baths: `Con ${balance.bathFuel} unità di legname per ciclo, ${specs.baths.jobs} addetti servono fino a ${balance.bathHomes} case entro ${specs.baths.capacity} passi stradali. I bagni pubblici aumentano la soddisfazione e permettono alle case arredate di diventare case con cortile.`,
     farm: `Lavora i campi vicini e collegati.`,
     field: `Segue il pendio e produce cereali con una fattoria attiva vicina.`,
-    forest: `Taglia alberi entro 10 celle. Deposita ${balance.yield.forest} unità di legname nel magazzino.`,
+    forest: `Gli alberi tagliati entro 10 celle ricrescono in ${(balance.regrow * balance.stepMs) / 1000} secondi. Deposita ${balance.yield.forest} unità di legname nel magazzino.`,
     quarry: `Deposita ${balance.yield.quarry} blocchi di travertino nel magazzino.`,
     granary: `+${specs.granary.capacity} posti per i viveri.`,
     store: `+${specs.store.capacity} posti condivisi per materie prime e manufatti.`,
-    well: `Rifornisce le case entro ${specs.well.capacity} celle.`,
+    well: `Due vasche sotto un portico riforniscono le case entro ${specs.well.capacity} celle. Collega i lavatoi alla strada per i vigili.`,
   },
 }
 

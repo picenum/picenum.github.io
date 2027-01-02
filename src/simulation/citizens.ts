@@ -241,10 +241,9 @@ export function residents(w: World): Resident[] {
                 ? r.path(b, home).steps <= specs.well.capacity
                 : r.customers.get(b)?.includes(home) || r.clothSales.get(b)?.includes(home),
             )
-          if (options.length)
-            visit(options[id % options.length], purpose, purpose === 'show' ? 5 : 2.4)
+          if (options.length) visit(options[id % options.length], purpose, 2.4)
         }
-        if (age === 'child') outing('study', 'school', 'library')
+        if (age === 'child') outing('study', 'library')
         if (id % 2) outing('water', 'well')
         outing('shopping', 'market')
         if (age === 'adult') outing('supplies', 'shop')
@@ -254,7 +253,6 @@ export function residents(w: World): Resident[] {
         if ((w.conditions[key(home.x, home.z)]?.illness ?? 0) > 30) outing('care', 'clinic')
         outing('prayer', 'temple', 'shrine')
         outing('meeting', 'plaza', 'forum')
-        outing('show', 'odeon')
       }
       visit(start, 'home', 1.7)
       if (legs.length) legs.at(-1)!.target = home
@@ -364,9 +362,9 @@ export function thought(w: World, id: number, h: Building) {
   if (w.policy.tax === 2) return 'tax'
   if (!r.guarded.has(h) && w.cycle % danger.raidPeriod >= danger.raidPeriod - 7) return 'defense'
   const choices = ['market', 'happy'] as const
-  const topics: Array<'market' | 'happy' | 'bath' | 'variety' | 'school' | 'show'> = [...choices]
-  if (r.culture.odeon.has(h)) topics.push('show')
-  if (r.culture.school.has(h)) topics.push('school')
+  const topics: Array<'market' | 'happy' | 'bath' | 'variety' | 'library' | 'show'> = [...choices]
+  if (r.culture.theater.has(h)) topics.push('show')
+  if (r.culture.library.has(h)) topics.push('library')
   if (r.bathed.has(h)) topics.push('bath')
   if (r.varied.has(h)) topics.push('variety')
   return topics[(id + Math.floor(w.cycle / 4)) % topics.length]

@@ -1,11 +1,12 @@
 import { key, steps, type Building, type Treasury, center, size, linear, specs } from '../data/game'
-import { height, bank, slope, limit, surveyScale, type Point } from '../world/terrain'
+import { height, bank, slope, limit, cellMeters, surveyScale, type Point } from '../world/terrain'
 export const rules = {
   rockGrade: 0.72,
   levelGrade: 0.28,
   levelRise: 0.55 / surveyScale,
   stairs: 0.38,
   roadRadius: 0.355,
+  terraceMeters: 18,
   theaterRise: 0.36,
   shore: 0.85 / surveyScale,
 }
@@ -181,12 +182,22 @@ function supported(list: Building[], b: Building, base: Building) {
   return true
 }
 // Extending uphill raises the entire connected surface and its occupants.
-// Replace records so the previous world (including its paving) stays intact.
-function extend(list: Building[], b: Building) {
-  const deck = deckHeight(b)
+// Replace records so the previous world stays intact.
+function raisedModules(list: Building[], b: Building, deck: number) {
   const lower = list.filter((a) => a.kind === 'terrace' && deckHeight(a) < deck)
   const connected = new Set([b])
   for (const a of connected) for (const other of lower) if (adjacent(a, other)) connected.add(other)
+  return connected
+}
+export function terraceHeight(list: Building[], b: Building) {
+  const deck = onPlatform(list, b).deck!
+  let low = bounds(b).lo
+  for (const a of raisedModules(list, b, deck)) if (a !== b) low = Math.min(low, bounds(a).lo)
+  return (deck - low) * cellMeters
+}
+function extend(list: Building[], b: Building) {
+  const deck = deckHeight(b)
+  const connected = raisedModules(list, b, deck)
   if (connected.size === 1) return
   const raised = platformGrid([...connected])
   for (const [i, a] of list.entries()) {
@@ -196,16 +207,31 @@ function extend(list: Building[], b: Building) {
       a.deck !== undefined &&
       raised.has(key(Math.floor(center(a).x), Math.floor(center(a).z)))
     ) {
-      list[i] = {
-        ...a,
-        deck,
-        paving: a.paving?.map((r) => ({ ...r, deck, pavement: deck + 0.096 })),
-      }
+      list[i] = { ...a, deck }
     }
   }
 }
 export function platformBusy(list: Building[], b: Building) {
   return b.kind === 'terrace' && list.some((a) => a !== b && intersects(footprint(b), footprint(a)))
+}
+// A diagonal road occupies part of each flank cell. A new platform
+// must not silently sever a previously connected pair of road nodes.
+function splitsRoad(list: Building[], b: Building) {
+  const roads = new Set(
+    list
+      .flatMap((a) => a.paving ?? [a])
+      .filter((a) => a.kind === 'road')
+      .map((a) => key(a.x, a.z)),
+  )
+  const { w, d } = size(b)
+  for (const dx of [-1, 1])
+    for (const dz of [-1, 1]) {
+      const x = b.x + (dx === 1 ? w - 1 : 0),
+        z = b.z + (dz === 1 ? d - 1 : 0)
+      if (roads.has(key(x + dx, z)) && roads.has(key(x, z + dz)) && !roads.has(key(x + dx, z + dz)))
+        return true
+    }
+  return false
 }
 export function terracePlan(a: Point, b: Point): Building {
   return {
@@ -235,11 +261,14 @@ export function validate(
   | 'needTerrace'
   | 'partialTerrace'
   | 'tooWide'
+  | 'tooHigh'
+  | 'roadOnTerrace'
   | 'needsWall'
   | 'needsJunction'
   | null {
   if (b.kind === 'terrace' && (size(b).w > 12 || size(b).d > 12)) return 'tooWide'
   const base = platformAt(list, b)
+  if (base && ['road', 'plaza', 'gate', 'bridge'].includes(b.kind)) return 'roadOnTerrace'
   if (base && (b.kind === 'theater' || !supported(list, b, base))) return 'partialTerrace'
   if (b.kind === 'tower' || b.kind === 'plaza') {
     if (Math.min(b.x, b.z) < -limit || Math.max(b.x, b.z) + specs[b.kind].w > limit)
@@ -266,13 +295,20 @@ export function validate(
   }
   const { x, z, rx, rz } = footprint(b)
   if (Math.abs(x) + rx > limit + 1e-7 || Math.abs(z) + rz > limit + 1e-7) return 'outside'
+  if (b.kind === 'terrace' && splitsRoad(list, b)) return 'occupied'
   if (platformBusy(list, b) || list.some((a) => overlaps(a, b))) return 'occupied'
   if (obstructsRoad(list, b)) return 'occupied'
   const site = bounds(b)
   const terrainIssue = checkSite(site)
   if (terrainIssue) return terrainIssue
+  if (b.kind === 'terrace' && terraceHeight(list, b) > rules.terraceMeters) return 'tooHigh'
   if (!base && slopeLot(b, site)) return 'needTerrace'
-  if (b.kind === 'theater' && !hillside(b)) return 'needsHill'
+  if (
+    b.kind === 'theater' &&
+    (site.grade > rules.levelGrade || site.hi - site.lo > rules.levelRise) &&
+    !hillside(b)
+  )
+    return 'needsHill'
   if (stock.gold < price(b)) return 'poor'
   return null
 }

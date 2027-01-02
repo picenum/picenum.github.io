@@ -41,7 +41,7 @@ function icons(renderer: T.WebGLRenderer) {
       kind === 'road'
         ? 1.04
         : kind === 'well'
-          ? 0.78
+          ? 0.58
           : kind === 'field'
             ? 0.53
             : kind === 'plaza' ||

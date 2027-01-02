@@ -37,8 +37,8 @@ Il capitolo «Building Classes» della guida Prima (pp. 33–53) raggruppa le co
 | Artigianato | Falegname, vasaio, armaiolo, orafo, scultore, tessitura | Tintoria |
 | Sicurezza | Vigili, ingegneri, torre, caserma, forte, ronde e reggimenti | Postazioni di guardia |
 | Scambi | Mercato, bottega, magazzino, emporio, granaio, osteria | Mercati specializzati e rotte multiple |
-| Servizi | Pozzo, bagni pubblici, ambulatorio, scuola, biblioteca, piazza | Acquedotti, cisterne, fontane e ospedali |
-| Vita pubblica | Centro città, santuario, tempio, attori, teatro, sala della musica | Altri monumenti |
+| Servizi | Lavatoi, bagni pubblici, ambulatorio, biblioteca, piazza | Acquedotti, cisterne, fontane e ospedali |
+| Vita pubblica | Centro città, santuario, tempio, attori, teatro | Altri monumenti |
 
 Le sezioni «Guilds», «Medical Buildings» e «Culture In-Depth» motivano la dipendenza del teatro dagli attori, la distinzione tra igiene e cure e l’attenzione al servizio meno diffuso. Raggi, costi, capienza della villa e calcolo della copertura sono scelte di PICENUM. La difesa di PICENUM è limitata alla protezione dei quartieri dalle razzie.
 

@@ -204,11 +204,22 @@ it('la caserma schiera sedici persone e la protezione segue la marcia', () => {
   expect(economy(w, 30).loss).toBe(0) // No raid without an approaching party.
 })
 it('le ronde, il lavoro e le visite usano itinerari continui e tornano al punto di partenza', () => {
-  const { w } = town('odeon', 'watch', 'temple')
+  const { w } = town('watch', 'temple', 'actors', 'theater')
   const people = residents(w)
   const stops = people.flatMap((p) => p.legs.map((l) => l.purpose))
   expect(new Set(stops)).toEqual(
-    new Set(['talk', 'offering', 'patrol', 'work', 'prayer', 'show', 'water', 'shopping', 'home']),
+    new Set([
+      'talk',
+      'offering',
+      'patrol',
+      'work',
+      'prayer',
+      'perform',
+      'show',
+      'water',
+      'shopping',
+      'home',
+    ]),
   )
   for (const p of people) {
     if (p.haul) {
@@ -280,11 +291,11 @@ it('centro città e biblioteca servono perfino un altro quartiere, senza cumular
   const r = economy(w)
   expect(r.path(sites[1], h).steps).toBe(Infinity)
   expect(r.civicGroups.forum.has(h)).toBe(true)
-  expect(r.culture.school.has(h)).toBe(true)
+  expect(r.culture.library.has(h)).toBe(true)
   expect(r.bonus).toBe(Math.floor(w.census.people.length / 10))
   w.buildings.push({ kind: 'forum', x: 6, z: -3, turn: 0 })
   expect(economy(w).bonus).toBe(r.bonus)
   for (const b of w.buildings) if (b.kind === 'forum' || b.kind === 'library') b.paused = true
   expect(economy(w).bonus).toBe(0)
-  expect(economy(w).culture.school.has(h)).toBe(false)
+  expect(economy(w).culture.library.has(h)).toBe(false)
 })

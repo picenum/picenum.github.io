@@ -1,4 +1,4 @@
-import { type Building, type Treasury, steps, key, specs, linear } from '../data/game'
+import { type Building, type Treasury, size, steps, key, specs, linear } from '../data/game'
 import {
   validate,
   onPlatform,
@@ -26,13 +26,25 @@ export function occupancy(list: Building[], probe: Line = 'road') {
       for (let j = Math.floor(z - rz); j < Math.ceil(z + rz); j++)
         if (overlaps(b, cellAt(i, j, probe))) map.set(key(i, j), b)
   }
+  // Keep the occupant selectable. Fill only otherwise empty cells so a
+  // road planner and the junction graph see the same retaining walls.
+  if (probe === 'road')
+    for (const b of list)
+      if (b.kind === 'terrace') {
+        const { w, d } = size(b)
+        for (let i = 0; i < w; i++)
+          for (let j = 0; j < d; j++) {
+            const id = key(b.x + i, b.z + j)
+            if (!map.has(id)) map.set(id, b)
+          }
+      }
   return map
 }
 // A rotated facade can occupy part of a flank cell without reaching the
 // diagonal connector. Test its distance from the centreline in lot space.
 function blocksCorner(b: Building | undefined, x: number, z: number, dx: number, dz: number) {
   if (!b) return false
-  if (linear(b.kind) || b.turn % 2 === 0) return true
+  if (b.deck !== undefined || linear(b.kind) || b.turn % 2 === 0) return true
   const lot = footprint(b)
   const nx = dz / Math.SQRT2,
     nz = -dx / Math.SQRT2
